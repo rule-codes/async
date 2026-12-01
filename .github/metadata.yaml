@@ -1,0 +1,8 @@
+description: "Raw async coordination primitives (Channel/Broadcast/Semaphore/Mutex/Barrier/Promise/Bridge) a layer below AsyncSequence, with ~Copyable element support and typed-throws cancellation."
+topics:
+  - molecules
+  - async
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: atoms
