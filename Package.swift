@@ -26,11 +26,45 @@ let package = Package(
         .library(name: "Async Deadline", targets: ["Async Deadline"]),
         .library(name: "Async", targets: ["Async"]),
         .library(name: "Async Test Support", targets: ["Async Test Support"]),
+        .library(name: "Async Waiter", targets: ["Async Waiter"]),
+        .library(name: "Async Barrier", targets: ["Async Barrier"]),
+        .library(name: "Async Semaphore", targets: ["Async Semaphore"]),
+        .library(name: "Async Channel", targets: ["Async Channel"]),
+        .library(name: "Async Bridge", targets: ["Async Bridge"]),
+        .library(name: "Async Broadcast", targets: ["Async Broadcast"]),
+        .library(name: "Async Stream", targets: ["Async Stream"]),
+        .library(name: "Async Fanout", targets: ["Async Fanout"]),
+    ],
+    traits: [
+        .trait(name: "Clock", description: "Async Stream: asynchronous streams, over Clock and Reference; turns on Dictionary", enabledTraits: ["Dictionary"]),
+        .trait(name: "Dictionary", description: "Async Broadcast: a value sent to every subscriber, over Dictionary; turns on Deque", enabledTraits: ["Deque"]),
+        .trait(name: "Deque", description: "Async Channel and Async Bridge: channels and bridges, over Deque"),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/buffer", branch: "main"),
         .package(url: "https://github.com/rule-codes/queue", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
+        .package(url: "https://github.com/rule-codes/buffer-ring", branch: "main"),
+        .package(url: "https://github.com/rule-codes/memory", branch: "main"),
+        .package(url: "https://github.com/rule-codes/memory-allocation", branch: "main"),
+        .package(url: "https://github.com/rule-codes/storage", branch: "main", traits: ["Generational", "Memory"]),
+        .package(url: "https://github.com/rule-codes/buffer-linear", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ownership-shared", branch: "main"),
+        .package(url: "https://github.com/rule-codes/store", branch: "main"),
+        .package(url: "https://github.com/rule-codes/either", branch: "main"),
+        .package(url: "https://github.com/rule-codes/deque", branch: "main"),
+        .package(url: "https://github.com/rule-codes/index", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ownership", branch: "main"),
+        .package(url: "https://github.com/rule-codes/pair", branch: "main"),
+        .package(url: "https://github.com/rule-codes/dictionary", branch: "main"),
+        .package(url: "https://github.com/rule-codes/hash-table", branch: "main"),
+        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/clock", branch: "main"),
+        .package(url: "https://github.com/rule-codes/reference", branch: "main"),
+        .package(
+            url: "https://github.com/rule-codes/standard-library-extensions",
+            branch: "main"
+        ),
     ],
     targets: [
         .target(
@@ -159,6 +193,249 @@ let package = Package(
                 .target(name: "Async"),
             ],
             path: "Tests/Support"
+        ),
+        .target(
+            name: "Async Waiter",
+            dependencies: [
+                .target(name: "Async Continuation"),
+                .target(name: "Async Primitive"),
+                .product(name: "Buffer", package: "buffer"),
+                .product(name: "Buffer Ring Bounded Primitive", package: "buffer-ring"),
+                .product(name: "Buffer Ring Primitive", package: "buffer-ring"),
+                .product(name: "Memory", package: "memory"),
+                .product(name: "Memory Allocator", package: "memory-allocation"),
+                .product(name: "Memory Allocator Protocol", package: "memory-allocation"),
+                .product(name: "Queue", package: "queue"),
+                .product(name: "Queue Primitive", package: "queue"),
+                .product(name: "Tagged", package: "tagged"),
+                .product(name: "Storage", package: "storage"),
+                .product(name: "Buffer Linear Primitive", package: "buffer-linear"),
+                .product(name: "Buffer Linear Bounded Primitive", package: "buffer-linear"),
+                .product(name: "Memory Allocator Pool", package: "memory-allocation"),
+                .product(name: "Memory Pool", package: "memory-allocation"),
+                .product(name: "Ownership Shared Primitive", package: "ownership-shared"),
+                .product(name: "Store", package: "store"),
+            ],
+            path: "Sources/Async Waiter"
+        ),
+        .testTarget(
+            name: "Async Waiter Tests",
+            dependencies: [
+                .target(name: "Async"),
+                .target(name: "Async Waiter"),
+                .product(name: "Queue", package: "queue"),
+                .product(name: "Queue Primitive", package: "queue"),
+                .product(name: "Tagged", package: "tagged"),
+            ],
+            path: "Tests/Async Waiter Tests"
+        ),
+        .target(
+            name: "Async Barrier",
+            dependencies: [
+                .target(name: "Async Lifecycle"),
+                .target(name: "Async Mutex"),
+                .target(name: "Async Primitive"),
+                .target(name: "Async Waiter"),
+            ],
+            path: "Sources/Async Barrier"
+        ),
+        .testTarget(
+            name: "Async Barrier Tests",
+            dependencies: [
+                .target(name: "Async"),
+                .target(name: "Async Barrier"),
+            ],
+            path: "Tests/Async Barrier Tests"
+        ),
+        .target(
+            name: "Async Semaphore",
+            dependencies: [
+                .target(name: "Async Continuation"),
+                .target(name: "Async Lifecycle"),
+                .target(name: "Async Mutex"),
+                .target(name: "Async Precedence"),
+                .target(name: "Async Primitive"),
+                .target(name: "Async Promise"),
+                .target(name: "Async Waiter"),
+                .product(name: "Buffer Ring Primitive", package: "buffer-ring"),
+                .product(name: "Either", package: "either"),
+                .product(name: "Memory", package: "memory"),
+                .product(name: "Memory Allocator", package: "memory-allocation"),
+                .product(name: "Memory Allocator Protocol", package: "memory-allocation"),
+                .product(name: "Queue", package: "queue"),
+                .product(name: "Queue Primitive", package: "queue"),
+                .product(name: "Storage", package: "storage"),
+            ],
+            path: "Sources/Async Semaphore"
+        ),
+        .testTarget(
+            name: "Async Semaphore Tests",
+            dependencies: [
+                .target(name: "Async"),
+                .target(name: "Async Semaphore"),
+            ],
+            path: "Tests/Async Semaphore Tests"
+        ),
+        .target(
+            name: "Async Channel",
+            dependencies: [
+                .product(name: "Memory Allocator Protocol", package: "memory-allocation"),
+                .target(name: "Async Continuation"),
+                .target(name: "Async Mutex"),
+                .target(name: "Async Primitive"),
+                .target(name: "Async Waiter"),
+                .product(name: "Buffer", package: "buffer"),
+                .product(name: "Buffer Ring Primitive", package: "buffer-ring"),
+                .product(name: "Deque", package: "deque", condition: .when(traits: ["Deque"])),
+                .product(name: "Index", package: "index"),
+                .product(name: "Memory", package: "memory"),
+                .product(name: "Memory Allocator", package: "memory-allocation"),
+                .product(name: "Ownership", package: "ownership"),
+                .product(name: "Pair", package: "pair"),
+                .product(name: "Queue", package: "queue"),
+                .product(name: "Storage", package: "storage"),
+                .product(name: "Buffer Linear Primitive", package: "buffer-linear"),
+                .product(name: "Buffer Linear Bounded Primitive", package: "buffer-linear"),
+                .product(name: "Memory Allocator Pool", package: "memory-allocation"),
+                .product(name: "Memory Pool", package: "memory-allocation"),
+                .product(name: "Ownership Shared Primitive", package: "ownership-shared"),
+                .product(name: "Store", package: "store"),
+            ],
+            path: "Sources/Async Channel"
+        ),
+        .testTarget(
+            name: "Async Channel Tests",
+            dependencies: [
+                .target(name: "Async"),
+                .product(name: "Ownership", package: "ownership"),
+                .target(name: "Async Channel"),
+                .product(name: "Tagged", package: "tagged"),
+                .target(name: "Async Barrier"),
+                .product(name: "Deque", package: "deque", condition: .when(traits: ["Deque"])),
+            ],
+            path: "Tests/Async Channel Tests"
+        ),
+        .target(
+            name: "Async Bridge",
+            dependencies: [
+                .target(name: "Async Mutex"),
+                .target(name: "Async Primitive"),
+                .product(name: "Buffer", package: "buffer"),
+                .product(name: "Buffer Ring Primitive", package: "buffer-ring"),
+                .product(name: "Deque", package: "deque", condition: .when(traits: ["Deque"])),
+                .product(name: "Memory", package: "memory"),
+                .product(name: "Memory Allocator", package: "memory-allocation"),
+                .product(name: "Queue", package: "queue"),
+                .product(name: "Storage", package: "storage"),
+                .product(name: "Buffer Linear Primitive", package: "buffer-linear"),
+                .product(name: "Buffer Linear Bounded Primitive", package: "buffer-linear"),
+                .product(name: "Memory Allocator Pool", package: "memory-allocation"),
+                .product(name: "Memory Pool", package: "memory-allocation"),
+                .product(name: "Ownership Shared Primitive", package: "ownership-shared"),
+                .product(name: "Store", package: "store"),
+            ],
+            path: "Sources/Async Bridge"
+        ),
+        .testTarget(
+            name: "Async Bridge Tests",
+            dependencies: [
+                .target(name: "Async"),
+                .target(name: "Async Bridge"),
+            ],
+            path: "Tests/Async Bridge Tests"
+        ),
+        .target(
+            name: "Async Broadcast",
+            dependencies: [
+                .target(name: "Async Mutex"),
+                .target(name: "Async Primitive"),
+                .target(name: "Async Publication"),
+                .product(name: "Buffer", package: "buffer"),
+                .product(name: "Buffer Linear Primitive", package: "buffer-linear"),
+                .product(name: "Buffer Ring Primitive", package: "buffer-ring"),
+                .product(name: "Deque", package: "deque"),
+                .product(name: "Dictionary", package: "dictionary", condition: .when(traits: ["Dictionary"])),
+                .product(name: "Dictionary Ordered", package: "dictionary", condition: .when(traits: ["Dictionary"])),
+                .product(name: "Hash Indexed Primitive", package: "hash-table"),
+                .product(name: "Index", package: "index"),
+                .product(name: "Memory", package: "memory"),
+                .product(name: "Memory Allocator", package: "memory-allocation"),
+                .product(name: "Queue", package: "queue"),
+                .product(name: "Storage", package: "storage"),
+                .product(name: "Buffer Linear Bounded Primitive", package: "buffer-linear"),
+                .product(name: "Memory Allocator Pool", package: "memory-allocation"),
+                .product(name: "Memory Pool", package: "memory-allocation"),
+                .product(name: "Ownership Shared Primitive", package: "ownership-shared"),
+                .product(name: "Store", package: "store"),
+            ],
+            path: "Sources/Async Broadcast"
+        ),
+        .testTarget(
+            name: "Async Broadcast Tests",
+            dependencies: [
+                .target(name: "Async Barrier"),
+                .target(name: "Async Channel"),
+                .target(name: "Async"),
+                .target(name: "Async Broadcast"),
+            ],
+            path: "Tests/Async Broadcast Tests"
+        ),
+        .target(
+            name: "Async Stream",
+            dependencies: [
+                .target(name: "Async"),
+                .target(name: "Async Broadcast"),
+                .target(name: "Async Channel"),
+                .product(name: "Buffer", package: "buffer"),
+                .product(name: "Buffer Ring", package: "buffer-ring"),
+                .product(name: "Buffer Ring Bounded Primitive", package: "buffer-ring"),
+                .product(name: "Buffer Ring Primitive", package: "buffer-ring"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Clock", package: "clock", condition: .when(traits: ["Clock"])),
+                .product(name: "Clock Concurrency", package: "clock", condition: .when(traits: ["Clock"])),
+                .product(name: "Memory", package: "memory"),
+                .product(name: "Memory Allocator", package: "memory-allocation"),
+                .product(name: "Memory Allocator Protocol", package: "memory-allocation"),
+                .product(name: "Ownership", package: "ownership"),
+                .product(name: "Queue", package: "queue"),
+                .product(name: "Reference", package: "reference", condition: .when(traits: ["Clock"])),
+                .product(
+                    name: "Standard Library Extensions",
+                    package: "standard-library-extensions"
+                ),
+                .product(name: "Storage", package: "storage"),
+                .product(name: "Buffer Linear Primitive", package: "buffer-linear"),
+                .product(name: "Buffer Linear Bounded Primitive", package: "buffer-linear"),
+                .product(name: "Memory Allocator Pool", package: "memory-allocation"),
+                .product(name: "Memory Pool", package: "memory-allocation"),
+                .product(name: "Ownership Shared Primitive", package: "ownership-shared"),
+                .product(name: "Store", package: "store"),
+            ],
+            path: "Sources/Async Stream"
+        ),
+        .testTarget(
+            name: "Async Stream Tests",
+            dependencies: [
+                .target(name: "Async"),
+                .product(name: "Clock Concurrency", package: "clock", condition: .when(traits: ["Clock"])),
+                .target(name: "Async Stream"),
+            ],
+            path: "Tests/Async Stream Tests"
+        ),
+        .target(
+            name: "Async Fanout",
+            dependencies: [
+                .target(name: "Async")
+            ],
+            path: "Sources/Async Fanout"
+        ),
+        .testTarget(
+            name: "Async Fanout Tests",
+            dependencies: [
+                .target(name: "Async"),
+                .target(name: "Async Fanout"),
+            ],
+            path: "Tests/Async Fanout Tests"
         ),
     ],
     swiftLanguageModes: [.v6]

@@ -1,0 +1,57 @@
+#if Dictionary
+    #if !hasFeature(Embedded)
+
+        import Dictionary
+        import Dictionary_Ordered
+        import Hash_Indexed_Primitive
+        import Queue
+        import Deque
+        import Memory
+        import Memory_Allocator
+        import Storage
+        import Buffer
+        import Buffer_Ring_Primitive
+
+        import Buffer_Linear_Primitive
+
+        extension Async.Broadcast {
+
+            struct State: ~Copyable {
+
+                var buffer: Buffer::Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<(index: UInt64, element: Element)>>.Ring = .init(minimumCapacity: 1)
+
+                var next: Next.Index = .init()
+
+                var subscribers: Dictionary<UInt64, Subscriber>.Ordered = .init()
+
+                var subscriber: Subscriber.ID = .init()
+
+                var `is`: Is = .active
+            }
+
+        }
+
+        extension Async.Broadcast.State {
+
+            mutating func cancel(
+                subscriber subscriberID: UInt64,
+                token: UInt64
+            ) -> CheckedContinuation<Async.Broadcast<Element>.Next.Outcome, Never>? {
+                let cleared = subscribers.withMutableValue(forKey: subscriberID) {
+                    subscriber -> CheckedContinuation<Async.Broadcast<Element>.Next.Outcome, Never>? in
+
+                    guard subscriber.wait.token == token,
+                        let cont = subscriber.continuation
+                    else { return nil }
+
+                    subscriber.continuation = nil
+
+                    return cont
+                }
+
+                return cleared ?? nil
+            }
+        }
+
+    #endif
+#endif
