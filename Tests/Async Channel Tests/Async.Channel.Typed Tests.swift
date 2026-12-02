@@ -249,6 +249,7 @@
                 }
                 task.cancel()
                 #expect(await task.value == 3)
+                withExtendedLifetime(receiver) {}
             }
 
             @Test

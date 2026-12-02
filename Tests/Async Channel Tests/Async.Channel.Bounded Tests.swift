@@ -124,11 +124,11 @@
                 let started = Async.Barrier(parties: 2)
 
                 let receiveTask = Task {
-                    try? try await started.arrive()
+                    try? await started.arrive()
                     return try await channel.receiver.receive()
                 }
 
-                try? try await started.arrive()
+                try? await started.arrive()
                 try await sender.send(42)
 
                 let result = try await receiveTask.value
@@ -142,11 +142,11 @@
                 let started = Async.Barrier(parties: 2)
 
                 let receiveTask = Task {
-                    try? try await started.arrive()
+                    try? await started.arrive()
                     return try await channel.receiver.receive()
                 }
 
-                try? try await started.arrive()
+                try? await started.arrive()
                 sender.close()
 
                 let result = try await receiveTask.value
@@ -162,11 +162,11 @@
                 try await sender.send(1)
 
                 let sendTask = Task {
-                    try? try await started.arrive()
+                    try? await started.arrive()
                     try await sender.send(2)
                 }
 
-                try? try await started.arrive()
+                try? await started.arrive()
 
                 let first = try await channel.receiver.receive()
                 #expect(first == 1)
@@ -186,7 +186,7 @@
                 try await sender.send(1)
 
                 let sendTask = Task { () -> Async.Channel<Int>.Error? in
-                    try? try await started.arrive()
+                    try? await started.arrive()
                     do {
                         try await sender.send(2)
                         return nil
@@ -197,7 +197,7 @@
                     }
                 }
 
-                try? try await started.arrive()
+                try? await started.arrive()
                 sender.close()
 
                 let error = await sendTask.value
@@ -235,11 +235,11 @@
                 let started = Async.Barrier(parties: 2)
 
                 let receiveTask = Task {
-                    try? try await started.arrive()
+                    try? await started.arrive()
                     return try await channel.receiver.receive()
                 }
 
-                try? try await started.arrive()
+                try? await started.arrive()
                 try await sender.send(42)
 
                 let result = try await receiveTask.value
@@ -303,7 +303,7 @@
                 try await sender.send(1)
 
                 let sendTask = Task { () -> Async.Channel<Int>.Error? in
-                    try? try await started.arrive()
+                    try? await started.arrive()
                     do {
                         try await sender.send(2)
                         return nil
@@ -314,7 +314,7 @@
                     }
                 }
 
-                try? try await started.arrive()
+                try? await started.arrive()
                 sendTask.cancel()
 
                 let error = await sendTask.value
