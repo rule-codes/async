@@ -33,11 +33,13 @@ let package = Package(
         .library(name: "Async Broadcast", targets: ["Async Broadcast"]),
         .library(name: "Async Stream", targets: ["Async Stream"]),
         .library(name: "Async Fanout", targets: ["Async Fanout"]),
+        .library(name: "Async Bytes", targets: ["Async Bytes"]),
     ],
     traits: [
         .trait(name: "Clock", description: "Async Stream: asynchronous streams, over Clock and Reference; turns on Dictionary", enabledTraits: ["Dictionary"]),
         .trait(name: "Dictionary", description: "Async Broadcast: a value sent to every subscriber, over Dictionary; turns on Deque", enabledTraits: ["Deque"]),
         .trait(name: "Deque", description: "Async Channel and Async Bridge: channels and bridges, over Deque"),
+        .trait(name: "Bytes", description: "Async Bytes: a channel of owned byte chunks, over Byte; turns on Deque", enabledTraits: ["Deque"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear", "Ring", "Shared"]),
@@ -51,6 +53,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/index", branch: "main"),
         .package(url: "https://github.com/rule-codes/ownership", branch: "main"),
         .package(url: "https://github.com/rule-codes/pair", branch: "main"),
+        .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/dictionary", branch: "main"),
         .package(url: "https://github.com/rule-codes/hash-table", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
@@ -426,6 +429,38 @@ let package = Package(
                 .target(name: "Async Fanout"),
             ],
             path: "Tests/Async Fanout Tests"
+        ),
+        .target(
+            name: "Async Bytes",
+            dependencies: [
+                .target(name: "Async Primitive"),
+                .target(name: "Async Channel"),
+                .target(name: "Async Semaphore"),
+                .product(name: "Buffer", package: "buffer", condition: .when(traits: ["Bytes"])),
+                .product(name: "Buffer Linear", package: "buffer", condition: .when(traits: ["Bytes"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Bytes"])),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Bytes"])),
+                .product(name: "Index", package: "index", condition: .when(traits: ["Bytes"])),
+                .product(name: "Memory", package: "memory", condition: .when(traits: ["Bytes"])),
+                .product(name: "Memory Allocator Protocol", package: "memory", condition: .when(traits: ["Bytes"])),
+                .product(name: "Pair", package: "pair", condition: .when(traits: ["Bytes"])),
+                .product(name: "Standard Library Extensions Span", package: "standard-library-extensions", condition: .when(traits: ["Bytes"])),
+                .product(name: "Storage", package: "storage", condition: .when(traits: ["Bytes"])),
+            ],
+            path: "Sources/Async Bytes"
+        ),
+        .testTarget(
+            name: "Async Bytes Tests",
+            dependencies: [
+                .target(name: "Async Primitive"),
+                .target(name: "Async Bytes"),
+                .target(name: "Async Channel"),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Bytes"])),
+                .product(name: "Index", package: "index", condition: .when(traits: ["Bytes"])),
+                .product(name: "Pair", package: "pair", condition: .when(traits: ["Bytes"])),
+                .product(name: "Standard Library Extensions Span", package: "standard-library-extensions", condition: .when(traits: ["Bytes"])),
+            ],
+            path: "Tests/Async Bytes Tests"
         ),
     ],
     swiftLanguageModes: [.v6]
