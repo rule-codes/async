@@ -101,8 +101,6 @@
         }
     }
 
-    // swift-linter:disable:next extension noncopyable constraint
-    // REASON: `Async.Stream` holds copyable elements, so a receiver becomes a stream only when its elements are copyable.
     extension Async.Channel.Unbounded.Receiver where Element: Sendable {
 
         public consuming func stream() -> Async.Stream<Element> {
@@ -110,8 +108,6 @@
         }
     }
 
-    // swift-linter:disable:next extension noncopyable constraint
-    // REASON: `Async.Stream` holds copyable elements, so a receiver becomes a stream only when its elements are copyable.
     extension Async.Channel.Bounded.Receiver where Element: Sendable {
 
         public consuming func stream() -> Async.Stream<Element> {
