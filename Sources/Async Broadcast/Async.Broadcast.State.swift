@@ -10,9 +10,9 @@
         import Memory_Allocator
         import Storage
         import Buffer
-        import Buffer_Ring_Primitive
+        import Buffer_Ring
 
-        import Buffer_Linear_Primitive
+        import Buffer_Linear
 
         extension Async.Broadcast {
 

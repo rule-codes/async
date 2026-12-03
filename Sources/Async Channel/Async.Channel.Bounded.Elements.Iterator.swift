@@ -4,15 +4,14 @@
         public import Async_Waiter
         public import Ownership
         import Buffer
-        import Buffer_Linear_Primitive
-        import Buffer_Linear_Bounded_Primitive
+        import Buffer_Linear
         import Memory_Allocator_Pool
         import Memory_Pool
         import Memory_Allocator
         import Memory
-        import Ownership_Shared_Primitive
+        import Buffer_Shared
         import Store
-        public import Buffer_Ring_Primitive
+        public import Buffer_Ring
         public import Storage
         public import Deque
 

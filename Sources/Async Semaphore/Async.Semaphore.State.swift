@@ -1,7 +1,7 @@
 public import Async_Lifecycle
 public import Async_Primitive
 public import Async_Waiter
-internal import Buffer_Ring_Primitive
+internal import Buffer_Ring
 internal import Memory
 internal import Memory_Allocator
 internal import Memory_Allocator_Protocol

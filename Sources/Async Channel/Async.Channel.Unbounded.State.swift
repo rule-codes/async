@@ -8,7 +8,7 @@
         public import Memory_Allocator
         public import Storage
         public import Buffer
-        public import Buffer_Ring_Primitive
+        public import Buffer_Ring
 
         public import Ownership
         public import Async_Waiter

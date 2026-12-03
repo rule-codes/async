@@ -1,9 +1,7 @@
 #if Clock
     public import Async
     public import Buffer
-    internal import Buffer_Ring
-    public import Buffer_Ring_Bounded_Primitive
-    public import Buffer_Ring_Primitive
+    public import Buffer_Ring
     internal import Cardinal
     public import Memory
     public import Memory_Allocator

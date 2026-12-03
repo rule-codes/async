@@ -2,17 +2,15 @@
     public import Async
     public import Async_Semaphore
     internal import Buffer
-    import Buffer_Linear_Bounded_Primitive
-    import Buffer_Linear_Primitive
-    internal import Buffer_Ring_Bounded_Primitive
-    public import Buffer_Ring_Primitive
+    import Buffer_Linear
+    public import Buffer_Ring
     internal import Memory
     internal import Memory_Allocator
     import Memory_Allocator_Pool
     public import Memory_Allocator_Protocol
     import Memory_Pool
     public import Ownership
-    import Ownership_Shared_Primitive
+    import Buffer_Shared
     public import Storage
     import Store
 

@@ -8,7 +8,7 @@
         import Memory_Allocator
         import Storage
         import Buffer
-        import Buffer_Ring_Primitive
+        import Buffer_Ring
 
         extension Async {
 

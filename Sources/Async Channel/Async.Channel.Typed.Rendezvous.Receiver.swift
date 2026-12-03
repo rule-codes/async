@@ -9,7 +9,7 @@
         import Memory_Allocator
         import Storage
         import Buffer
-        import Buffer_Ring_Primitive
+        import Buffer_Ring
 
         extension Async.Channel.Typed.Rendezvous where Element: ~Copyable {
             public struct Receiver: ~Copyable, Sendable {

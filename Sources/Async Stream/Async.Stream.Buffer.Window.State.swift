@@ -1,16 +1,14 @@
 #if Clock
     public import Async
     internal import Buffer
-    import Buffer_Linear_Bounded_Primitive
-    import Buffer_Linear_Primitive
-    internal import Buffer_Ring_Bounded_Primitive
-    import Buffer_Ring_Primitive
+    import Buffer_Linear
+    internal import Buffer_Ring
     public import Clock_Concurrency
     internal import Memory
     internal import Memory_Allocator
     import Memory_Allocator_Pool
     import Memory_Pool
-    import Ownership_Shared_Primitive
+    import Buffer_Shared
     import Storage
     import Store
 

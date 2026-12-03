@@ -11,7 +11,7 @@
         public import Memory_Allocator
         public import Storage
         public import Buffer
-        public import Buffer_Ring_Primitive
+        public import Buffer_Ring
 
         extension Async.Channel.Bounded where Element: ~Copyable {
 

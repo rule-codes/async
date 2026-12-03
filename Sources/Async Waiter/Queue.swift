@@ -1,6 +1,5 @@
 public import Buffer
-public import Buffer_Ring_Bounded_Primitive
-public import Buffer_Ring_Primitive
+public import Buffer_Ring
 public import Memory
 public import Memory_Allocator
 public import Memory_Allocator_Protocol
