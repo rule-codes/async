@@ -46,7 +46,12 @@
         public static var never: Self {
             Self {
                 Iterator {
-                    try? await Task.sleep(for: .seconds(Int64.max))
+                    let cancelled = Async.Promise<Void>()
+                    await withTaskCancellationHandler {
+                        await cancelled.value()
+                    } onCancel: {
+                        _ = cancelled.fulfill(())
+                    }
                     return nil
                 }
             }

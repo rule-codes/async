@@ -1,5 +1,6 @@
 import Async
 import Async_Fanout
+import Async_Test_Support
 import Synchronization
 import Testing
 
@@ -27,7 +28,7 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
 
         let results = await Async.Fanout(jobs: 24).mapAsync(items) { item in
 
-            for _ in 0..<(24 - item) * 10 { await Task.yield() }
+            await Async.Test.interleave((24 - item) * 10)
             return item
         }
 

@@ -1,6 +1,7 @@
 #if Clock
     import Async
     public import Async_Broadcast
+    public import Async_Semaphore
 
     extension Async.Stream.Share {
 
@@ -14,6 +15,9 @@
 
             @usableFromInline
             let keepAlive: Async.Stream<Element>.Share.State
+
+            @usableFromInline
+            let turn = Async.Semaphore(capacity: 1)
 
             @usableFromInline
             init(state: Async.Stream<Element>.Share.State) {
@@ -32,7 +36,12 @@
     extension Async.Stream.Share.Cursor {
         @usableFromInline
         func next() async -> Element? {
-
+            do throws(Async.Semaphore.Error) {
+                try await turn.wait()
+            } catch {
+                return nil
+            }
+            defer { turn.signal() }
             var localIterator = iterator
             let result: Element?
             do throws(Async.Broadcast<Element>.Error) {
@@ -40,6 +49,8 @@
             } catch {
                 result = nil
             }
+            // swift-linter:disable:next state split across await
+            // REASON: `turn` lets one call of `next()` run at a time, so no other call changes `iterator` across the await.
             iterator = localIterator
             return result
         }

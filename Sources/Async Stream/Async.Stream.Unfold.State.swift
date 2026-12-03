@@ -1,5 +1,6 @@
 #if Clock
     public import Async
+    public import Async_Semaphore
 
     extension Async.Stream.Unfold {
 
@@ -10,6 +11,9 @@
 
             @usableFromInline
             let nextFn: @Sendable (S) async -> (Element, S)?
+
+            @usableFromInline
+            let turn = Async.Semaphore(capacity: 1)
 
             @usableFromInline
             init(initial: sending S, next: @escaping @Sendable (S) async -> (Element, S)?) {
@@ -23,7 +27,15 @@
         @usableFromInline
         func next() async -> Element? {
             if Task.isCancelled { return nil }
+            do throws(Async.Semaphore.Error) {
+                try await turn.wait()
+            } catch {
+                return nil
+            }
+            defer { turn.signal() }
             guard let (element, newState) = await self.nextFn(state) else { return nil }
+            // swift-linter:disable:next state split across await
+            // REASON: `turn` lets one call of `next()` run at a time, so no other call changes `state` across the await.
             state = newState
             return element
         }

@@ -30,6 +30,8 @@
                 if let element = await boxA.next() {
                     return element
                 }
+                // swift-linter:disable:next state split across await
+                // REASON: `inFirst` only goes from true to false, and the first stream's end sets it whatever another call did meanwhile.
                 inFirst = false
             }
             return await boxB.next()

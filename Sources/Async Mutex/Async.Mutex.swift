@@ -21,8 +21,14 @@
         }
     }
 
+    // swift-linter:disable:next unchecked sendable without reason
+    // REASON: `_lockRaw` guards every access to `_valueRaw`: `withLock` and `withLockIfAvailable` reach the value only between lock and unlock.
+    // swift-linter:disable:next unconditional unchecked sendable
+    // REASON: a lock may hold any value, as the standard library's `Mutex` does: the value is handed in and out as `sending`, and only one thread reaches it at a time.
     extension Async.Mutex: @unchecked Sendable where Value: ~Copyable {}
 
+    // swift-linter:disable:next unchecked sendable without reason
+    // REASON: the value's raw storage is reached only while `_lockRaw` is held, in `withLock` and `withLockIfAvailable`.
     extension Async.Mutex._Value: @unchecked Sendable where Value: ~Copyable {}
 
     extension Async.Mutex where Value: ~Copyable {
@@ -94,6 +100,10 @@
 
     extension Async {
 
+        // swift-linter:disable:next unchecked sendable without reason
+        // REASON: this branch builds only for Embedded or a platform without threads, where one thread runs everything, so no lock is needed.
+        // swift-linter:disable:next unconditional unchecked sendable
+        // REASON: this branch builds only for Embedded or a platform without threads, where one thread runs everything, so no lock is needed.
         public final class Mutex<Value: ~Copyable>: @unchecked Sendable {
             @usableFromInline
             var _value: Value

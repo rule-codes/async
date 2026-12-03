@@ -117,6 +117,8 @@
                     registerContinuation(cont)
                 }
             } onCancel: {
+                // swift-linter:disable:next discarded task
+                // REASON: the cancellation handler is synchronous and nonisolated, so its wake-up hops onto the actor in a task; that task holds nothing and ends after one call.
                 Task { await self.cancel() }
             }
         }

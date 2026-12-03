@@ -4,6 +4,7 @@
     #if canImport(Async_Broadcast)
 
         import Async
+        import Async_Test_Support
         import Async_Barrier
         import Async_Channel
         import Testing
@@ -222,9 +223,7 @@
             struct `Async broadcasts preserve delivery under concurrent load` {
 
                 private func yieldProgress(iterations: Int = 50) async {
-                    for _ in 0..<iterations {
-                        await Task.yield()
-                    }
+                    await Async.Test.interleave(iterations)
                 }
 
                 @Test
@@ -321,7 +320,7 @@
 
                         for i in 1..<elementCount {
                             broadcast.send(i)
-                            await Task.yield()
+                            await Async.Test.interleave()
                         }
                         broadcast.finish()
 
@@ -420,7 +419,7 @@
                                         break loop
                                     }
                                     received.append(value)
-                                    await Task.yield()
+                                    await Async.Test.interleave()
                                 } catch let error as Async.Broadcast<Int>.Error {
 
                                     #expect(
@@ -468,13 +467,13 @@
                         group.addTask {
                             for i in 0..<elementCount {
                                 broadcast.send(i)
-                                if i % 20 == 0 { await Task.yield() }
+                                if i % 20 == 0 { await Async.Test.interleave() }
                             }
                             broadcast.finish()
                         }
 
                         group.addTask { [subscriberTasks] in
-                            for _ in 0..<10 { await Task.yield() }
+                            await Async.Test.interleave(10)
                             for entry in subscriberTasks
                             where
                                 idsToCancel.contains(entry.id) && entry.id != controlSubscriberID
@@ -567,9 +566,7 @@
                         while let value = try await iterator.next() {
                             received.append(value)
 
-                            for _ in 0..<10 {
-                                await Task.yield()
-                            }
+                            await Async.Test.interleave(10)
                         }
                         return received
                     }
@@ -577,7 +574,7 @@
                     Task {
                         for i in 0..<elementCount {
                             broadcast.send(i)
-                            await Task.yield()
+                            await Async.Test.interleave()
                         }
                         broadcast.finish()
                     }

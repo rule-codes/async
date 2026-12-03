@@ -25,7 +25,6 @@ let package = Package(
         .library(name: "Async Completion", targets: ["Async Completion"]),
         .library(name: "Async Deadline", targets: ["Async Deadline"]),
         .library(name: "Async", targets: ["Async"]),
-        .library(name: "Async Test Support", targets: ["Async Test Support"]),
         .library(name: "Async Waiter", targets: ["Async Waiter"]),
         .library(name: "Async Barrier", targets: ["Async Barrier"]),
         .library(name: "Async Semaphore", targets: ["Async Semaphore"]),
@@ -187,10 +186,7 @@ let package = Package(
         .target(
             name: "Async Test Support",
             dependencies: [
-                .product(name: "Buffer Test Support", package: "buffer"),
-                .product(name: "Queue Test Support", package: "queue"),
-                .product(name: "Tagged Test Support", package: "tagged"),
-                .target(name: "Async"),
+                .target(name: "Async")
             ],
             path: "Tests/Support"
         ),
@@ -242,6 +238,7 @@ let package = Package(
         .testTarget(
             name: "Async Barrier Tests",
             dependencies: [
+                .target(name: "Async Test Support"),
                 .target(name: "Async"),
                 .target(name: "Async Barrier"),
             ],
@@ -271,6 +268,7 @@ let package = Package(
         .testTarget(
             name: "Async Semaphore Tests",
             dependencies: [
+                .target(name: "Async Test Support"),
                 .target(name: "Async"),
                 .target(name: "Async Semaphore"),
             ],
@@ -306,6 +304,7 @@ let package = Package(
         .testTarget(
             name: "Async Channel Tests",
             dependencies: [
+                .target(name: "Async Test Support"),
                 .target(name: "Async"),
                 .product(name: "Ownership", package: "ownership"),
                 .target(name: "Async Channel"),
@@ -339,6 +338,7 @@ let package = Package(
         .testTarget(
             name: "Async Bridge Tests",
             dependencies: [
+                .target(name: "Async Test Support"),
                 .target(name: "Async"),
                 .target(name: "Async Bridge"),
             ],
@@ -373,6 +373,7 @@ let package = Package(
         .testTarget(
             name: "Async Broadcast Tests",
             dependencies: [
+                .target(name: "Async Test Support"),
                 .target(name: "Async Barrier"),
                 .target(name: "Async Channel"),
                 .target(name: "Async"),
@@ -386,6 +387,7 @@ let package = Package(
                 .target(name: "Async"),
                 .target(name: "Async Broadcast"),
                 .target(name: "Async Channel"),
+                .target(name: "Async Semaphore"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Ring", package: "buffer-ring"),
                 .product(name: "Buffer Ring Bounded Primitive", package: "buffer-ring"),
@@ -416,7 +418,9 @@ let package = Package(
         .testTarget(
             name: "Async Stream Tests",
             dependencies: [
+                .target(name: "Async Test Support"),
                 .target(name: "Async"),
+                .target(name: "Async Barrier"),
                 .product(name: "Clock Concurrency", package: "clock"),
                 .target(name: "Async Stream"),
             ],
@@ -432,6 +436,7 @@ let package = Package(
         .testTarget(
             name: "Async Fanout Tests",
             dependencies: [
+                .target(name: "Async Test Support"),
                 .target(name: "Async"),
                 .target(name: "Async Fanout"),
             ],

@@ -3,7 +3,7 @@
     extension Async.Continuation {
 
         @safe
-        public struct Unsafe: ~Copyable, @unchecked Sendable {
+        public struct Unsafe: ~Copyable, Sendable {
             @usableFromInline
             let _base: UnsafeContinuation<T, Never>
 

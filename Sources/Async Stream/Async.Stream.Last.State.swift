@@ -1,5 +1,6 @@
 #if Clock
     public import Async
+    public import Async_Semaphore
     public import Ownership
 
     extension Async.Stream.Last {
@@ -8,6 +9,9 @@
         actor State {
             @usableFromInline
             let box: Async.Stream<Element>.Iterator.Box<Async.Stream<Element>.Iterator>
+
+            @usableFromInline
+            let turn = Async.Semaphore(capacity: 1)
 
             @usableFromInline
             var lastElement: Element?
@@ -25,12 +29,20 @@
     extension Async.Stream.Last.State {
         @usableFromInline
         func next() async -> Element? {
+            do throws(Async.Semaphore.Error) {
+                try await turn.wait()
+            } catch {
+                return nil
+            }
+            defer { turn.signal() }
             if done { return nil }
 
             while let element = await box.next() {
                 lastElement = element
             }
 
+            // swift-linter:disable:next state split across await
+            // REASON: `turn` lets one call of `next()` run at a time, so no other call changes `done` across the await.
             done = true
             return lastElement
         }

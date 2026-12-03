@@ -1,5 +1,6 @@
 #if Clock
     public import Async
+    public import Async_Semaphore
     public import Ownership
 
     extension Async.Stream.Map.Flat {
@@ -15,6 +16,9 @@
             var innerBox: Async.Stream<Element>.Iterator.Box<Async.Stream<U>.Iterator>?
 
             @usableFromInline
+            let turn = Async.Semaphore(capacity: 1)
+
+            @usableFromInline
             init(stream: Async.Stream<Element>, transform: Transform) {
                 self.outerBox = Async.Stream<Element>.Iterator.Box(stream.makeAsyncIterator())
                 self.transform = transform
@@ -28,6 +32,12 @@
     extension Async.Stream.Map.Flat.State {
         @usableFromInline
         func next() async -> U? {
+            do throws(Async.Semaphore.Error) {
+                try await turn.wait()
+            } catch {
+                return nil
+            }
+            defer { turn.signal() }
             while true {
                 if let inner = innerBox, let element = await inner.next() {
                     return element
@@ -42,6 +52,8 @@
                 case .sync(let f): innerStream = f(outerElement)
                 case .async(let f): innerStream = await f(outerElement)
                 }
+                // swift-linter:disable:next state split across await
+                // REASON: `turn` lets one call of `next()` run at a time, so no other call changes `innerBox` across the await.
                 innerBox = Async.Stream<Element>.Iterator.Box(innerStream.makeAsyncIterator())
             }
         }

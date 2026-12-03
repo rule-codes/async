@@ -1,5 +1,6 @@
 #if Clock
     public import Async
+    public import Async_Semaphore
     internal import Buffer
     import Buffer
     import Buffer_Linear_Bounded_Primitive
@@ -24,6 +25,9 @@
         actor Run {
             @usableFromInline
             let box: Async.Stream<Element>.Iterator.Box<Async.Stream<Element>.Iterator>
+
+            @usableFromInline
+            let turn = Async.Semaphore(capacity: 1)
 
             @usableFromInline
             let transducer: Async.Stream<Element>.Transducer<Output, State>
@@ -52,6 +56,12 @@
     extension Async.Stream.Transducer.Run {
         @inlinable
         package func next() async -> Output? {
+            do throws(Async.Semaphore.Error) {
+                try await turn.wait()
+            } catch {
+                return nil
+            }
+            defer { turn.signal() }
 
             if !queue.isEmpty {
                 guard let element = queue.dequeue() else {
@@ -62,6 +72,8 @@
 
             while !upstreamDone {
                 guard let element = await box.next() else {
+                    // swift-linter:disable:next state split across await
+                    // REASON: `turn` lets one call of `next()` run at a time, so no other call changes `upstreamDone` across the await.
                     upstreamDone = true
 
                     let finals = transducer.complete(&state)

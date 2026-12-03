@@ -40,12 +40,12 @@
                 remaining = r - 1
             }
 
-            if !first {
-
+            let wasFirst = first
+            first = false
+            if !wasFirst {
                 try? await clock.sleep(for: interval)
                 if Task.isCancelled { return nil }
             }
-            first = false
 
             return value
         }

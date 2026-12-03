@@ -1,5 +1,6 @@
 import Async
 import Async_Barrier
+import Async_Test_Support
 import Testing
 
 enum `Async Barrier Tests` {}
@@ -28,7 +29,7 @@ extension `Async Barrier Tests` {
                 }
             }
 
-            for _ in 0..<1_000_000 where barrier.arrived < 1 { await Task.yield() }
+            await Async.Test.settle { barrier.arrived >= 1 }
             #expect(barrier.arrived == 1, "first party arrived and is suspended")
 
             cancellableTask.cancel()

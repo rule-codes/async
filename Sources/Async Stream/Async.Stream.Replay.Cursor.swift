@@ -26,6 +26,8 @@
             deinit {
                 if let subscription {
                     let state = self.state
+                    // swift-linter:disable:next discarded task
+                    // REASON: a deinit cannot await, so the clean-up of a cursor that is gone runs in a task of its own; nothing is left to await or cancel it.
                     Task { await state.unsubscribe(subscription) }
                 }
             }
@@ -36,7 +38,12 @@
         @usableFromInline
         func next() async -> Element? {
             if subscription == nil {
-                subscription = await state.subscribe()
+                let fresh = await state.subscribe()
+                if subscription == nil {
+                    subscription = fresh
+                } else {
+                    await state.unsubscribe(fresh)
+                }
             }
             guard let subscription else {
                 preconditionFailure("the cursor subscribed above")

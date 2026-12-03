@@ -1,5 +1,6 @@
 #if Deque
     import Async
+    import Async_Test_Support
     import Async_Barrier
     import Deque
     import Pair
@@ -208,11 +209,7 @@
                     case .rejected: false
                     }
                 }
-                var spins = 0
-                while storage.withLock({ $0.senders.isEmpty }) && spins < 1_000_000 {
-                    spins += 1
-                    await Task.yield()
-                }
+                await Async.Test.settle { !storage.withLock { $0.senders.isEmpty } }
                 let firstEnqueued = !storage.withLock { $0.senders.isEmpty }
                 #expect(firstEnqueued)
                 let second = Task {
@@ -221,11 +218,7 @@
                     case .rejected: false
                     }
                 }
-                spins = 0
-                while storage.withLock({ $0.senders.count != 2 }) && spins < 1_000_000 {
-                    spins += 1
-                    await Task.yield()
-                }
+                await Async.Test.settle { storage.withLock { $0.senders.count == 2 } }
                 let bothEnqueued = storage.withLock { $0.senders.count == 2 }
                 #expect(bothEnqueued)
 
@@ -577,11 +570,7 @@
                 case .rejected: return nil
                 }
             }
-            var spins = 0
-            while storage.withLock({ $0.senders.isEmpty }) && spins < 1_000_000 {
-                spins += 1
-                await Task.yield()
-            }
+            await Async.Test.settle { !storage.withLock { $0.senders.isEmpty } }
             let enqueued = !storage.withLock { $0.senders.isEmpty }
             #expect(enqueued)
             task.cancel()
@@ -604,11 +593,7 @@
                     return error
                 }
             }
-            var spins = 0
-            while storage.withLock({ $0.receivers.isEmpty }) && spins < 1_000_000 {
-                spins += 1
-                await Task.yield()
-            }
+            await Async.Test.settle { !storage.withLock { $0.receivers.isEmpty } }
             let enqueued = !storage.withLock { $0.receivers.isEmpty }
             #expect(enqueued)
             task.cancel()
@@ -633,11 +618,7 @@
                     return nil
                 }
             }
-            var spins = 0
-            while storage.withLock({ $0.receivers.isEmpty }) && spins < 1_000_000 {
-                spins += 1
-                await Task.yield()
-            }
+            await Async.Test.settle { !storage.withLock { $0.receivers.isEmpty } }
             let enqueued = !storage.withLock { $0.receivers.isEmpty }
             #expect(enqueued)
             switch await sender.send(51) {

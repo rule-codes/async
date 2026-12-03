@@ -1,5 +1,6 @@
 #if Clock
     public import Async
+    public import Async_Semaphore
     public import Ownership
 
     extension Async.Stream.Prefix {
@@ -8,6 +9,9 @@
         actor While {
             @usableFromInline
             let box: Async.Stream<Element>.Iterator.Box<Async.Stream<Element>.Iterator>
+
+            @usableFromInline
+            let turn = Async.Semaphore(capacity: 1)
 
             @usableFromInline
             let predicate: @Sendable (Element) -> Bool
@@ -26,9 +30,17 @@
     extension Async.Stream.Prefix.While {
         @usableFromInline
         func next() async -> Element? {
+            do throws(Async.Semaphore.Error) {
+                try await turn.wait()
+            } catch {
+                return nil
+            }
+            defer { turn.signal() }
             if done { return nil }
             guard let element = await box.next() else { return nil }
             guard predicate(element) else {
+                // swift-linter:disable:next state split across await
+                // REASON: `turn` lets one call of `next()` run at a time, so no other call changes `done` across the await.
                 done = true
                 return nil
             }

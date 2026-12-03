@@ -31,12 +31,12 @@
         func next() async -> Int? {
             if Task.isCancelled { return nil }
 
-            if started {
-
+            let wasStarted = started
+            started = true
+            if wasStarted {
                 try? await clock.sleep(for: duration)
                 if Task.isCancelled { return nil }
             }
-            started = true
 
             defer { count += 1 }
             return count

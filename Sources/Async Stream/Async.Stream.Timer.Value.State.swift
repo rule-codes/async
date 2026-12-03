@@ -34,7 +34,7 @@
             if Task.isCancelled { return nil }
 
             try? await clock.sleep(for: delay)
-            if Task.isCancelled { return nil }
+            if Task.isCancelled || fired { return nil }
 
             fired = true
             return value

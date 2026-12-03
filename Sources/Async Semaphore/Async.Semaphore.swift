@@ -74,12 +74,6 @@ extension Async.Semaphore {
             public func wait() async throws(Async.Semaphore.Error)
         {
 
-            enum Action {
-                case acquired
-                case shutdown
-                case suspend
-            }
-
             let action: Action = _state.withLock { state in
                 guard state.lifecycle.isOpen else {
                     return .shutdown
@@ -113,14 +107,11 @@ extension Async.Semaphore {
 
         nonisolated(nonsending)
 
-            public func wait(timeout: Duration) async throws(Async.Semaphore.Error)
+            public func wait(
+                timeout: Duration,
+                clock: some Clock<Duration> = ContinuousClock()
+            ) async throws(Async.Semaphore.Error)
         {
-            enum Action {
-                case acquired
-                case shutdown
-                case suspend
-            }
-
             let action: Action = _state.withLock { state in
                 guard state.lifecycle.isOpen else {
                     return .shutdown
@@ -148,7 +139,7 @@ extension Async.Semaphore {
                 throw .shutdown
 
             case .suspend:
-                try await suspendForPermit(timeout: timeout)
+                try await suspendForPermit(timeout: timeout, clock: clock)
             }
         }
     }
@@ -215,7 +206,7 @@ extension Async.Semaphore {
                 }
             } onCancel: {
                 if flag.cancel() {
-                    Task { self.pumpWaiters() }
+                    pumpWaiters()
                 }
             }
 
@@ -230,12 +221,15 @@ extension Async.Semaphore {
 
         @usableFromInline
 
-        func suspendForPermit(timeout: Duration) async throws(Async.Semaphore.Error) {
+        func suspendForPermit(
+            timeout: Duration,
+            clock: some Clock<Duration>
+        ) async throws(Async.Semaphore.Error) {
             let flag = Async.Waiter.Flag()
 
             let timeoutTask = Task {
                 do {
-                    try await Task.sleep(for: timeout)
+                    try await clock.sleep(for: timeout)
                 } catch {
 
                     return
@@ -300,7 +294,7 @@ extension Async.Semaphore {
                 }
             } onCancel: {
                 if flag.cancel() {
-                    Task { self.pumpWaiters() }
+                    pumpWaiters()
                 }
             }
 

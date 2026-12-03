@@ -1,5 +1,6 @@
 import Async
 import Async_Semaphore
+import Async_Test_Support
 import Synchronization
 import Testing
 
@@ -107,7 +108,7 @@ extension Async.Semaphore.Test.`Semaphore operations preserve their basic behavi
             resumed.increment()
         }
 
-        for _ in 0..<1_000_000 where semaphore.metrics.currentWaiters < 1 { await Task.yield() }
+        await Async.Test.settle { semaphore.metrics.currentWaiters >= 1 }
 
         semaphore.signal()
         try await task.value
@@ -166,7 +167,7 @@ extension Async.Semaphore.Test.`Semaphore operations preserve boundary behavior`
                 }
             }
 
-            for _ in 0..<1_000_000 where semaphore.metrics.currentWaiters < 3 { await Task.yield() }
+            await Async.Test.settle { semaphore.metrics.currentWaiters >= 3 }
 
             semaphore.shutdown()
         }
@@ -204,7 +205,7 @@ extension Async.Semaphore.Test.`Semaphore operations preserve boundary behavior`
             try await semaphore.wait()
         }
 
-        for _ in 0..<1_000_000 where semaphore.metrics.currentWaiters < 1 { await Task.yield() }
+        await Async.Test.settle { semaphore.metrics.currentWaiters >= 1 }
 
         task.cancel()
 
@@ -242,7 +243,7 @@ extension Async.Semaphore.Test.`Semaphore operations preserve boundary behavior`
             let task = Task {
 
                 while !Task.isCancelled {
-                    await Task.yield()
+                    await Async.Test.interleave()
                 }
                 try await semaphore.wait()
             }
@@ -334,7 +335,7 @@ extension Async.Semaphore.Test.`Semaphore operations compose with their dependen
                     }
                 }
 
-                for _ in 0..<1_000_000 where semaphore.metrics.currentWaiters < i + 1 { await Task.yield() }
+                await Async.Test.settle { semaphore.metrics.currentWaiters >= i + 1 }
             }
 
             semaphore.signal()

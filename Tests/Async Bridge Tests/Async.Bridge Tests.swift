@@ -1,5 +1,6 @@
 #if Deque
     import Async
+    import Async_Test_Support
     import Async_Bridge
     import Testing
 
@@ -16,11 +17,11 @@
 
                 let task = Task { await bridge.next() }
 
-                await Task.yield()
+                await Async.Test.interleave()
 
                 task.cancel()
 
-                await Task.yield()
+                await Async.Test.interleave()
 
                 bridge.push(42)
 
@@ -36,9 +37,9 @@
 
                 let task = Task { await bridge.next() }
 
-                await Task.yield()
+                await Async.Test.interleave()
                 task.cancel()
-                await Task.yield()
+                await Async.Test.interleave()
 
                 bridge.finish()
 

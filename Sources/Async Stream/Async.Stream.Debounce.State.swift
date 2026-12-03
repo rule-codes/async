@@ -52,7 +52,8 @@
 
                 switch result {
                 case .element(let element):
-
+                    // swift-linter:disable:next state split across await
+                    // REASON: the newest element replaces whatever is pending, which is what a debounce does; the value read before the await set only the deadline.
                     pending = element
                     continue
 
@@ -65,6 +66,8 @@
                     continue
 
                 case .upstreamComplete:
+                    // swift-linter:disable:next state split across await
+                    // REASON: `upstreamDone` only goes from false to true, and upstream completion sets it whatever another call did meanwhile.
                     upstreamDone = true
 
                     if let element = pending {

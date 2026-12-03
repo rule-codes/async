@@ -79,6 +79,8 @@
                     return result
 
                 case .upstreamComplete:
+                    // swift-linter:disable:next state split across await
+                    // REASON: `upstreamDone` only goes from false to true, and upstream completion sets it whatever another call did meanwhile.
                     upstreamDone = true
                     if !queue.isEmpty {
                         var result: [Element] = []

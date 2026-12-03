@@ -31,6 +31,8 @@
 
             deinit {
                 outerTask.cancel()
+                // swift-linter:disable:next discarded task
+                // REASON: a deinit cannot await, so the clean-up of a cursor that is gone runs in a task of its own; nothing is left to await or cancel it.
                 Task { [state] in await state.cancel() }
             }
         }

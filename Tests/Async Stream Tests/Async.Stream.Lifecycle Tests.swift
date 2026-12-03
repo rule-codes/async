@@ -1,5 +1,6 @@
 #if Clock
     import Async
+    import Async_Test_Support
     import Async_Stream
     import Testing
 
@@ -17,11 +18,7 @@
     extension `Lifecycle Flag` {
 
         func waitUntilSet(attempts: Int = 100_000) async -> Bool {
-            for _ in 0..<attempts {
-                if isSet { return true }
-                await Task.yield()
-            }
-            return isSet
+            await Async.Test.settle(attempts: attempts) { isSet }
         }
     }
 
@@ -58,7 +55,7 @@
                 for await _ in merged {}
             }
 
-            for _ in 0..<1_000 { await Task.yield() }
+            await Async.Test.interleave(1_000)
             consumer.cancel()
 
             let finished: Void? = await withDeadline { await consumer.value }
@@ -77,7 +74,7 @@
                 for await _ in replayed {}
             }
 
-            for _ in 0..<1_000 { await Task.yield() }
+            await Async.Test.interleave(1_000)
             consumer.cancel()
 
             let finished: Void? = await withDeadline { await consumer.value }
@@ -159,9 +156,9 @@
             let head = await withDeadline { await iterator.next() }
 
             let waiting = Task { await iterator.next() }
-            for _ in 0..<1_000 { await Task.yield() }
+            await Async.Test.interleave(1_000)
             first.finish()
-            for _ in 0..<1_000 { await Task.yield() }
+            await Async.Test.interleave(1_000)
             outer.yield(2)
             outer.finish()
 
@@ -208,7 +205,7 @@
                 for await _ in combined {}
             }
 
-            for _ in 0..<1_000 { await Task.yield() }
+            await Async.Test.interleave(1_000)
             consumer.cancel()
 
             let finished: Void? = await withDeadline { await consumer.value }
@@ -323,14 +320,9 @@
 
             }
 
-            var finalCount = -1
-            for _ in 0..<100_000 {
-                finalCount = await subscriptionCount()
-                if finalCount == 0 { break }
-                await Task.yield()
-            }
+            await Async.Test.settle(attempts: 100_000) { await subscriptionCount() == 0 }
 
-            #expect(finalCount == 0)
+            #expect(await subscriptionCount() == 0)
         }
 
         @Test(.timeLimit(.minutes(2)))
@@ -370,10 +362,7 @@
                     return results
                 }
 
-                for _ in 0..<100_000 {
-                    if await subscriptionCount() >= 1 { break }
-                    await Task.yield()
-                }
+                await Async.Test.settle(attempts: 100_000) { await subscriptionCount() >= 1 }
 
                 (0..<elementCount).forEach { value in
                     continuation.yield(value)
