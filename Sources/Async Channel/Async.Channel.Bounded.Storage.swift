@@ -42,7 +42,6 @@
                 try _storage.mutable.value.withLock(body)
             }
 
-            @_optimize(none)
             @usableFromInline
             static func handleReceive(
                 _ action: consuming sending Async.Channel<Element>.Bounded.State.Receive.Action,
@@ -71,7 +70,6 @@
                 }
             }
 
-            @_optimize(none)
             @usableFromInline
             static func handleSend(
                 _ action: consuming sending Async.Channel<Element>.Bounded.State.Send.Action,

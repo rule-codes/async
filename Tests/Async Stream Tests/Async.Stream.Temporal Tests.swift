@@ -207,11 +207,13 @@
             continuation.yield(await operation())
         }
         let timer = Task {
-            try? await Task.sleep(for: limit)
+            do {
+                try await Task.sleep(for: limit)
+            } catch {}
             continuation.yield(nil)
         }
         var iterator = results.makeAsyncIterator()
-        let first = await iterator.next() ?? nil
+        let first = await iterator.next().flatMap { $0 }
         worker.cancel()
         timer.cancel()
         continuation.finish()
@@ -227,7 +229,9 @@
             let batches = await temporalResult {
                 let (raw, continuation) = AsyncStream<Int>.makeStream()
                 let producer = Task {
-                    try? await Task.sleep(for: .milliseconds(200))
+                    do {
+                        try await Task.sleep(for: .milliseconds(200))
+                    } catch {}
                     continuation.yield(1)
                     continuation.finish()
                 }
@@ -249,9 +253,13 @@
                 let (rawB, b) = AsyncStream<Int>.makeStream()
                 let producer = Task {
                     a.yield(1)
-                    try? await Task.sleep(for: .milliseconds(300))
+                    do {
+                        try await Task.sleep(for: .milliseconds(300))
+                    } catch {}
                     b.yield(2)
-                    try? await Task.sleep(for: .milliseconds(300))
+                    do {
+                        try await Task.sleep(for: .milliseconds(300))
+                    } catch {}
                     a.yield(3)
                     a.finish()
                     b.finish()
@@ -275,7 +283,9 @@
                 let (rawB, b) = AsyncStream<Int>.makeStream()
                 let producer = Task {
                     a.yield(1)
-                    try? await Task.sleep(for: .milliseconds(300))
+                    do {
+                        try await Task.sleep(for: .milliseconds(300))
+                    } catch {}
                     b.yield(2)
                     a.finish()
                     b.finish()
@@ -299,7 +309,9 @@
                 let (rawB, b) = AsyncStream<Int>.makeStream()
                 let producer = Task {
                     a.yield(1)
-                    try? await Task.sleep(for: .milliseconds(300))
+                    do {
+                        try await Task.sleep(for: .milliseconds(300))
+                    } catch {}
                     b.yield(2)
                     a.finish()
                     b.finish()

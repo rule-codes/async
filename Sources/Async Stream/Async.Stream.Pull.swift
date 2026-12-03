@@ -116,7 +116,9 @@
             waiter = continuation
             if let deadline {
                 timer = Task { [weak self] in
-                    try? await clock.sleep(until: deadline)
+                    do {
+                        try await clock.sleep(until: deadline)
+                    } catch {}
                     await self?.expire(generation: current)
                 }
             }

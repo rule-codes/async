@@ -27,7 +27,6 @@
         }
 
         extension Async.Channel.Bounded.Receiver.Receive {
-            @_optimize(none)
             @inlinable
             public func immediate() throws(Async.Channel<Element>.Error) -> Element? {
                 let action = storage.withLock { state in

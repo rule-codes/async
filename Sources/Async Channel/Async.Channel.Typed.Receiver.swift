@@ -1,7 +1,7 @@
 #if Deque
     #if !hasFeature(Embedded)
 
-        extension Async.Channel.Typed where Element: ~Copyable, Failure: Swift::Error & Sendable {
+        extension Async.Channel.Typed where Element: ~Copyable {
             public struct Receiver: ~Copyable, Sendable {
                 @usableFromInline let raw: Async.Channel<Element>.Bounded.Receiver
                 @usableFromInline let closer: Async.Channel<Element>.Bounded.Sender
@@ -20,7 +20,7 @@
             }
         }
 
-        extension Async.Channel.Typed.Receiver where Element: ~Copyable, Failure: Swift::Error & Sendable {
+        extension Async.Channel.Typed.Receiver where Element: ~Copyable {
             public func receive() async throws(Async.Channel<Element>.Typed<Failure>.Error) -> sending Element? {
                 do throws(Async._ChannelError) {
                     if let element = try await raw.receive() {

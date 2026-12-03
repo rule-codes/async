@@ -48,6 +48,7 @@
                     switch error {
                     case .failed(.stopped(2)):
                         break
+
                     default:
                         Issue.record("Expected the sender's declared failure")
                     }
@@ -67,6 +68,7 @@
                     switch error {
                     case .failed(.stopped(3)):
                         break
+
                     default:
                         Issue.record("Expected the receiver's declared failure")
                     }
@@ -87,6 +89,7 @@
                     switch error {
                     case .failed(.stopped(4)):
                         break
+
                     default:
                         Issue.record("Expected the first terminal operation to win")
                     }
@@ -101,11 +104,15 @@
 
                 try await sender.send(1)
                 let blocked = Task {
-                    try? await gate.arrive()
+                    do {
+                        try await gate.arrive()
+                    } catch {}
                     try await sender.send(2)
                 }
 
-                try? await gate.arrive()
+                do {
+                    try await gate.arrive()
+                } catch {}
                 #expect(try await channel.receiver.receive() == 1)
                 try await blocked.value
                 #expect(try await channel.receiver.receive() == 2)
@@ -119,7 +126,9 @@
 
                 try await sender.send(1)
                 let blocked = Task { () -> Async.Channel<Int>.Typed<Failure>.Error? in
-                    try? await gate.arrive()
+                    do {
+                        try await gate.arrive()
+                    } catch {}
                     do throws(Async.Channel<Int>.Typed<Failure>.Error) {
                         try await sender.send(2)
                         return nil
@@ -128,13 +137,16 @@
                     }
                 }
 
-                try? await gate.arrive()
+                do {
+                    try await gate.arrive()
+                } catch {}
                 channel.receiver.fail(.stopped(5))
 
                 let result = await blocked.value
                 switch result {
                 case .some(.failed(.stopped(5))):
                     break
+
                 default:
                     Issue.record("Expected receiver failure to resume the blocked sender")
                 }
@@ -148,7 +160,9 @@
 
                 try await sender.send(1)
                 let blocked = Task { () -> Async.Channel<Int>.Typed<Failure>.Error? in
-                    try? await gate.arrive()
+                    do {
+                        try await gate.arrive()
+                    } catch {}
                     do throws(Async.Channel<Int>.Typed<Failure>.Error) {
                         try await sender.send(2)
                         return nil
@@ -157,13 +171,16 @@
                     }
                 }
 
-                try? await gate.arrive()
+                do {
+                    try await gate.arrive()
+                } catch {}
                 blocked.cancel()
 
                 let result = await blocked.value
                 switch result {
                 case .some(.cancelled):
                     break
+
                 default:
                     Issue.record("Expected cancellation to remain distinct from terminal failure")
                 }
@@ -494,6 +511,7 @@
             switch await channel.sender.send(Tracked(value: 42, tracker: tracker)) {
             case .sent:
                 Issue.record("Expected rejection")
+
             case .rejected(let element, let error):
                 #expect(tracker.count == 0)
                 let value = element.value

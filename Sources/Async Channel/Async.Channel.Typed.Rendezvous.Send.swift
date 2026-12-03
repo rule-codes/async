@@ -1,7 +1,7 @@
 #if Deque
     #if !hasFeature(Embedded)
 
-        extension Async.Channel.Typed.Rendezvous where Element: ~Copyable, Failure: Swift::Error & Sendable {
+        extension Async.Channel.Typed.Rendezvous where Element: ~Copyable {
             public enum Send {}
         }
 

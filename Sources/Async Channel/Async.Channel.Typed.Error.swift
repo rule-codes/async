@@ -1,7 +1,7 @@
 #if Deque
     #if !hasFeature(Embedded)
 
-        public enum _TypedChannelError<Failure: Swift::Error & Sendable>: Swift::Error, Sendable {
+        public enum _TypedChannelError<Failure: Swift::Error>: Swift::Error, Sendable {
             case closed
 
             case cancelled
@@ -31,6 +31,7 @@
             ) where Element: ~Copyable {
                 switch terminal {
                 case let terminal?: self.init(terminal: terminal)
+
                 case nil:
                     switch raw {
                     case .closed: self = .closed

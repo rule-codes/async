@@ -49,7 +49,7 @@
                     return cont
                 }
 
-                return cleared ?? nil
+                return cleared.flatMap { $0 }
             }
         }
 

@@ -16,8 +16,8 @@ extension Async.Fanout {
 
     public func map<Item: Sendable, Result: Sendable>(
         _ items: [Item],
-        completed: @escaping @Sendable (Swift::Int) -> Void = { _ in },
-        _ work: @escaping @Sendable (Item) -> Result
+        _ work: @escaping @Sendable (Item) -> Result,
+        completed: @escaping @Sendable (Swift::Int) -> Void = { _ in }
     ) async -> [Result] {
         guard !items.isEmpty else { return [] }
         return await withTaskGroup(of: (offset: Swift::Int, value: Result).self) { group in
@@ -50,8 +50,8 @@ extension Async.Fanout {
 
     public func mapAsync<Item: Sendable, Result: Sendable>(
         _ items: [Item],
-        completed: @escaping @Sendable (Swift::Int) -> Void = { _ in },
-        _ work: @escaping @Sendable (Item) async -> Result
+        _ work: @escaping @Sendable (Item) async -> Result,
+        completed: @escaping @Sendable (Swift::Int) -> Void = { _ in }
     ) async -> [Result] {
         guard !items.isEmpty else { return [] }
         return await withTaskGroup(of: (offset: Swift::Int, value: Result).self) { group in

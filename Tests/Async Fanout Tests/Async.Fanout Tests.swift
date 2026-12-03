@@ -48,11 +48,11 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
     func `Completion is reported once per item, counting up to the population`() async {
         let counts = Counts()
 
-        _ = await Async.Fanout(jobs: 6).map(
-            Array(0..<50),
-            completed: { counts.record($0) },
-            { $0 }
-        )
+        _ = await Async.Fanout(jobs: 6).map(Array(0..<50)) {
+            $0
+        } completed: {
+            counts.record($0)
+        }
 
         #expect(counts.observed == Array(1...50))
     }
@@ -64,11 +64,11 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
     func `An empty population runs nothing and reports nothing`() async {
         let counts = Counts()
 
-        let results = await Async.Fanout(jobs: 4).map(
-            [Swift::Int](),
-            completed: { counts.record($0) },
-            { $0 }
-        )
+        let results = await Async.Fanout(jobs: 4).map([Swift::Int]()) {
+            $0
+        } completed: {
+            counts.record($0)
+        }
 
         #expect(results.isEmpty)
         #expect(counts.observed.isEmpty)

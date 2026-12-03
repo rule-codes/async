@@ -26,7 +26,7 @@
             init(bufferSize: Int) {
 
                 let capacity: Index<Element>.Count
-                do {
+                do throws(Cardinal.Error) {
                     capacity = try Index<Element>.Count(max(1, bufferSize))
                 } catch {
                     preconditionFailure("a capacity of at least one is a valid count: \(error)")

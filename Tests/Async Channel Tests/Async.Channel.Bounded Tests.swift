@@ -124,11 +124,15 @@
                 let started = Async.Barrier(parties: 2)
 
                 let receiveTask = Task {
-                    try? await started.arrive()
+                    do {
+                        try await started.arrive()
+                    } catch {}
                     return try await channel.receiver.receive()
                 }
 
-                try? await started.arrive()
+                do {
+                    try await started.arrive()
+                } catch {}
                 try await sender.send(42)
 
                 let result = try await receiveTask.value
@@ -142,11 +146,15 @@
                 let started = Async.Barrier(parties: 2)
 
                 let receiveTask = Task {
-                    try? await started.arrive()
+                    do {
+                        try await started.arrive()
+                    } catch {}
                     return try await channel.receiver.receive()
                 }
 
-                try? await started.arrive()
+                do {
+                    try await started.arrive()
+                } catch {}
                 sender.close()
 
                 let result = try await receiveTask.value
@@ -162,11 +170,15 @@
                 try await sender.send(1)
 
                 let sendTask = Task {
-                    try? await started.arrive()
+                    do {
+                        try await started.arrive()
+                    } catch {}
                     try await sender.send(2)
                 }
 
-                try? await started.arrive()
+                do {
+                    try await started.arrive()
+                } catch {}
 
                 let first = try await channel.receiver.receive()
                 #expect(first == 1)
@@ -186,7 +198,9 @@
                 try await sender.send(1)
 
                 let sendTask = Task { () -> Async.Channel<Int>.Error? in
-                    try? await started.arrive()
+                    do {
+                        try await started.arrive()
+                    } catch {}
                     do {
                         try await sender.send(2)
                         return nil
@@ -197,7 +211,9 @@
                     }
                 }
 
-                try? await started.arrive()
+                do {
+                    try await started.arrive()
+                } catch {}
                 sender.close()
 
                 let error = await sendTask.value
@@ -235,11 +251,15 @@
                 let started = Async.Barrier(parties: 2)
 
                 let receiveTask = Task {
-                    try? await started.arrive()
+                    do {
+                        try await started.arrive()
+                    } catch {}
                     return try await channel.receiver.receive()
                 }
 
-                try? await started.arrive()
+                do {
+                    try await started.arrive()
+                } catch {}
                 try await sender.send(42)
 
                 let result = try await receiveTask.value
@@ -303,7 +323,9 @@
                 try await sender.send(1)
 
                 let sendTask = Task { () -> Async.Channel<Int>.Error? in
-                    try? await started.arrive()
+                    do {
+                        try await started.arrive()
+                    } catch {}
                     do {
                         try await sender.send(2)
                         return nil
@@ -314,7 +336,9 @@
                     }
                 }
 
-                try? await started.arrive()
+                do {
+                    try await started.arrive()
+                } catch {}
                 sendTask.cancel()
 
                 let error = await sendTask.value
@@ -357,7 +381,9 @@
                     try await Task.sleep(for: .milliseconds(1))
                     try await sender.send(1)
                     first.cancel()
-                    _ = try? await first.value
+                    do {
+                        _ = try await first.value
+                    } catch {}
 
                     let second = Task {
                         var iterator = elements.makeAsyncIterator()

@@ -104,7 +104,9 @@ extension `Async Barrier Tests` {
                 await withTaskGroup(of: Void.self) { group in
                     for _ in 0..<3 {
                         group.addTask {
-                            try? await barrier.arrive()
+                            do {
+                                try await barrier.arrive()
+                            } catch {}
                         }
                     }
                 }

@@ -27,7 +27,6 @@
         }
 
         extension Async.Channel.Bounded.Sender.Send {
-            @_optimize(none)
             @inlinable
             public func immediate(
                 _ element: consuming sending Element

@@ -11,7 +11,7 @@
         import Buffer
         import Buffer_Ring_Primitive
 
-        extension Async.Channel.Typed.Rendezvous where Element: ~Copyable, Failure: Swift::Error & Sendable {
+        extension Async.Channel.Typed.Rendezvous where Element: ~Copyable {
             public struct Sender: Sendable {
                 @usableFromInline let storage: Storage
 
@@ -22,7 +22,7 @@
             }
         }
 
-        extension Async.Channel.Typed.Rendezvous.Sender where Element: ~Copyable, Failure: Swift::Error & Sendable {
+        extension Async.Channel.Typed.Rendezvous.Sender where Element: ~Copyable {
             @usableFromInline
             final class Waiter: Sendable {
                 @usableFromInline typealias Continuation = Async.Continuation<Signal>.Unsafe
@@ -109,6 +109,7 @@
                 switch signal {
                 case .sent:
                     return .sent
+
                 case .rejected(let error):
                     return .rejected(waiter.element.take(__unchecked: ()), error)
                 }

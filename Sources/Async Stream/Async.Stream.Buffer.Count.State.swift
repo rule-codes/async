@@ -27,7 +27,7 @@
             init(stream: Async.Stream<Element>, count: Int) {
 
                 let typedCount: Index<Element>.Count
-                do {
+                do throws(Cardinal.Error) {
                     typedCount = try Index<Element>.Count(max(1, count))
                 } catch {
                     preconditionFailure("a count of at least one is a valid count: \(error)")

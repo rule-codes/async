@@ -2,14 +2,11 @@
     public import Async
     public import Async_Semaphore
     internal import Buffer
-    import Buffer
     import Buffer_Linear_Bounded_Primitive
     import Buffer_Linear_Primitive
     internal import Buffer_Ring_Bounded_Primitive
     public import Buffer_Ring_Primitive
-    import Memory
     internal import Memory
-    import Memory_Allocator
     internal import Memory_Allocator
     import Memory_Allocator_Pool
     public import Memory_Allocator_Protocol

@@ -107,12 +107,16 @@
                 let sender = ends.sender
 
                 let receiveTask = Task {
-                    try? await started.arrive()
+                    do {
+                        try await started.arrive()
+                    } catch {}
                     var iterator = elements.makeAsyncIterator()
                     return try await iterator.next()
                 }
 
-                try? await started.arrive()
+                do {
+                    try await started.arrive()
+                } catch {}
 
                 try sender.send(42)
 
@@ -129,12 +133,16 @@
                 let sender = ends.sender
 
                 let receiveTask = Task {
-                    try? await started.arrive()
+                    do {
+                        try await started.arrive()
+                    } catch {}
                     var iterator = elements.makeAsyncIterator()
                     return try await iterator.next()
                 }
 
-                try? await started.arrive()
+                do {
+                    try await started.arrive()
+                } catch {}
 
                 sender.close()
 
@@ -177,12 +185,16 @@
                 let elements = ends.receiver.elements
 
                 let receiveTask = Task {
-                    try? await started.arrive()
+                    do {
+                        try await started.arrive()
+                    } catch {}
                     var iterator = elements.makeAsyncIterator()
                     return try await iterator.next()
                 }
 
-                try? await started.arrive()
+                do {
+                    try await started.arrive()
+                } catch {}
 
                 receiveTask.cancel()
 
@@ -289,12 +301,16 @@
                 let sender = ends.sender
 
                 let receiveTask = Task {
-                    try? await started.arrive()
+                    do {
+                        try await started.arrive()
+                    } catch {}
                     var iterator = elements.makeAsyncIterator()
                     return try await iterator.next()
                 }
 
-                try? await started.arrive()
+                do {
+                    try await started.arrive()
+                } catch {}
 
                 try sender.send(42)
 
@@ -333,12 +349,16 @@
                 let elements = ends.receiver.elements
 
                 let receiveTask = Task {
-                    try? await started.arrive()
+                    do {
+                        try await started.arrive()
+                    } catch {}
                     var iterator = elements.makeAsyncIterator()
                     return try await iterator.next()
                 }
 
-                try? await started.arrive()
+                do {
+                    try await started.arrive()
+                } catch {}
 
                 try sender.send(42)
 
@@ -391,7 +411,9 @@
                     try await Task.sleep(for: .milliseconds(1))
                     try sender.send(1)
                     first.cancel()
-                    _ = try? await first.value
+                    do {
+                        _ = try await first.value
+                    } catch {}
 
                     let second = Task {
                         var iterator = elements.makeAsyncIterator()

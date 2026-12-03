@@ -136,9 +136,8 @@
             case .cancelled:
                 try cancel()
 
-            case .failure:
-
-                fatalError("Cannot fail with Never error type")
+            case .failure(let never):
+                switch never {}
             }
         }
     }

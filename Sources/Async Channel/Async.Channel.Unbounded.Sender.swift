@@ -41,7 +41,6 @@
 
         extension Async.Channel.Unbounded.Sender where Element: ~Copyable {
 
-            @_optimize(none)
             @inlinable
             public func send(_ element: consuming sending Element) throws(Async.Channel<Element>.Error) {
                 let slot = Ownership.Slot(consume element)

@@ -30,7 +30,6 @@
 
         extension Async.Channel.Unbounded.Elements.Iterator {
 
-            @_optimize(none)
             @inlinable
             nonisolated(nonsending)
                 public mutating func next() async throws(Async.Channel<Element>.Error) -> Element?

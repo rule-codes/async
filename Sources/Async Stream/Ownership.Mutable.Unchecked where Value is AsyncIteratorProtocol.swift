@@ -4,8 +4,11 @@
     extension Ownership.Mutable.Unchecked where Value: AsyncIteratorProtocol {
 
         public func next() async -> Value.Element? {
-
-            try? await mutable.value.next()
+            do {
+                return try await mutable.value.next()
+            } catch {
+                return nil
+            }
         }
     }
 #endif

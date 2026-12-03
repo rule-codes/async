@@ -1,7 +1,7 @@
 #if Deque
     #if !hasFeature(Embedded)
 
-        extension Async.Channel.Typed where Element: ~Copyable, Failure: Swift::Error & Sendable {
+        extension Async.Channel.Typed where Element: ~Copyable {
             @usableFromInline
             enum Terminal: Sendable {
                 case finished

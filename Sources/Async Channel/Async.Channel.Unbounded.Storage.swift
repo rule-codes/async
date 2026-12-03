@@ -55,7 +55,6 @@
                 try mutex.withLock(body)
             }
 
-            @_optimize(none)
             @usableFromInline
             static func handleReceive(
                 _ action: consuming sending Async.Channel<Element>.Unbounded.State.Receive.Step,

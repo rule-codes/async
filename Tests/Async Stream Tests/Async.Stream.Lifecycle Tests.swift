@@ -29,7 +29,9 @@
         await withTaskGroup(of: T?.self) { group in
             group.addTask { await operation() }
             group.addTask {
-                try? await Task.sleep(for: deadline)
+                do {
+                    try await Task.sleep(for: deadline)
+                } catch {}
                 return nil
             }
             let first = await group.next()!

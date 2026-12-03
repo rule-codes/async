@@ -213,11 +213,15 @@ extension Core.Test.`Promises retain the first fulfilled value` {
 
         let task = Task { await promise.value() }
 
-        try? await Task.sleep(for: .milliseconds(20))
+        do {
+            try await Task.sleep(for: .milliseconds(20))
+        } catch {}
 
         task.cancel()
 
-        try? await Task.sleep(for: .milliseconds(20))
+        do {
+            try await Task.sleep(for: .milliseconds(20))
+        } catch {}
 
         #expect(promise.fulfill(42))
 
@@ -388,7 +392,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
         func `Starting a completion twice throws`() throws {
             let completion = Async.Completion<Int, Never>()
             try completion.start()
-            do {
+            do throws(Async.Completion<Int, Never>.Transition.Error) {
                 try completion.start()
                 Issue.record("Expected alreadyDone error")
             } catch {
@@ -473,7 +477,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
             let completion = Async.Completion<Int, Never>()
 
             async let pending = completion.result()
-            do {
+            do throws(Async.Completion<Int, Never>.Transition.Error) {
                 try completion.start()
                 try completion.complete(42)
             } catch {
@@ -493,7 +497,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
             let completion = Async.Completion<Int, Never>()
 
             async let pending = completion.result()
-            do {
+            do throws(Async.Completion<Int, Never>.Transition.Error) {
                 try completion.start()
                 try completion.cancel()
             } catch {
@@ -513,7 +517,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
             let completion = Async.Completion<Int, Never>()
 
             async let pending = completion.result()
-            do {
+            do throws(Async.Completion<Int, Never>.Transition.Error) {
                 try completion.start()
                 try completion.timeout()
             } catch {

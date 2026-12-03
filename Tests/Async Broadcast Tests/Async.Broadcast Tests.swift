@@ -101,12 +101,16 @@
                     let started = Async.Barrier(parties: 2)
 
                     let receiveTask = Task { () -> Int? in
-                        try? await started.arrive()
+                        do {
+                            try await started.arrive()
+                        } catch {}
                         var iterator = subscription.makeAsyncIterator()
                         return try await iterator.next()
                     }
 
-                    try? await started.arrive()
+                    do {
+                        try await started.arrive()
+                    } catch {}
 
                     broadcast.send(42)
 
@@ -121,12 +125,16 @@
                     let started = Async.Barrier(parties: 2)
 
                     let receiveTask = Task { () -> Int? in
-                        try? await started.arrive()
+                        do {
+                            try await started.arrive()
+                        } catch {}
                         var iterator = subscription.makeAsyncIterator()
                         return try await iterator.next()
                     }
 
-                    try? await started.arrive()
+                    do {
+                        try await started.arrive()
+                    } catch {}
 
                     broadcast.finish()
 
@@ -141,12 +149,16 @@
                     let started = Async.Barrier(parties: 2)
 
                     let receiveTask = Task { () -> Int? in
-                        try? await started.arrive()
+                        do {
+                            try await started.arrive()
+                        } catch {}
                         var iterator = subscription.makeAsyncIterator()
                         return try await iterator.next()
                     }
 
-                    try? await started.arrive()
+                    do {
+                        try await started.arrive()
+                    } catch {}
 
                     subscription.cancel()
 
@@ -197,12 +209,16 @@
                     let started = Async.Barrier(parties: 2)
 
                     let receiveTask = Task {
-                        try? await started.arrive()
+                        do {
+                            try await started.arrive()
+                        } catch {}
                         var iterator = subscription.makeAsyncIterator()
                         return try await iterator.next()
                     }
 
-                    try? await started.arrive()
+                    do {
+                        try await started.arrive()
+                    } catch {}
 
                     receiveTask.cancel()
 

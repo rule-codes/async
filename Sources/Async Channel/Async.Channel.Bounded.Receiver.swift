@@ -32,7 +32,6 @@
 
         extension Async.Channel.Bounded.Receiver where Element: ~Copyable {
 
-            @_optimize(none)
             @inlinable
             nonisolated(nonsending)
                 public func receive() async throws(Async.Channel<Element>.Error) -> sending Element?

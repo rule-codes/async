@@ -321,7 +321,9 @@
                 return Iterator {
                     guard let element = await box.next() else { return nil }
 
-                    try? await clock.sleep(for: duration)
+                    do {
+                        try await clock.sleep(for: duration)
+                    } catch {}
                     if Task.isCancelled { return nil }
                     return element
                 }

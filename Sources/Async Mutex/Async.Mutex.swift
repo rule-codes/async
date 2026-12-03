@@ -81,19 +81,11 @@
     }
 
 #elseif !hasFeature(Embedded) && canImport(Synchronization)
-    @_exported public import Synchronization
+    public import Synchronization
 
     extension Async {
 
         public typealias Mutex = Synchronization.Mutex
-    }
-
-#elseif !hasFeature(Embedded) && canImport(Kernel_Thread)
-    @_exported public import Kernel_Thread
-
-    extension Async {
-
-        public typealias Mutex = Kernel.Thread.Mutex.Value
     }
 
 #else

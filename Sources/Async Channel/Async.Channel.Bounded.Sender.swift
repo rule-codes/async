@@ -57,7 +57,6 @@
 
         extension Async.Channel.Bounded.Sender where Element: ~Copyable {
 
-            @_optimize(none)
             @inlinable
             nonisolated(nonsending)
                 public func send(

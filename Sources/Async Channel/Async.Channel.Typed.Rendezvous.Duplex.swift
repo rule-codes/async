@@ -3,7 +3,7 @@
 
         public import Pair
 
-        extension Async.Channel.Typed.Rendezvous where Element: ~Copyable, Failure: Swift::Error & Sendable {
+        extension Async.Channel.Typed.Rendezvous where Element: ~Copyable {
             @frozen
             public struct Duplex: ~Copyable, Sendable {
                 public let outbound: Sender

@@ -43,7 +43,9 @@
             let wasFirst = first
             first = false
             if !wasFirst {
-                try? await clock.sleep(for: interval)
+                do {
+                    try await clock.sleep(for: interval)
+                } catch {}
                 if Task.isCancelled { return nil }
             }
 

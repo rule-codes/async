@@ -180,7 +180,7 @@ extension Async.Semaphore.Test.`Semaphore operations preserve boundary behavior`
         let semaphore = Async.Semaphore(capacity: 1)
         semaphore.shutdown()
 
-        do {
+        do throws(Async.Semaphore.Error) {
             try await semaphore.wait()
             Issue.record("Expected shutdown error")
         } catch {
@@ -222,7 +222,7 @@ extension Async.Semaphore.Test.`Semaphore operations preserve boundary behavior`
         let semaphore = Async.Semaphore(capacity: 1)
         try await semaphore.wait()
 
-        do {
+        do throws(Async.Semaphore.Error) {
             try await semaphore.wait(timeout: .milliseconds(50))
             Issue.record("Expected timeout error")
         } catch {
@@ -252,7 +252,9 @@ extension Async.Semaphore.Test.`Semaphore operations preserve boundary behavior`
 
             let completed = Synchronization.Mutex(false)
             Task {
-                _ = try? await task.value
+                do {
+                    _ = try await task.value
+                } catch {}
                 completed.withLock { $0 = true }
             }
 
@@ -262,7 +264,9 @@ extension Async.Semaphore.Test.`Semaphore operations preserve boundary behavior`
                     observedCompletion = true
                     break
                 }
-                try? await Task.sleep(for: .milliseconds(10))
+                do {
+                    try await Task.sleep(for: .milliseconds(10))
+                } catch {}
             }
 
             #expect(
@@ -290,7 +294,9 @@ extension Async.Semaphore.Test.`Semaphore operations preserve boundary behavior`
 
             let completed = Synchronization.Mutex(false)
             Task {
-                _ = try? await task.value
+                do {
+                    _ = try await task.value
+                } catch {}
                 completed.withLock { $0 = true }
             }
 
@@ -300,7 +306,9 @@ extension Async.Semaphore.Test.`Semaphore operations preserve boundary behavior`
                     observedCompletion = true
                     break
                 }
-                try? await Task.sleep(for: .milliseconds(10))
+                do {
+                    try await Task.sleep(for: .milliseconds(10))
+                } catch {}
             }
 
             #expect(
@@ -355,12 +363,14 @@ extension Async.Semaphore.Test.`Semaphore operations compose with their dependen
         await withTaskGroup(of: Void.self) { group in
             for _ in 0..<taskCount {
                 group.addTask {
-                    do {
+                    do throws(Async.Semaphore.Error) {
                         try await semaphore.wait()
 
                         concurrent.increment()
 
-                        try? await Task.sleep(for: .milliseconds(10))
+                        do {
+                            try await Task.sleep(for: .milliseconds(10))
+                        } catch {}
 
                         concurrent.decrement()
                         semaphore.signal()
@@ -386,7 +396,9 @@ extension Async.Semaphore.Test.`Semaphore operations compose with their dependen
             }
         }
 
-        try? await Task.sleep(for: .milliseconds(20))
+        do {
+            try await Task.sleep(for: .milliseconds(20))
+        } catch {}
 
         #expect(semaphore.metrics.currentOutstanding == 1)
 
@@ -405,7 +417,9 @@ extension Async.Semaphore.Test.`Semaphore operations compose with their dependen
         let cancelTask = Task {
             try await semaphore.wait()
         }
-        try? await Task.sleep(for: .milliseconds(30))
+        do {
+            try await Task.sleep(for: .milliseconds(30))
+        } catch {}
         cancelTask.cancel()
         do { try await cancelTask.value } catch {}
 
