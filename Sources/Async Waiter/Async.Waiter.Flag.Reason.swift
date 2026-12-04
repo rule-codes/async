@@ -1,15 +1,17 @@
-extension Async.Waiter.Flag {
+#if Waiter
+    extension Async.Waiter.Flag {
 
-    public enum Reason: Sendable {
+        public enum Reason: Sendable {
 
-        case cancelled
+            case cancelled
 
-        case timedOut
+            case timedOut
+        }
+
+        public var reason: Reason? {
+            if cancelled { return .cancelled }
+            if timedOut { return .timedOut }
+            return nil
+        }
     }
-
-    public var reason: Reason? {
-        if cancelled { return .cancelled }
-        if timedOut { return .timedOut }
-        return nil
-    }
-}
+#endif

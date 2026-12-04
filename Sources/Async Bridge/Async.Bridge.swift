@@ -1,4 +1,4 @@
-#if Deque
+#if Bridge
     #if !hasFeature(Embedded)
 
         import Queue

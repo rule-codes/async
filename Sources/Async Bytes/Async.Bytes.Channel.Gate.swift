@@ -1,5 +1,5 @@
 #if Bytes
-    public import Async_Primitive
+    public import Async
     import Async_Channel
     import Async_Semaphore
     import Byte

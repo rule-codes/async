@@ -1,24 +1,26 @@
-#if !hasFeature(Embedded)
-    import Async_Primitive
-    import Async_Lifecycle
-    internal import Async_Waiter
-    import Synchronization
+#if Waiter
+    #if !hasFeature(Embedded)
+        import Async
+        import Async_Lifecycle
+        internal import Async_Waiter
+        import Synchronization
 
-    extension Async.Barrier {
+        extension Async.Barrier {
 
-        struct State: Sendable {
+            struct State: Sendable {
 
-            var arrived: Int = 0
+                var arrived: Int = 0
 
-            var cancelled: Int = 0
+                var cancelled: Int = 0
 
-            var asyncWaiters: [UInt64: WaiterEntry] = [:]
+                var asyncWaiters: [UInt64: WaiterEntry] = [:]
 
-            var callbackWaiters: [@Sendable () -> Void] = []
+                var callbackWaiters: [@Sendable () -> Void] = []
 
-            var nextID: UInt64 = 0
+                var nextID: UInt64 = 0
 
-            var released: Bool = false
+                var released: Bool = false
+            }
         }
-    }
+    #endif
 #endif

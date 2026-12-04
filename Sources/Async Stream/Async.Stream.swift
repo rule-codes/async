@@ -1,4 +1,5 @@
 #if Clock
+    internal import Async_Promise
     public import Async
     public import Clock_Concurrency
     internal import Ownership

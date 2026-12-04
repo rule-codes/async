@@ -1,5 +1,5 @@
 #if Bytes
-    public import Async_Primitive
+    public import Async
     import Byte
     import Synchronization
 

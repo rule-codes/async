@@ -1,171 +1,173 @@
-#if !hasFeature(Embedded)
+#if Waiter
+    #if !hasFeature(Embedded)
 
-    public import Async_Primitive
-    public import Async_Lifecycle
-    internal import Async_Waiter
-    import Synchronization
+        public import Async
+        public import Async_Lifecycle
+        internal import Async_Waiter
+        import Synchronization
 
-    extension Async {
+        extension Async {
 
-        public final class Barrier: Sendable {
+            public final class Barrier: Sendable {
 
-            let _state: Async.Mutex<State>
+                let _state: Async.Mutex<State>
 
-            let parties: Int
+                let parties: Int
 
-            public init(parties: Int) {
-                precondition(parties >= 1, "Barrier requires at least 1 party")
-                self.parties = parties
-                self._state = Async.Mutex(State())
+                public init(parties: Int) {
+                    precondition(parties >= 1, "Barrier requires at least 1 party")
+                    self.parties = parties
+                    self._state = Async.Mutex(State())
+                }
             }
         }
-    }
 
-    extension Async.Barrier {
+        extension Async.Barrier {
 
-        typealias Outcome = Result<Void, Async.Lifecycle.Error>
-    }
+            typealias Outcome = Result<Void, Async.Lifecycle.Error>
+        }
 
-    extension Async.Barrier {
+        extension Async.Barrier {
 
-        public func arrive(_ callback: @escaping @Sendable () -> Void) {
-            let action: ResolveAction = _state.withLock { state in
-                self.recordArrivalAndResolve(&state, callback: callback)
+            public func arrive(_ callback: @escaping @Sendable () -> Void) {
+                let action: ResolveAction = _state.withLock { state in
+                    self.recordArrivalAndResolve(&state, callback: callback)
+                }
+                action.execute(immediateCallback: callback)
             }
-            action.execute(immediateCallback: callback)
+
+            public var arrived: Int {
+                _state.withLock { $0.arrived }
+            }
+
+            public var cancelledCount: Int {
+                _state.withLock { $0.cancelled }
+            }
+
+            public var isReleased: Bool {
+                _state.withLock { $0.released }
+            }
         }
 
-        public var arrived: Int {
-            _state.withLock { $0.arrived }
-        }
+        extension Async.Barrier {
 
-        public var cancelledCount: Int {
-            _state.withLock { $0.cancelled }
-        }
+            nonisolated(nonsending)
+                public func arrive() async throws(Async.Lifecycle.Error)
+            {
+                let flag = Async.Waiter.Flag()
 
-        public var isReleased: Bool {
-            _state.withLock { $0.released }
-        }
-    }
+                let outcome: Outcome = await withTaskCancellationHandler {
+                    await withCheckedContinuation {
+                        (continuation: CheckedContinuation<Outcome, Never>) in
+                        let action: SuspendAction = _state.withLock { state in
+                            if state.released {
+                                return .resumeImmediately(.success(()))
+                            }
 
-    extension Async.Barrier {
+                            if flag.cancelled {
+                                return .resumeImmediately(.failure(.cancelled))
+                            }
 
-        nonisolated(nonsending)
-            public func arrive() async throws(Async.Lifecycle.Error)
-        {
-            let flag = Async.Waiter.Flag()
+                            state.arrived += 1
+                            let needed = self.parties - state.cancelled
+                            guard state.arrived >= needed else {
 
-            let outcome: Outcome = await withTaskCancellationHandler {
-                await withCheckedContinuation {
-                    (continuation: CheckedContinuation<Outcome, Never>) in
-                    let action: SuspendAction = _state.withLock { state in
-                        if state.released {
-                            return .resumeImmediately(.success(()))
-                        }
+                                let id = state.nextID
+                                state.nextID += 1
+                                state.asyncWaiters[id] = WaiterEntry(
+                                    continuation: continuation,
+                                    flag: flag
+                                )
+                                return .suspended(id: id)
+                            }
 
-                        if flag.cancelled {
-                            return .resumeImmediately(.failure(.cancelled))
-                        }
-
-                        state.arrived += 1
-                        let needed = self.parties - state.cancelled
-                        guard state.arrived >= needed else {
-
-                            let id = state.nextID
-                            state.nextID += 1
-                            state.asyncWaiters[id] = WaiterEntry(
-                                continuation: continuation,
-                                flag: flag
+                            state.released = true
+                            let asyncWaiters = state.asyncWaiters
+                            let callbacks = state.callbackWaiters
+                            state.asyncWaiters = [:]
+                            state.callbackWaiters = []
+                            return .release(
+                                others: Array(asyncWaiters.values),
+                                callbacks: callbacks,
+                                mineOutcome: .success(())
                             )
-                            return .suspended(id: id)
                         }
 
-                        state.released = true
-                        let asyncWaiters = state.asyncWaiters
-                        let callbacks = state.callbackWaiters
-                        state.asyncWaiters = [:]
-                        state.callbackWaiters = []
-                        return .release(
-                            others: Array(asyncWaiters.values),
-                            callbacks: callbacks,
-                            mineOutcome: .success(())
-                        )
-                    }
+                        switch action {
+                        case .resumeImmediately(let outcome):
+                            continuation.resume(returning: outcome)
 
-                    switch action {
-                    case .resumeImmediately(let outcome):
-                        continuation.resume(returning: outcome)
+                        case .release(let others, let callbacks, let mineOutcome):
+                            for entry in others {
+                                entry.continuation.resume(returning: .success(()))
+                            }
+                            for cb in callbacks {
+                                cb()
+                            }
+                            continuation.resume(returning: mineOutcome)
 
-                    case .release(let others, let callbacks, let mineOutcome):
-                        for entry in others {
-                            entry.continuation.resume(returning: .success(()))
+                        case .suspended:
+
+                            break
                         }
-                        for cb in callbacks {
-                            cb()
+                    }
+                } onCancel: {
+
+                    guard flag.cancel() else { return }
+
+                    let toResume: CheckedContinuation<Outcome, Never>? = self._state.withLock { state in
+
+                        let myID = state.asyncWaiters.first(where: { $1.flag === flag })?.key
+                        guard let myID, let entry = state.asyncWaiters.removeValue(forKey: myID) else {
+
+                            return nil
                         }
-                        continuation.resume(returning: mineOutcome)
-
-                    case .suspended:
-
-                        break
+                        state.arrived -= 1
+                        state.cancelled += 1
+                        return entry.continuation
                     }
-                }
-            } onCancel: {
 
-                guard flag.cancel() else { return }
-
-                let toResume: CheckedContinuation<Outcome, Never>? = self._state.withLock { state in
-
-                    let myID = state.asyncWaiters.first(where: { $1.flag === flag })?.key
-                    guard let myID, let entry = state.asyncWaiters.removeValue(forKey: myID) else {
-
-                        return nil
-                    }
-                    state.arrived -= 1
-                    state.cancelled += 1
-                    return entry.continuation
+                    toResume?.resume(returning: .failure(.cancelled))
                 }
 
-                toResume?.resume(returning: .failure(.cancelled))
-            }
+                switch outcome {
+                case .success:
+                    return
 
-            switch outcome {
-            case .success:
-                return
-
-            case .failure(let error):
-                throw error
+                case .failure(let error):
+                    throw error
+                }
             }
         }
-    }
 
-    extension Async.Barrier {
+        extension Async.Barrier {
 
-        func recordArrivalAndResolve(
-            _ state: inout State,
-            callback: @escaping @Sendable () -> Void
-        ) -> ResolveAction {
-            if state.released {
-                return .runImmediate
+            func recordArrivalAndResolve(
+                _ state: inout State,
+                callback: @escaping @Sendable () -> Void
+            ) -> ResolveAction {
+                if state.released {
+                    return .runImmediate
+                }
+
+                state.arrived += 1
+                let needed = parties - state.cancelled
+                guard state.arrived >= needed else {
+                    state.callbackWaiters.append(callback)
+                    return .suspended
+                }
+
+                state.released = true
+                let asyncWaiters = state.asyncWaiters
+                let callbacks = state.callbackWaiters
+                state.asyncWaiters = [:]
+                state.callbackWaiters = []
+                for entry in asyncWaiters.values {
+                    entry.continuation.resume(returning: .success(()))
+                }
+                return .releaseAndRun(callbacks: callbacks)
             }
-
-            state.arrived += 1
-            let needed = parties - state.cancelled
-            guard state.arrived >= needed else {
-                state.callbackWaiters.append(callback)
-                return .suspended
-            }
-
-            state.released = true
-            let asyncWaiters = state.asyncWaiters
-            let callbacks = state.callbackWaiters
-            state.asyncWaiters = [:]
-            state.callbackWaiters = []
-            for entry in asyncWaiters.values {
-                entry.continuation.resume(returning: .success(()))
-            }
-            return .releaseAndRun(callbacks: callbacks)
         }
-    }
 
+    #endif
 #endif

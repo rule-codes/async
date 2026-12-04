@@ -1,4 +1,4 @@
-#if Deque
+#if Bridge
     import Async
     import Async_Test_Support
     import Async_Bridge

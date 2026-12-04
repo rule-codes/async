@@ -1,4 +1,5 @@
 #if Deque
+    import Async_Mutex
     import Async
     import Async_Test_Support
     import Async_Barrier

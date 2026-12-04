@@ -1,46 +1,48 @@
-public import Async_Lifecycle
-public import Async_Primitive
-public import Async_Waiter
-internal import Buffer_Ring
-internal import Memory
-internal import Memory_Allocator
-internal import Memory_Allocator_Protocol
-public import Queue_Primitive
-internal import Storage
+#if Semaphore
+    public import Async_Lifecycle
+    public import Async
+    public import Async_Waiter
+    internal import Buffer_Ring
+    internal import Memory
+    internal import Memory_Allocator
+    internal import Memory_Allocator_Protocol
+    public import Queue_Primitive
+    internal import Storage
 
-extension Async.Semaphore {
-
-    @usableFromInline
-    package struct State: ~Copyable {
+    extension Async.Semaphore {
 
         @usableFromInline
-        let capacity: Int
+        package struct State: ~Copyable {
 
-        @usableFromInline
-        var available: Int
+            @usableFromInline
+            let capacity: Int
 
-        @usableFromInline
-        var waiters: Async.Waiter.Queue.Unbounded<Outcome, Void>
+            @usableFromInline
+            var available: Int
 
-        @usableFromInline
-        var lifecycle: Async.Lifecycle.State
+            @usableFromInline
+            var waiters: Async.Waiter.Queue.Unbounded<Outcome, Void>
 
-        @usableFromInline
-        var metrics: Async.Semaphore.Metrics
+            @usableFromInline
+            var lifecycle: Async.Lifecycle.State
 
-        @usableFromInline
-        init(capacity: Int) {
-            self.capacity = capacity
-            self.available = capacity
-            self.waiters = Async.Waiter.Queue.Unbounded()
-            self.lifecycle = .open
-            self.metrics = Metrics()
+            @usableFromInline
+            var metrics: Async.Semaphore.Metrics
+
+            @usableFromInline
+            init(capacity: Int) {
+                self.capacity = capacity
+                self.available = capacity
+                self.waiters = Async.Waiter.Queue.Unbounded()
+                self.lifecycle = .open
+                self.metrics = Metrics()
+            }
         }
     }
-}
 
-extension Async.Semaphore {
+    extension Async.Semaphore {
 
-    @usableFromInline
-    typealias Outcome = Result<Void, Async.Semaphore.Error>
-}
+        @usableFromInline
+        typealias Outcome = Result<Void, Async.Semaphore.Error>
+    }
+#endif
