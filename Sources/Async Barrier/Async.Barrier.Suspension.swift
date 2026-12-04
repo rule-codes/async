@@ -7,10 +7,10 @@
 
         extension Async.Barrier {
 
-            enum SuspendAction: Sendable {
+            enum Suspension: Sendable {
                 case resumeImmediately(Outcome)
                 case release(
-                    others: [WaiterEntry],
+                    others: [Entry],
                     callbacks: [@Sendable () -> Void],
                     mineOutcome: Outcome
                 )

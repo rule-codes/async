@@ -15,19 +15,22 @@
                     self.inbound = consume inbound
                 }
 
-                public static func pair() -> Pair<Self, Self> {
-                    let leftToRight = Async.Channel<Element>.Typed<Failure>.Rendezvous()
-                    let rightToLeft = Async.Channel<Element>.Typed<Failure>.Rendezvous()
-                    return Pair(
-                        Self(outbound: leftToRight.sender, inbound: consume rightToLeft.receiver),
-                        Self(outbound: rightToLeft.sender, inbound: consume leftToRight.receiver)
-                    )
-                }
+            }
+        }
 
-                public func shutdown() {
-                    outbound.finish()
-                    inbound.finish()
-                }
+        extension Async.Channel.Typed.Rendezvous.Duplex where Element: ~Copyable {
+            public static func pair() -> Pair<Self, Self> {
+                let leftToRight = Async.Channel<Element>.Typed<Failure>.Rendezvous()
+                let rightToLeft = Async.Channel<Element>.Typed<Failure>.Rendezvous()
+                return Pair(
+                    Self(outbound: leftToRight.sender, inbound: consume rightToLeft.receiver),
+                    Self(outbound: rightToLeft.sender, inbound: consume leftToRight.receiver)
+                )
+            }
+
+            public func shutdown() {
+                outbound.finish()
+                inbound.finish()
             }
         }
 

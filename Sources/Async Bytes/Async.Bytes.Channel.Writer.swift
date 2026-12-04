@@ -1,16 +1,12 @@
 #if Bytes
     public import Async
-    public import Async_Channel
+    internal import Async_Channel
     import Byte
     import Synchronization
 
     extension Async.Bytes.Channel {
         /// The outbound endpoint for owned byte chunks.
         public struct Writer: Sendable {
-            enum Backend: Sendable {
-                case bounded(Async.Channel<Accepted>.Typed<Failure>.Sender, Gate)
-                case rendezvous(Async.Channel<Async.Bytes.Chunk>.Typed<Failure>.Rendezvous.Sender)
-            }
 
             let backend: Backend
 
@@ -70,9 +66,4 @@
         }
     }
 
-    extension Async.Bytes.Channel.Writer {
-    }
-
-    extension Async.Bytes.Channel.Writer.Send {
-    }
 #endif

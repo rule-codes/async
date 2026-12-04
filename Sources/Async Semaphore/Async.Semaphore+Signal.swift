@@ -13,7 +13,7 @@
     extension Async.Semaphore {
 
         @usableFromInline
-        enum SignalEffect: ~Copyable, Sendable {
+        enum Effect: ~Copyable, Sendable {
 
             case none
 
@@ -28,7 +28,7 @@
         }
 
         public func signal() {
-            let effect: SignalEffect = _state.withLock { state in
+            let effect: Effect = _state.withLock { state in
                 state.metrics.releases += 1
                 state.metrics.currentOutstanding -= 1
 

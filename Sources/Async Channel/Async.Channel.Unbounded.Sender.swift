@@ -70,8 +70,8 @@
                 let deliverySlot = storage.deliverySlot
 
                 var outcome = storage.withLock {
-                    state -> Pair<Async.Channel<Element>.Unbounded.State.Receive.Continuation?, Bool> in
-                    var receiverCont: Async.Channel<Element>.Unbounded.State.Receive.Continuation? = nil
+                    state -> Pair<Async.Continuation<Async.Channel<Element>.Unbounded.State.Receive.Signal>.Unsafe?, Bool> in
+                    var receiverCont: Async.Continuation<Async.Channel<Element>.Unbounded.State.Receive.Signal>.Unsafe? = nil
                     var delivered = false
                     for slot in batch {
                         guard !state.isClosed else { return Pair(receiverCont, true) }

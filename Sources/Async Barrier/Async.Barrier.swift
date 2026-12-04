@@ -30,7 +30,7 @@
         extension Async.Barrier {
 
             public func arrive(_ callback: @escaping @Sendable () -> Void) {
-                let action: ResolveAction = _state.withLock { state in
+                let action: Resolution = _state.withLock { state in
                     self.recordArrivalAndResolve(&state, callback: callback)
                 }
                 action.execute(immediateCallback: callback)
@@ -59,7 +59,7 @@
                 let outcome: Outcome = await withTaskCancellationHandler {
                     await withCheckedContinuation {
                         (continuation: CheckedContinuation<Outcome, Never>) in
-                        let action: SuspendAction = _state.withLock { state in
+                        let action: Suspension = _state.withLock { state in
                             if state.released {
                                 return .resumeImmediately(.success(()))
                             }
@@ -74,7 +74,7 @@
 
                                 let id = state.nextID
                                 state.nextID += 1
-                                state.asyncWaiters[id] = WaiterEntry(
+                                state.asyncWaiters[id] = Entry(
                                     continuation: continuation,
                                     flag: flag
                                 )
@@ -145,7 +145,7 @@
             func recordArrivalAndResolve(
                 _ state: inout State,
                 callback: @escaping @Sendable () -> Void
-            ) -> ResolveAction {
+            ) -> Resolution {
                 if state.released {
                     return .runImmediate
                 }

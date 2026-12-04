@@ -7,7 +7,7 @@
 
         extension Async.Barrier {
 
-            enum ResolveAction: Sendable {
+            enum Resolution: Sendable {
 
                 case releaseAndRun(callbacks: [@Sendable () -> Void])
 
@@ -17,7 +17,7 @@
             }
         }
 
-        extension Async.Barrier.ResolveAction {
+        extension Async.Barrier.Resolution {
             func execute(immediateCallback: @Sendable () -> Void) {
                 switch self {
                 case .releaseAndRun(let callbacks):

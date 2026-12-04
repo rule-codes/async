@@ -14,15 +14,18 @@
                 self.remaining = count
             }
 
-            mutating func release(_ count: Int) {
-                precondition(count <= remaining)
-                for _ in 0..<count { semaphore.signal() }
-                remaining -= count
-            }
-
             deinit {
                 for _ in 0..<remaining { semaphore.signal() }
             }
         }
     }
+
+    extension Async.Bytes.Channel.Reservation {
+        mutating func release(_ count: Int) {
+            precondition(count <= remaining)
+            for _ in 0..<count { semaphore.signal() }
+            remaining -= count
+        }
+    }
+
 #endif

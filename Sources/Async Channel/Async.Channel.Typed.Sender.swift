@@ -4,10 +4,10 @@
         extension Async.Channel.Typed where Element: ~Copyable {
             public struct Sender: Sendable {
                 @usableFromInline let raw: Async.Channel<Element>.Bounded.Sender
-                @usableFromInline let terminals: TerminalStorage
+                @usableFromInline let terminals: Terminal.Storage
 
                 @usableFromInline
-                init(raw: Async.Channel<Element>.Bounded.Sender, terminals: TerminalStorage) {
+                init(raw: Async.Channel<Element>.Bounded.Sender, terminals: Terminal.Storage) {
                     self.raw = raw
                     self.terminals = terminals
                 }

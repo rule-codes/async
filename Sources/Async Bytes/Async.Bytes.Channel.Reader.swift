@@ -8,15 +8,6 @@
     extension Async.Bytes.Channel {
         /// The move-only inbound endpoint for one chunk at a time.
         public struct Reader: ~Copyable, Sendable {
-            enum Backend: ~Copyable, Sendable {
-                case bounded(Async.Channel<Accepted>.Typed<Failure>.Receiver, Gate)
-                case rendezvous(Async.Channel<Async.Bytes.Chunk>.Typed<Failure>.Rendezvous.Receiver)
-            }
-
-            struct Pending: ~Copyable, Sendable {
-                var chunk: Async.Bytes.Chunk
-                var reservation: Reservation
-            }
 
             var backend: Backend
             var remainder: Pending?
@@ -55,14 +46,17 @@
         public mutating func receive(
             maximum: Index<Byte>.Count
         ) async throws(Async.Bytes.Channel<Failure>.Error) -> sending Async.Bytes.Chunk? {
+
             if let pending = remainder.take() {
                 return split(pending, maximum: maximum)
             }
+
             if let chunk = zeroRemainder.take() {
                 return splitZero(chunk, maximum: maximum)
             }
 
             let received: Received
+
             switch backend {
             case .rendezvous(let receiver):
                 guard let chunk = try await receiver.receive() else { return nil }
@@ -72,34 +66,46 @@
                 guard let accepted = try await receiver.receive() else { return nil }
                 received = .reserved(Pending(chunk: accepted.chunk.take(), reservation: consume accepted.reservation))
             }
+
             switch consume received {
             case .unreserved(let chunk): return splitZero(chunk, maximum: maximum)
             case .reserved(let pending): return split(pending, maximum: maximum)
             }
+
         }
 
         private mutating func splitZero(
             _ chunk: consuming Async.Bytes.Chunk,
             maximum: Index<Byte>.Count
         ) -> sending Async.Bytes.Chunk {
+
             let pieces = chunk.split(maximum: maximum)
+
             if pieces.remainder.count != .zero {
                 zeroRemainder = consume pieces.remainder
             }
+
             return pieces.prefix
+
         }
 
         private mutating func split(
             _ pending: consuming Pending,
             maximum: Index<Byte>.Count
         ) -> sending Async.Bytes.Chunk {
+
             var reservation = consume pending.reservation
+
             let pieces = pending.chunk.split(maximum: maximum)
+
             reservation.release(Int(clamping: pieces.prefix.count))
+
             if pieces.remainder.count != .zero {
                 remainder = Pending(chunk: consume pieces.remainder, reservation: consume reservation)
             }
+
             return pieces.prefix
+
         }
 
         /// Finishes the peer writer after any already-received chunk is handled.
@@ -122,4 +128,5 @@
             }
         }
     }
+
 #endif

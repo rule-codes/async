@@ -3,7 +3,7 @@
 
         import Memory_Allocator_Protocol
         public import Async_Waiter
-        public import Ownership
+        internal import Ownership
         import Deque
         import Memory
         import Memory_Allocator
@@ -23,28 +23,6 @@
         }
 
         extension Async.Channel.Typed.Rendezvous.Receiver where Element: ~Copyable {
-            @usableFromInline
-            final class Waiter: Sendable {
-                @usableFromInline typealias Continuation = Async.Continuation<Signal>.Unsafe
-                @usableFromInline let element: Ownership.Slot<Element>
-                @usableFromInline let continuation: Ownership.Slot<Continuation>
-                @usableFromInline let flag: Async.Waiter.Flag
-
-                @usableFromInline
-                init() {
-                    self.element = Ownership.Slot()
-                    self.continuation = Ownership.Slot()
-                    self.flag = Async.Waiter.Flag()
-                }
-            }
-
-            @usableFromInline
-            enum Signal: Sendable {
-                case delivered
-                case terminal(Async.Channel<Element>.Typed<Failure>.Terminal)
-                case cancelled
-            }
-
             public func receive() async throws(Async.Channel<Element>.Typed<Failure>.Error) -> sending Element? {
                 let waiter = Waiter()
                 let signal: Signal = await withTaskCancellationHandler {

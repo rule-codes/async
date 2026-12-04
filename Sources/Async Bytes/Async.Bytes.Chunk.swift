@@ -63,18 +63,4 @@
         }
     }
 
-    extension Async.Bytes.Chunk {
-        /// The two independently owned pieces of a split chunk.
-        @frozen
-        public struct Split: ~Copyable, Sendable {
-            public let prefix: Async.Bytes.Chunk
-            public let remainder: Async.Bytes.Chunk
-
-            @inlinable
-            init(prefix: consuming Async.Bytes.Chunk, remainder: consuming Async.Bytes.Chunk) {
-                self.prefix = consume prefix
-                self.remainder = consume remainder
-            }
-        }
-    }
 #endif

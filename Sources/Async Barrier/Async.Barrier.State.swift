@@ -13,7 +13,7 @@
 
                 var cancelled: Int = 0
 
-                var asyncWaiters: [UInt64: WaiterEntry] = [:]
+                var asyncWaiters: [UInt64: Entry] = [:]
 
                 var callbackWaiters: [@Sendable () -> Void] = []
 

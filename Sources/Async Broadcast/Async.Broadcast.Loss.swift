@@ -2,7 +2,6 @@
     #if !hasFeature(Embedded)
 
         extension Async.Broadcast {
-
             public struct Loss: Sendable {
 
                 public let subscriberID: UInt64
@@ -25,15 +24,6 @@
                     self.resumingAtIndex = resumingAtIndex
                     self.reason = reason
                 }
-            }
-
-        }
-
-        extension Async.Broadcast.Loss {
-
-            public enum Reason: Sendable, Equatable {
-
-                case capacityLimit
             }
         }
 

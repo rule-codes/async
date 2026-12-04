@@ -12,10 +12,6 @@
     import Storage
     import Store
 
-    extension Async.Stream.Map.Flat {
-        public enum Latest {}
-    }
-
     extension Async.Stream.Map.Flat.Latest {
         @usableFromInline
         actor State<U: Sendable> {
@@ -143,4 +139,5 @@
             }
         }
     }
+
 #endif

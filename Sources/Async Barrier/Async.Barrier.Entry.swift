@@ -7,7 +7,7 @@
 
         extension Async.Barrier {
 
-            struct WaiterEntry: Sendable {
+            struct Entry: Sendable {
                 let continuation: CheckedContinuation<Outcome, Never>
                 let flag: Async.Waiter.Flag
             }
