@@ -161,9 +161,7 @@
 
                             if flag.isFlagged {
                                 let outcome: Outcome = Async.Precedence.resolve(
-                                    shutdown: !state.lifecycle.isOpen,
-                                    cancelled: flag.cancelled,
-                                    timedOut: flag.timedOut,
+                                    [!state.lifecycle.isOpen ? .shutDown : [], flag.cancelled ? .cancelled : [], flag.timedOut ? .timedOut : []],
                                     success: .success(()),
                                     onShutdown: .failure(.shutdown),
                                     onCancelled: .failure(.cancelled),
@@ -249,9 +247,7 @@
 
                             if flag.isFlagged {
                                 let outcome: Outcome = Async.Precedence.resolve(
-                                    shutdown: !state.lifecycle.isOpen,
-                                    cancelled: flag.cancelled,
-                                    timedOut: flag.timedOut,
+                                    [!state.lifecycle.isOpen ? .shutDown : [], flag.cancelled ? .cancelled : [], flag.timedOut ? .timedOut : []],
                                     success: .success(()),
                                     onShutdown: .failure(.shutdown),
                                     onCancelled: .failure(.cancelled),
@@ -337,9 +333,7 @@
                         let resumption = flaggedEntry.resumption { reason in
 
                             let outcome: Outcome = Async.Precedence.resolve(
-                                shutdown: currentLifecycle != .open,
-                                cancelled: reason == .cancelled,
-                                timedOut: reason == .timedOut,
+                                [currentLifecycle != .open ? .shutDown : [], reason == .cancelled ? .cancelled : [], reason == .timedOut ? .timedOut : []],
                                 success: .success(()),
                                 onShutdown: .failure(.shutdown),
                                 onCancelled: .failure(.cancelled),

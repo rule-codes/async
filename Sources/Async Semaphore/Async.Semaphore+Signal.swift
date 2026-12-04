@@ -45,9 +45,7 @@
 
                     let resumption = flaggedEntry.resumption { reason in
                         let outcome: Outcome = Async.Precedence.resolve(
-                            shutdown: currentLifecycle != .open,
-                            cancelled: reason == .cancelled,
-                            timedOut: reason == .timedOut,
+                            [currentLifecycle != .open ? .shutDown : [], reason == .cancelled ? .cancelled : [], reason == .timedOut ? .timedOut : []],
                             success: .success(()),
                             onShutdown: .failure(.shutdown),
                             onCancelled: .failure(.cancelled),

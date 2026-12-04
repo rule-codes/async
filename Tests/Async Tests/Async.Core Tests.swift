@@ -133,9 +133,7 @@ extension Core.Test.`Precedence resolves competing completion outcomes` {
     @Test
     func `Shutdown takes precedence over every other outcome`() {
         let result = Async.Precedence.resolve(
-            shutdown: true,
-            cancelled: true,
-            timedOut: true,
+            [.shutDown, .cancelled, .timedOut],
             success: "success",
             onShutdown: "shutdown",
             onCancelled: "cancelled",
@@ -147,9 +145,7 @@ extension Core.Test.`Precedence resolves competing completion outcomes` {
     @Test
     func `Cancelled dominates timeout and success`() {
         let result = Async.Precedence.resolve(
-            shutdown: false,
-            cancelled: true,
-            timedOut: true,
+            [.cancelled, .timedOut],
             success: "success",
             onShutdown: "shutdown",
             onCancelled: "cancelled",
@@ -161,9 +157,7 @@ extension Core.Test.`Precedence resolves competing completion outcomes` {
     @Test
     func `Timeout takes precedence over success`() {
         let result = Async.Precedence.resolve(
-            shutdown: false,
-            cancelled: false,
-            timedOut: true,
+            [.timedOut],
             success: "success",
             onShutdown: "shutdown",
             onCancelled: "cancelled",
@@ -175,9 +169,7 @@ extension Core.Test.`Precedence resolves competing completion outcomes` {
     @Test
     func `Success when nothing is set`() {
         let result = Async.Precedence.resolve(
-            shutdown: false,
-            cancelled: false,
-            timedOut: false,
+            [],
             success: "success",
             onShutdown: "shutdown",
             onCancelled: "cancelled",
@@ -190,9 +182,7 @@ extension Core.Test.`Precedence resolves competing completion outcomes` {
     func `Autoclosure lazily evaluates success outcome`() {
         var evaluated = false
         let result = Async.Precedence.resolve(
-            shutdown: true,
-            cancelled: false,
-            timedOut: false,
+            [.shutDown],
             success: {
                 evaluated = true
                 return "success"
