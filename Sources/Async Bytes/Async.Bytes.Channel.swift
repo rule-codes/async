@@ -7,7 +7,7 @@
 
     extension Async.Bytes {
         /// A typed, bidirectional channel of owned byte chunks.
-        public struct Channel<Failure: Swift.Error & Sendable>: ~Copyable, Sendable {
+        public struct Channel<Failure: Swift.Error>: ~Copyable, Sendable {
             public var reader: Reader
             public let writer: Writer
             let bound: Index<Byte>.Count

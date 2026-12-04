@@ -15,7 +15,7 @@
             @usableFromInline
             final class Waiter: Sendable {
                 @usableFromInline let element: Ownership.Slot<Element>
-                @usableFromInline let continuation: Ownership.Slot<Continuation>
+                @usableFromInline let continuation: Ownership.Slot<Async.Continuation<Async.Channel<Element>.Typed<Failure>.Rendezvous.Receiver.Signal>.Unsafe>
                 @usableFromInline let flag: Async.Waiter.Flag
 
                 @usableFromInline
@@ -25,10 +25,6 @@
                     self.flag = Async.Waiter.Flag()
                 }
             }
-        }
-
-        extension Async.Channel.Typed.Rendezvous.Receiver.Waiter where Element: ~Copyable {
-            @usableFromInline typealias Continuation = Async.Continuation<Async.Channel<Element>.Typed<Failure>.Rendezvous.Receiver.Signal>.Unsafe
         }
 
     #endif

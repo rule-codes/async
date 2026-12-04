@@ -35,14 +35,14 @@
                 }
                 throw .full
             }
-            do {
+            do throws(Async.Semaphore.Error) {
                 try await turn.wait()
             } catch {
                 throw terminalError(fallback: error)
             }
 
             var acquired = 0
-            do {
+            do throws(Async.Semaphore.Error) {
                 while acquired < Int(clamping: count) {
                     try await bytes.wait()
                     acquired += 1

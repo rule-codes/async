@@ -224,7 +224,7 @@ extension Publication.Test.`Publication operations preserve values during repeat
 
         await withTaskGroup(of: Void.self) { group in
 
-            for p in 0..<publisherCount {
+            (0..<publisherCount).forEach { p in
                 group.addTask {
                     let base = p * iterationsPerActor
                     for j in 0..<iterationsPerActor {

@@ -22,7 +22,7 @@
                 capacity: Index<Byte>.Count,
                 initializingWith initialize: (inout Span<Byte>.Output) throws(Failure) -> Void
             ) throws(Failure) {
-                self.payload = try .init(capacity: capacity, initializingWith: initialize)
+                self.init(try .init(capacity: capacity, initializingWith: initialize))
             }
 
             @usableFromInline

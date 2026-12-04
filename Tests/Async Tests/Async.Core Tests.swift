@@ -11,11 +11,14 @@ enum Core {
         @Suite struct `Lifecycle transitions follow the shutdown order` {}
         @Suite struct `Precedence resolves competing completion outcomes` {}
         @Suite struct `Promises retain the first fulfilled value` {}
-        #if !hasFeature(Embedded)
-            @Suite struct `Completions enforce their state transitions` {}
-        #endif
     }
 }
+
+#if !hasFeature(Embedded)
+    extension Core.Test {
+        @Suite struct `Completions enforce their state transitions` {}
+    }
+#endif
 
 extension Core.Test.`Lifecycle transitions follow the shutdown order` {
     @Test

@@ -4,11 +4,11 @@
     import Tagged
     import Testing
 
-    extension `Async channel benchmarks preserve delivery under repeated execution` {
+    extension `Async.Channel Benchmark Tests`.`Async channel benchmarks preserve delivery under repeated execution` {
         @Suite struct `Bounded channels preserve delivery under repeated execution` {}
     }
 
-    extension `Async channel benchmarks preserve delivery under repeated execution`.`Bounded channels preserve delivery under repeated execution` {
+    extension `Async.Channel Benchmark Tests`.`Async channel benchmarks preserve delivery under repeated execution`.`Bounded channels preserve delivery under repeated execution` {
 
         @Test
         func `1000 round-trips capacity 1`() async throws {
@@ -16,12 +16,12 @@
             let sender = channel.sender
 
             let producer = Task.detached {
-                for i in 0..<`Async channel benchmarks preserve delivery under repeated execution`.iterations {
+                for i in 0..<`Async.Channel Benchmark Tests`.`Async channel benchmarks preserve delivery under repeated execution`.iterations {
                     try await sender.send(i)
                 }
             }
 
-            for _ in 0..<`Async channel benchmarks preserve delivery under repeated execution`.iterations {
+            for _ in 0..<`Async.Channel Benchmark Tests`.`Async channel benchmarks preserve delivery under repeated execution`.iterations {
                 _ = try await channel.receiver.receive()
             }
 
@@ -34,12 +34,12 @@
             let sender = channel.sender
 
             let producer = Task.detached {
-                for i in 0..<`Async channel benchmarks preserve delivery under repeated execution`.iterations {
+                for i in 0..<`Async.Channel Benchmark Tests`.`Async channel benchmarks preserve delivery under repeated execution`.iterations {
                     try await sender.send(i)
                 }
             }
 
-            for _ in 0..<`Async channel benchmarks preserve delivery under repeated execution`.iterations {
+            for _ in 0..<`Async.Channel Benchmark Tests`.`Async channel benchmarks preserve delivery under repeated execution`.iterations {
                 _ = try await channel.receiver.receive()
             }
 
@@ -52,12 +52,12 @@
             let sender = channel.sender
 
             let producer = Task.detached {
-                for i in 0..<`Async channel benchmarks preserve delivery under repeated execution`.iterations {
+                try (0..<`Async.Channel Benchmark Tests`.`Async channel benchmarks preserve delivery under repeated execution`.iterations).forEach { i in
                     try sender.send.immediate(i)
                 }
             }
 
-            for _ in 0..<`Async channel benchmarks preserve delivery under repeated execution`.iterations {
+            for _ in 0..<`Async.Channel Benchmark Tests`.`Async channel benchmarks preserve delivery under repeated execution`.iterations {
                 _ = try await channel.receiver.receive()
             }
 

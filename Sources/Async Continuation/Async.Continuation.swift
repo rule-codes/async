@@ -1,6 +1,5 @@
-extension Async {
-    #if !hasFeature(Embedded)
-
+#if !hasFeature(Embedded)
+    extension Async {
         public struct Continuation<T: Sendable>: Sendable {
             @usableFromInline
             let storage: Storage
@@ -10,8 +9,9 @@ extension Async {
                 self.storage = .checkedContinuation(continuation)
             }
         }
-    #else
-
+    }
+#else
+    extension Async {
         public struct Continuation<T: Sendable>: Sendable {
             @usableFromInline
             let callback: @Sendable (sending T) -> Void
@@ -21,8 +21,8 @@ extension Async {
                 self.callback = callback
             }
         }
-    #endif
-}
+    }
+#endif
 
 #if !hasFeature(Embedded)
     extension Async.Continuation {

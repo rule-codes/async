@@ -93,25 +93,4 @@
             }
         }
     }
-
-    extension Async.Broadcast {
-
-        public var stream: Async.Stream<Element> {
-            Async.Stream(from: self)
-        }
-    }
-
-    extension Async.Channel.Unbounded.Receiver where Element: Sendable {
-
-        public consuming func stream() -> Async.Stream<Element> {
-            Async.Stream(from: consume self)
-        }
-    }
-
-    extension Async.Channel.Bounded.Receiver where Element: Sendable {
-
-        public consuming func stream() -> Async.Stream<Element> {
-            Async.Stream(from: consume self)
-        }
-    }
 #endif
