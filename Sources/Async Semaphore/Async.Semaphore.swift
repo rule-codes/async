@@ -51,7 +51,7 @@
                 state.waiters.drain { entry in
                     pending.enqueue(entry.resumption(with: .failure(.shutdown)))
                 }
-                state.metrics.currentWaiters = 0
+                state.metrics.waiters = 0
 
                 _ = state.lifecycle.shutdown.complete()
 
@@ -86,10 +86,10 @@
                     if state.available > 0 {
                         state.available -= 1
                         state.metrics.acquisitions += 1
-                        state.metrics.currentOutstanding += 1
-                        state.metrics.peakOutstanding = max(
-                            state.metrics.peakOutstanding,
-                            state.metrics.currentOutstanding
+                        state.metrics.outstanding += 1
+                        state.metrics.peak = max(
+                            state.metrics.peak,
+                            state.metrics.outstanding
                         )
                         return .acquired
                     }
@@ -124,10 +124,10 @@
                     if state.available > 0 {
                         state.available -= 1
                         state.metrics.acquisitions += 1
-                        state.metrics.currentOutstanding += 1
-                        state.metrics.peakOutstanding = max(
-                            state.metrics.peakOutstanding,
-                            state.metrics.currentOutstanding
+                        state.metrics.outstanding += 1
+                        state.metrics.peak = max(
+                            state.metrics.peak,
+                            state.metrics.outstanding
                         )
                         return .acquired
                     }
@@ -191,10 +191,10 @@
                             if state.available > 0 {
                                 state.available -= 1
                                 state.metrics.acquisitions += 1
-                                state.metrics.currentOutstanding += 1
-                                state.metrics.peakOutstanding = max(
-                                    state.metrics.peakOutstanding,
-                                    state.metrics.currentOutstanding
+                                state.metrics.outstanding += 1
+                                state.metrics.peak = max(
+                                    state.metrics.peak,
+                                    state.metrics.outstanding
                                 )
                                 continuation.resume(returning: .success(()))
                                 return
@@ -205,7 +205,7 @@
                                 flag: flag
                             )
                             state.waiters.enqueue(entry)
-                            state.metrics.currentWaiters += 1
+                            state.metrics.waiters += 1
                         }
                     }
                 } onCancel: {
@@ -279,10 +279,10 @@
                             if state.available > 0 {
                                 state.available -= 1
                                 state.metrics.acquisitions += 1
-                                state.metrics.currentOutstanding += 1
-                                state.metrics.peakOutstanding = max(
-                                    state.metrics.peakOutstanding,
-                                    state.metrics.currentOutstanding
+                                state.metrics.outstanding += 1
+                                state.metrics.peak = max(
+                                    state.metrics.peak,
+                                    state.metrics.outstanding
                                 )
                                 continuation.resume(returning: .success(()))
                                 return
@@ -293,7 +293,7 @@
                                 flag: flag
                             )
                             state.waiters.enqueue(entry)
-                            state.metrics.currentWaiters += 1
+                            state.metrics.waiters += 1
                         }
                     }
                 } onCancel: {
@@ -326,7 +326,7 @@
                     var flagged = Async.Waiter.Queue.Drain<
                         Async.Waiter.Queue.Flagged<Outcome, Void>
                     >()
-                    state.waiters.reapFlagged(into: &flagged)
+                    state.waiters.reap(into: &flagged)
 
                     var reapedCount = 0
                     var resumptions = Async.Waiter.Queue.Drain<Async.Waiter.Resumption>()
@@ -362,7 +362,7 @@
                         resumptions.enqueue(resumption)
                     }
 
-                    state.metrics.currentWaiters -= reapedCount
+                    state.metrics.waiters -= reapedCount
                     return resumptions
                 }
 
@@ -378,6 +378,8 @@
         extension Async.Semaphore {
 
             nonisolated(nonsending)
+                // swift-linter:disable:next compound identifier
+                // REASON: the name follows the standard library's scoped-access form `withLock`, as `Async.Mutex.withLock` does; the permit is held only for the closure.
                 public func withPermit<T: Sendable, E: Swift::Error>(
                     _ body: sending @escaping () async throws(E) -> sending T
                 ) async throws(Either<Async.Semaphore.Error, E>) -> sending T

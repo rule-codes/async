@@ -62,8 +62,8 @@
         func `Init creates semaphore with correct capacity`() {
             let semaphore = Async.Semaphore(capacity: 3)
             let metrics = semaphore.metrics
-            #expect(metrics.currentOutstanding == 0)
-            #expect(metrics.currentWaiters == 0)
+            #expect(metrics.outstanding == 0)
+            #expect(metrics.waiters == 0)
             #expect(metrics.acquisitions == 0)
         }
 
@@ -73,7 +73,7 @@
             try await semaphore.wait()
             let metrics = semaphore.metrics
             #expect(metrics.acquisitions == 1)
-            #expect(metrics.currentOutstanding == 1)
+            #expect(metrics.outstanding == 1)
         }
 
         @Test
@@ -84,7 +84,7 @@
             let metrics = semaphore.metrics
             #expect(metrics.acquisitions == 1)
             #expect(metrics.releases == 1)
-            #expect(metrics.currentOutstanding == 0)
+            #expect(metrics.outstanding == 0)
         }
 
         @Test
@@ -95,7 +95,7 @@
             try await semaphore.wait()
             let metrics = semaphore.metrics
             #expect(metrics.acquisitions == 3)
-            #expect(metrics.currentOutstanding == 3)
+            #expect(metrics.outstanding == 3)
         }
 
         @Test
@@ -109,7 +109,7 @@
                 resumed.increment()
             }
 
-            await Async.Test.settle { semaphore.metrics.currentWaiters >= 1 }
+            await Async.Test.settle { semaphore.metrics.waiters >= 1 }
 
             semaphore.signal()
             try await task.value
@@ -123,10 +123,10 @@
             let semaphore = Async.Semaphore(capacity: 1)
 
             try await semaphore.withPermit {
-                #expect(semaphore.metrics.currentOutstanding == 1)
+                #expect(semaphore.metrics.outstanding == 1)
             }
 
-            #expect(semaphore.metrics.currentOutstanding == 0)
+            #expect(semaphore.metrics.outstanding == 0)
             #expect(semaphore.metrics.acquisitions == 1)
             #expect(semaphore.metrics.releases == 1)
         }
@@ -139,13 +139,13 @@
             try await semaphore.wait()
             try await semaphore.wait()
 
-            #expect(semaphore.metrics.peakOutstanding == 3)
+            #expect(semaphore.metrics.peak == 3)
 
             semaphore.signal()
             semaphore.signal()
 
-            #expect(semaphore.metrics.peakOutstanding == 3)
-            #expect(semaphore.metrics.currentOutstanding == 1)
+            #expect(semaphore.metrics.peak == 3)
+            #expect(semaphore.metrics.outstanding == 1)
         }
     }
 
@@ -168,7 +168,7 @@
                     }
                 }
 
-                await Async.Test.settle { semaphore.metrics.currentWaiters >= 3 }
+                await Async.Test.settle { semaphore.metrics.waiters >= 3 }
 
                 semaphore.shutdown()
             }
@@ -206,7 +206,7 @@
                 try await semaphore.wait()
             }
 
-            await Async.Test.settle { semaphore.metrics.currentWaiters >= 1 }
+            await Async.Test.settle { semaphore.metrics.waiters >= 1 }
 
             task.cancel()
 
@@ -344,7 +344,7 @@
                         }
                     }
 
-                    await Async.Test.settle { semaphore.metrics.currentWaiters >= i + 1 }
+                    await Async.Test.settle { semaphore.metrics.waiters >= i + 1 }
                 }
 
                 semaphore.signal()
@@ -401,11 +401,11 @@
                 try await Task.sleep(for: .milliseconds(20))
             } catch {}
 
-            #expect(semaphore.metrics.currentOutstanding == 1)
+            #expect(semaphore.metrics.outstanding == 1)
 
             try await task.value
 
-            #expect(semaphore.metrics.currentOutstanding == 0)
+            #expect(semaphore.metrics.outstanding == 0)
         }
 
         @Test
@@ -430,7 +430,7 @@
             let metrics = semaphore.metrics
             #expect(metrics.acquisitions == 2)
             #expect(metrics.releases == 2)
-            #expect(metrics.currentOutstanding == 0)
+            #expect(metrics.outstanding == 0)
             #expect(metrics.cancellations == 1)
         }
     }

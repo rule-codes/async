@@ -15,13 +15,13 @@
     }
 
     extension Async.Stream.Distinct where Element: Equatable {
-        public func untilChanged() -> Async.Stream<Element> {
-            untilChanged { $0 == $1 }
+        public func consecutive() -> Async.Stream<Element> {
+            consecutive { $0 == $1 }
         }
     }
 
     extension Async.Stream.Distinct {
-        public func untilChanged(
+        public func consecutive(
             _ areEqual: @escaping @Sendable (Element, Element) -> Bool
         ) -> Async.Stream<Element> {
 
@@ -34,12 +34,35 @@
 
         }
 
-        public func untilChanged<Key: Equatable & Sendable>(
+        public func consecutive<Key: Equatable & Sendable>(
             by key: @escaping @Sendable (Element) -> Key
         ) -> Async.Stream<Element> {
 
-            untilChanged { key($0) == key($1) }
+            consecutive { key($0) == key($1) }
 
+        }
+    }
+
+    extension Async.Stream.Distinct where Element: Equatable {
+        @available(*, deprecated, renamed: "consecutive()")
+        public func untilChanged() -> Async.Stream<Element> {
+            consecutive()
+        }
+    }
+
+    extension Async.Stream.Distinct {
+        @available(*, deprecated, renamed: "consecutive(_:)")
+        public func untilChanged(
+            _ areEqual: @escaping @Sendable (Element, Element) -> Bool
+        ) -> Async.Stream<Element> {
+            consecutive(areEqual)
+        }
+
+        @available(*, deprecated, renamed: "consecutive(by:)")
+        public func untilChanged<Key: Equatable & Sendable>(
+            by key: @escaping @Sendable (Element) -> Key
+        ) -> Async.Stream<Element> {
+            consecutive(by: key)
         }
     }
 

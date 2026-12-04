@@ -1,6 +1,8 @@
 #if Clock
     internal import Async_Promise
     public import Async
+    public import Async_Broadcast
+    public import Async_Channel
     public import Clock_Concurrency
     internal import Ownership
     import _Concurrency
@@ -390,6 +392,74 @@
 
                         return nil
                     }
+                }
+            }
+        }
+    }
+
+    extension Async.Stream {
+
+        @discardableResult
+        public func forward(to sender: Async.Channel<Element>.Unbounded.Sender) -> Task<Void, Never> {
+            Task {
+                forwarding: for await element in self {
+                    do throws(Async.Channel<Element>.Error) {
+                        try sender.send(element)
+                    } catch {
+                        break forwarding
+                    }
+                }
+                sender.close()
+            }
+        }
+
+        @discardableResult
+        public func forward(to sender: Async.Channel<Element>.Bounded.Sender) -> Task<Void, Never> {
+            Task {
+                forwarding: for await element in self {
+                    do throws(Async.Channel<Element>.Error) {
+                        try await sender.send(element)
+                    } catch {
+                        break forwarding
+                    }
+                }
+                sender.close()
+            }
+        }
+
+        @discardableResult
+        public func forward(to broadcast: Async.Broadcast<Element>) -> Task<Void, Never> {
+            Task {
+                for await element in self {
+                    broadcast.send(element)
+                }
+                broadcast.finish()
+            }
+        }
+    }
+
+    extension Async.Stream {
+
+        public init(from receiver: consuming Async.Channel<Element>.Unbounded.Receiver) {
+
+            let elements = receiver.elements
+            self.init {
+                let box = Async.Stream<Element>.Iterator.Box(elements.makeAsyncIterator())
+                return Iterator {
+                    await box.next()
+                }
+            }
+        }
+    }
+
+    extension Async.Stream {
+
+        public init(from receiver: consuming Async.Channel<Element>.Bounded.Receiver) {
+            let elements = receiver.elements
+            self.init {
+                let box = Async.Stream<Element>.Iterator.Box(elements.makeAsyncIterator())
+                return Iterator {
+                    await box.next()
                 }
             }
         }

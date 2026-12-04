@@ -169,7 +169,7 @@
             )
 
             var flagged = Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Bool, Void>>()
-            if let eligible = queue.popEligible(flaggedInto: &flagged) {
+            if let eligible = queue.pop(flagged: &flagged) {
                 let isFlagged = eligible.flag.isFlagged
                 #expect(!isFlagged)
                 _ = consume eligible
@@ -200,7 +200,7 @@
             )
 
             var flagged = Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Bool, Void>>()
-            if let eligible = queue.popEligible(flaggedInto: &flagged) {
+            if let eligible = queue.pop(flagged: &flagged) {
                 let isFlagged = eligible.flag.isFlagged
                 #expect(!isFlagged)
                 _ = consume eligible
@@ -238,7 +238,7 @@
             )
 
             var flagged = Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Bool, Void>>()
-            if let eligible = queue.popEligible(flaggedInto: &flagged) {
+            if let eligible = queue.pop(flagged: &flagged) {
                 let isFlagged = eligible.flag.isFlagged
                 #expect(!isFlagged)
                 _ = consume eligible
@@ -285,7 +285,7 @@
             )
 
             var flagged = Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Bool, Void>>()
-            if let eligible = queue.popEligible(flaggedInto: &flagged) {
+            if let eligible = queue.pop(flagged: &flagged) {
                 let isFlagged = eligible.flag.isFlagged
                 #expect(!isFlagged)
                 _ = consume eligible
@@ -324,7 +324,7 @@
             )
 
             var flagged = Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Bool, Void>>()
-            if let eligible = queue.popEligible(flaggedInto: &flagged) {
+            if let eligible = queue.pop(flagged: &flagged) {
                 Issue.record("Expected nil but got an eligible entry")
                 _ = consume eligible
             }
@@ -341,7 +341,7 @@
         func `PopEligible returns nil from empty queue`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
             var flagged = Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Bool, Void>>()
-            if let eligible = queue.popEligible(flaggedInto: &flagged) {
+            if let eligible = queue.pop(flagged: &flagged) {
                 Issue.record("Expected nil from empty queue")
                 _ = consume eligible
             }
@@ -384,7 +384,7 @@
             )
 
             var flagged = Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Bool, Void>>()
-            queue.reapFlagged(into: &flagged)
+            queue.reap(into: &flagged)
 
             var flaggedCount = 0
             while !flagged.isEmpty {
@@ -405,7 +405,7 @@
         func `ReapFlagged on empty queue produces no flagged entries`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
             var flagged = Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Bool, Void>>()
-            queue.reapFlagged(into: &flagged)
+            queue.reap(into: &flagged)
             let isEmpty = flagged.isEmpty
             #expect(isEmpty)
         }
@@ -428,7 +428,7 @@
             )
 
             var flagged = Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Bool, Void>>()
-            queue.reapFlagged(into: &flagged)
+            queue.reap(into: &flagged)
 
             let noFlagged = flagged.isEmpty
             #expect(noFlagged)
@@ -459,7 +459,7 @@
             )
 
             var flagged = Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Bool, Void>>()
-            queue.reapFlagged(into: &flagged)
+            queue.reap(into: &flagged)
 
             let noFlagged = flagged.isEmpty
             #expect(noFlagged)
@@ -486,7 +486,7 @@
             )
 
             var flagged = Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Bool, Void>>()
-            _ = queue.popEligible(flaggedInto: &flagged)
+            _ = queue.pop(flagged: &flagged)
 
             if let entry = flagged.dequeue() {
                 let reason = entry.reason
@@ -511,7 +511,7 @@
             )
 
             var flagged = Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Bool, Void>>()
-            _ = queue.popEligible(flaggedInto: &flagged)
+            _ = queue.pop(flagged: &flagged)
 
             if let entry = flagged.dequeue() {
                 let reason = entry.reason

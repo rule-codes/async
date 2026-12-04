@@ -30,12 +30,12 @@
         public func signal() {
             let effect: Effect = _state.withLock { state in
                 state.metrics.releases += 1
-                state.metrics.currentOutstanding -= 1
+                state.metrics.outstanding -= 1
 
                 var flagged = Async.Waiter.Queue.Drain<
                     Async.Waiter.Queue.Flagged<Outcome, Void>
                 >()
-                let eligible = state.waiters.popEligible(flaggedInto: &flagged)
+                let eligible = state.waiters.pop(flagged: &flagged)
 
                 let currentLifecycle = state.lifecycle
                 var flaggedCount = 0
@@ -69,7 +69,7 @@
 
                     skipped.enqueue(resumption)
                 }
-                state.metrics.currentWaiters -= flaggedCount
+                state.metrics.waiters -= flaggedCount
 
                 guard let entry = eligible else {
 
@@ -80,12 +80,12 @@
                     return .skippedOnly(skipped)
                 }
 
-                state.metrics.currentWaiters -= 1
+                state.metrics.waiters -= 1
                 state.metrics.acquisitions += 1
-                state.metrics.currentOutstanding += 1
-                state.metrics.peakOutstanding = max(
-                    state.metrics.peakOutstanding,
-                    state.metrics.currentOutstanding
+                state.metrics.outstanding += 1
+                state.metrics.peak = max(
+                    state.metrics.peak,
+                    state.metrics.outstanding
                 )
                 let resumption = entry.resumption(with: .success(()))
                 return .resume(resumption, skipped: skipped)

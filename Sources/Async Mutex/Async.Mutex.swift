@@ -71,6 +71,8 @@
         }
 
         @inlinable
+        // swift-linter:disable:next compound identifier
+        // REASON: the name is the one the standard library's `Synchronization.Mutex` gives this operation, so a caller can move between the two locks without a rename.
         public borrowing func withLockIfAvailable<T: ~Copyable, E: Swift::Error>(
             _ body: (inout sending Value) throws(E) -> sending T
         ) throws(E) -> sending T? {
@@ -117,6 +119,8 @@
         }
 
         @inlinable
+        // swift-linter:disable:next compound identifier
+        // REASON: the name is the one the standard library's `Synchronization.Mutex` gives this operation, so a caller can move between the two locks without a rename.
         public func withLockIfAvailable<T: ~Copyable, E: Swift::Error>(
             _ body: (inout sending Value) throws(E) -> sending T
         ) throws(E) -> sending T? {

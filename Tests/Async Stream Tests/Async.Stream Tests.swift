@@ -257,7 +257,7 @@
 
         @Test
         func `DistinctUntilChanged removes consecutive duplicates`() async {
-            let stream = Async.Stream.from([1, 1, 2, 2, 2, 3, 1, 1]).distinct.untilChanged()
+            let stream = Async.Stream.from([1, 1, 2, 2, 2, 3, 1, 1]).distinct.consecutive()
 
             var results: [Int] = []
             for await value in stream {
@@ -270,7 +270,7 @@
         @Test
         func `Distinct stream values are compared by their selected key`() async {
             let stream = Async.Stream.from([1, -1, 2, -2, 3])
-                .distinct.untilChanged(by: { abs($0) })
+                .distinct.consecutive(by: { abs($0) })
 
             var results: [Int] = []
             for await value in stream {
