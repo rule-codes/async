@@ -20,7 +20,7 @@
                 precondition(capacity != .zero)
                 self.capacity = capacity
                 self.turn = Async.Semaphore(capacity: 1)
-                self.bytes = Async.Semaphore(capacity: Int(clamping: capacity))
+                self.bytes = Async.Semaphore(capacity: capacity.underlying)
                 self.state = Mutex(State(terminal: nil))
             }
 

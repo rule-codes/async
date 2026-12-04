@@ -22,13 +22,19 @@
 
     extension Async.Stream.Buffer {
 
-        public func count(_ count: Int) -> Async.Stream<[Element]> {
+        public func count(_ count: Cardinal) -> Async.Stream<[Element]> {
             Async.Stream<[Element]> { [base] in
-                let state = Async.Stream<Element>.Buffer.Count.State(stream: base, count: count)
+                let state = Async.Stream<Element>.Buffer.Count.State(stream: base, count: Int(clamping: count))
                 return Async.Stream<[Element]>.Iterator {
                     await state.next()
                 }
             }
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: count(Cardinal(UInt(clamping: $0)))")
+        public func count(_ count: some BinaryInteger) -> Async.Stream<[Element]> {
+            self.count(Cardinal(UInt(clamping: count)))
         }
     }
 
@@ -54,14 +60,14 @@
     extension Async.Stream.Buffer {
 
         public func window(
-            count: Int,
+            count: Cardinal,
             time duration: Duration,
             clock: some Clock.Nonsending<Duration> = Swift::ContinuousClock()
         ) -> Async.Stream<[Element]> {
             Async.Stream<[Element]> { [base] in
                 let state = Async.Stream<Element>.Buffer.Window.State(
                     stream: base,
-                    count: count,
+                    count: Int(clamping: count),
                     duration: duration,
                     clock: Clock.`Any`(clock)
                 )
@@ -69,6 +75,22 @@
                     await state.next()
                 }
             }
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: window(count: Cardinal(UInt(clamping: $0)), time: $1)")
+        public func window(count: some BinaryInteger, time duration: Duration) -> Async.Stream<[Element]> {
+            window(count: Cardinal(UInt(clamping: count)), time: duration)
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: window(count: Cardinal(UInt(clamping: $0)), time: $1, clock: $2)")
+        public func window(
+            count: some BinaryInteger,
+            time duration: Duration,
+            clock: some Clock.Nonsending<Duration>
+        ) -> Async.Stream<[Element]> {
+            window(count: Cardinal(UInt(clamping: count)), time: duration, clock: clock)
         }
     }
 #endif

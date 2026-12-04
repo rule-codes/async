@@ -357,7 +357,7 @@
         func `Concurrent stress test enforces capacity limit`() async throws {
             let capacity = 3
             let taskCount = 10
-            let semaphore = Async.Semaphore(capacity: capacity)
+            let semaphore = Async.Semaphore(capacity: Cardinal(UInt(capacity)))
 
             let concurrent = Counter()
 

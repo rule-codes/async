@@ -155,7 +155,9 @@ let package = Package(
         ),
         .target(
             name: "Async",
-            dependencies: [],
+            dependencies: [
+                .product(name: "Cardinal", package: "cardinal")
+            ],
             path: "Sources/Async"
         ),
         .testTarget(

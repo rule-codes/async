@@ -21,11 +21,19 @@
             @usableFromInline
             let _shutdownGate: Async.Gate
 
-            public init(capacity: Int) {
-                precondition(capacity >= 1, "Semaphore requires capacity >= 1")
-                self._state = Async.Mutex(State(capacity: capacity))
+            public init(capacity: Cardinal) {
+                precondition(capacity >= .one, "Semaphore requires capacity >= 1")
+                self._state = Async.Mutex(State(capacity: Int(clamping: capacity)))
                 self._shutdownGate = Async.Gate()
             }
+        }
+    }
+
+    extension Async.Semaphore {
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: Semaphore.init(capacity: Cardinal(UInt(clamping: $0)))")
+        public convenience init(capacity: some BinaryInteger) {
+            self.init(capacity: Cardinal(UInt(clamping: capacity)))
         }
     }
 

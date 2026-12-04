@@ -14,11 +14,19 @@
 
                 let parties: Int
 
-                public init(parties: Int) {
-                    precondition(parties >= 1, "Barrier requires at least 1 party")
-                    self.parties = parties
+                public init(parties: Cardinal) {
+                    precondition(parties >= .one, "Barrier requires at least 1 party")
+                    self.parties = Int(clamping: parties)
                     self._state = Async.Mutex(State())
                 }
+            }
+        }
+
+        extension Async.Barrier {
+            @_disfavoredOverload
+            @available(*, deprecated, message: "rewrite: Barrier.init(parties: Cardinal(UInt(clamping: $0)))")
+            public convenience init(parties: some BinaryInteger) {
+                self.init(parties: Cardinal(UInt(clamping: parties)))
             }
         }
 

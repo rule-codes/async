@@ -26,16 +26,30 @@
                 private let buffer: Buffer
                 private let onLoss: (@Sendable (Loss) -> Void)?
 
-                public init(bufferCapacity: Int = 64, onLoss: (@Sendable (Loss) -> Void)? = nil) {
+                public init(bufferCapacity: Cardinal = 64, onLoss: (@Sendable (Loss) -> Void)? = nil) {
                     precondition(
-                        bufferCapacity > 0,
+                        bufferCapacity > .zero,
                         "Broadcast buffer capacity must be greater than zero"
                     )
-                    self.buffer = Buffer(limit: .init(Cardinal(UInt(bufferCapacity))))
+                    self.buffer = Buffer(limit: .init(bufferCapacity))
                     self._state = Async.Mutex(State())
                     self.onLoss = onLoss
                 }
 
+            }
+        }
+
+        extension Async.Broadcast {
+            @_disfavoredOverload
+            @available(*, deprecated, message: "rewrite: Broadcast.init(bufferCapacity: Cardinal(UInt(clamping: $0)))")
+            public convenience init(bufferCapacity: some BinaryInteger) {
+                self.init(bufferCapacity: Cardinal(UInt(clamping: bufferCapacity)))
+            }
+
+            @_disfavoredOverload
+            @available(*, deprecated, message: "rewrite: Broadcast.init(bufferCapacity: Cardinal(UInt(clamping: $0)), onLoss: $1)")
+            public convenience init(bufferCapacity: some BinaryInteger, onLoss: (@Sendable (Loss) -> Void)?) {
+                self.init(bufferCapacity: Cardinal(UInt(clamping: bufferCapacity)), onLoss: onLoss)
             }
         }
 
@@ -70,7 +84,7 @@
                             }
                             for id in laggingIds {
                                 _ = state.subscribers.withMutableValue(forKey: id) { subscriber in
-                                    let droppedCount = Int(floor - subscriber.cursor)
+                                    let droppedCount = Cardinal(UInt(floor - subscriber.cursor))
                                     lossEvents.append(
                                         Loss(
                                             subscriberID: id,

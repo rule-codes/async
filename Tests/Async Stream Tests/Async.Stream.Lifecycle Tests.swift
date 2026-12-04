@@ -312,8 +312,8 @@
 
         @Test(.timeLimit(.minutes(2)))
         func `Replay subscription count returns to zero after N consumers churn through`() async throws {
-            let (replayed, subscriptionCount) = Async.Stream.from([1, 2, 3, 4, 5]).replayForTesting(
-                bufferSize: 4
+            let (replayed, subscriptionCount) = Async.Stream.from([1, 2, 3, 4, 5]).replay(
+                instrumented: 4
             )
 
             for _ in 0..<10 {
@@ -351,8 +351,8 @@
             for trial in 0..<trialCount {
                 let (raw, continuation) = AsyncStream<Int>.makeStream()
 
-                let (replayed, subscriptionCount) = Async.Stream(raw).replayForTesting(
-                    bufferSize: elementCount
+                let (replayed, subscriptionCount) = Async.Stream(raw).replay(
+                    instrumented: Cardinal(UInt(elementCount))
                 )
 
                 let consumer = Task<[Int], Never> {

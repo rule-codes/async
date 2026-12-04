@@ -174,13 +174,19 @@
 
     extension Async.Stream {
 
-        public static func repeating(_ value: Element, count: Int? = nil) -> Self {
+        public static func repeating(_ value: Element, count: Cardinal? = nil) -> Self {
             Self {
-                let state = Async.Stream<Element>.Repeat.State(value: value, count: count)
+                let state = Async.Stream<Element>.Repeat.State(value: value, count: count.map { Int(clamping: $0) })
                 return Iterator {
                     await state.next()
                 }
             }
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: repeating($0, count: Cardinal(UInt(clamping: $1)))")
+        public static func repeating(_ value: Element, count: (some BinaryInteger)?) -> Self {
+            repeating(value, count: count.map { Cardinal(UInt(clamping: $0)) })
         }
     }
 
@@ -189,20 +195,37 @@
         public static func repeating(
             _ value: Element,
             every interval: Duration,
-            count: Int? = nil,
+            count: Cardinal? = nil,
             clock: some Clock.Nonsending<Duration> = Swift::ContinuousClock()
         ) -> Self {
             Self {
                 let state = Async.Stream<Element>.Repeat.Interval.State(
                     value: value,
                     interval: interval,
-                    count: count,
+                    count: count.map { Int(clamping: $0) },
                     clock: Clock.`Any`(clock)
                 )
                 return Iterator {
                     await state.next()
                 }
             }
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: repeating($0, every: $1, count: Cardinal(UInt(clamping: $2)))")
+        public static func repeating(_ value: Element, every interval: Duration, count: (some BinaryInteger)?) -> Self {
+            repeating(value, every: interval, count: count.map { Cardinal(UInt(clamping: $0)) })
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: repeating($0, every: $1, count: Cardinal(UInt(clamping: $2)), clock: $3)")
+        public static func repeating(
+            _ value: Element,
+            every interval: Duration,
+            count: (some BinaryInteger)?,
+            clock: some Clock.Nonsending<Duration>
+        ) -> Self {
+            repeating(value, every: interval, count: count.map { Cardinal(UInt(clamping: $0)) }, clock: clock)
         }
     }
 

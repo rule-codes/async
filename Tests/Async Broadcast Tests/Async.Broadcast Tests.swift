@@ -248,7 +248,7 @@
                     for round in 0..<20 {
                         let elementCount = 50
 
-                        let broadcast = Async.Broadcast<Int>(bufferCapacity: elementCount)
+                        let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(elementCount)))
                         let subscriberCount = 5
 
                         let subscriptions = (0..<subscriberCount).map { _ in
@@ -292,7 +292,7 @@
 
                     for round in 0..<30 {
                         let elementCount = 20
-                        let broadcast = Async.Broadcast<Int>(bufferCapacity: elementCount)
+                        let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(elementCount)))
                         let subscriberCount = 10
 
                         let subscriptions = (0..<subscriberCount).map { _ in
@@ -410,7 +410,7 @@
 
                     let subscriberCount = 20
                     let elementCount = 500
-                    let broadcast = Async.Broadcast<Int>(bufferCapacity: elementCount)
+                    let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(elementCount)))
 
                     let results = Async.Channel<(id: Int, elements: [Int], terminatedViaCancellation: Bool)>
                         .Unbounded().take().ends()
@@ -561,7 +561,7 @@
                 @Test
                 func `Buffer trimming with slow subscriber`() async throws {
 
-                    let bufferCapacity = 20
+                    let bufferCapacity: Cardinal = 20
                     let broadcast = Async.Broadcast<Int>(bufferCapacity: bufferCapacity)
                     let elementCount = 100
 
@@ -653,7 +653,7 @@
                 {
 
                     let bufferLimit = 4
-                    let broadcast = Async.Broadcast<Int>(bufferCapacity: bufferLimit)
+                    let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(bufferLimit)))
 
                     let stalled = broadcast.subscribe()
 
@@ -677,7 +677,7 @@
                 {
                     let bufferLimit = 4
                     let recorder = LossRecorder()
-                    let broadcast = Async.Broadcast<Int>(bufferCapacity: bufferLimit) { loss in
+                    let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(bufferLimit))) { loss in
                         recorder.record(loss)
                     }
 
@@ -711,7 +711,7 @@
 
                     #expect(Set(losses.map(\.subscriberID)).count == 1)
 
-                    #expect(losses.reduce(0) { $0 + $1.droppedCount } >= elementCount - bufferLimit)
+                    #expect(losses.reduce(0) { $0 + Int(clamping: $1.droppedCount) } >= elementCount - bufferLimit)
                 }
 
                 @Test
@@ -746,7 +746,7 @@
                 {
                     let bufferLimit = 4
                     let recorder = LossRecorder()
-                    let broadcast = Async.Broadcast<Int>(bufferCapacity: bufferLimit) { loss in
+                    let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(bufferLimit))) { loss in
                         recorder.record(loss)
                     }
 
@@ -779,7 +779,7 @@
                 func `Loss accounts for multiple lagging subscribers individually`() async throws {
                     let bufferLimit = 4
                     let recorder = LossRecorder()
-                    let broadcast = Async.Broadcast<Int>(bufferCapacity: bufferLimit) { loss in
+                    let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(bufferLimit))) { loss in
                         recorder.record(loss)
                     }
 
@@ -824,7 +824,7 @@
                 {
 
                     let bufferLimit = 4
-                    let broadcast = Async.Broadcast<Int>(bufferCapacity: bufferLimit)
+                    let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(bufferLimit)))
                     let stalled = broadcast.subscribe()
 
                     let elementCount = 20
