@@ -51,11 +51,6 @@
             }
         }
 
-        enum Received: ~Copyable {
-            case unreserved(Async.Bytes.Chunk)
-            case reserved(Pending)
-        }
-
         /// Receives at most `maximum` bytes from one producer chunk.
         public mutating func receive(
             maximum: Index<Byte>.Count

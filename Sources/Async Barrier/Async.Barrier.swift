@@ -24,26 +24,6 @@
     extension Async.Barrier {
 
         typealias Outcome = Result<Void, Async.Lifecycle.Error>
-
-        struct WaiterEntry: Sendable {
-            let continuation: CheckedContinuation<Outcome, Never>
-            let flag: Async.Waiter.Flag
-        }
-
-        struct State: Sendable {
-
-            var arrived: Int = 0
-
-            var cancelled: Int = 0
-
-            var asyncWaiters: [UInt64: WaiterEntry] = [:]
-
-            var callbackWaiters: [@Sendable () -> Void] = []
-
-            var nextID: UInt64 = 0
-
-            var released: Bool = false
-        }
     }
 
     extension Async.Barrier {
@@ -160,44 +140,6 @@
     }
 
     extension Async.Barrier {
-
-        enum ResolveAction: Sendable {
-
-            case releaseAndRun(callbacks: [@Sendable () -> Void])
-
-            case runImmediate
-
-            case suspended
-        }
-    }
-
-    extension Async.Barrier.ResolveAction {
-        func execute(immediateCallback: @Sendable () -> Void) {
-            switch self {
-            case .releaseAndRun(let callbacks):
-                for cb in callbacks { cb() }
-                immediateCallback()
-
-            case .runImmediate:
-                immediateCallback()
-
-            case .suspended:
-                break
-            }
-        }
-    }
-
-    extension Async.Barrier {
-
-        enum SuspendAction: Sendable {
-            case resumeImmediately(Outcome)
-            case release(
-                others: [WaiterEntry],
-                callbacks: [@Sendable () -> Void],
-                mineOutcome: Outcome
-            )
-            case suspended(id: UInt64)
-        }
 
         func recordArrivalAndResolve(
             _ state: inout State,

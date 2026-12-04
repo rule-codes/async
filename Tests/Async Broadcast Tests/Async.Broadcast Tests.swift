@@ -418,7 +418,7 @@
 
                     var subscriberTasks: [(id: Int, task: Task<Void, Never>)] = []
 
-                    for id in 0..<subscriberCount {
+                    (0..<subscriberCount).forEach { id in
                         let task = Task { [sender = results.sender] in
                             let subscription = broadcast.subscribe()
                             var received: [Int] = []

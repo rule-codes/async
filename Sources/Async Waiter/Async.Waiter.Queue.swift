@@ -1,11 +1,11 @@
 import Buffer
 import Buffer_Linear
 public import Buffer_Ring
+import Buffer_Shared
 import Memory
 import Memory_Allocator
 import Memory_Allocator_Pool
 import Memory_Pool
-import Buffer_Shared
 public import Queue
 public import Storage
 import Store

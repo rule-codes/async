@@ -29,7 +29,7 @@
         func `Unbounded channels deliver 1000 individually sent values`() async throws {
             let ends = Async.Channel<Int>.Unbounded().take().ends()
 
-            for i in 0..<`Async channel benchmarks preserve delivery under repeated execution`.iterations {
+            try (0..<`Async channel benchmarks preserve delivery under repeated execution`.iterations).forEach { i in
                 try ends.sender.send(i)
             }
             ends.close()
