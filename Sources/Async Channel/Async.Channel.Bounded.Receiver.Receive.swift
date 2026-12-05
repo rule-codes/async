@@ -1,7 +1,7 @@
 #if Deque
     #if !hasFeature(Embedded)
 
-        import Buffer
+        public import Buffer
         import Buffer_Linear
         import Memory
         import Buffer_Sharing

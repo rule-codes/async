@@ -63,11 +63,11 @@
                         let index = state.next.index
                         state.next.index += 1
 
-                        state.buffer.push.back((index, element))
+                        state.buffer.push((index, element), to: .back)
 
                         var droppedThroughIndex: UInt64? = nil
                         while state.buffer.count > bufferLimit {
-                            droppedThroughIndex = state.buffer.pop.front().index
+                            droppedThroughIndex = state.buffer.pop(from: .front).index
                         }
 
                         var lossEvents: [Loss] = []
@@ -80,7 +80,7 @@
                                 }
                             }
                             for id in laggingIds {
-                                _ = state.subscribers.withMutableValue(forKey: id) { subscriber in
+                                _ = state.subscribers.modify(forKey: id) { subscriber in
                                     let droppedCount = Cardinal(UInt(floor - subscriber.cursor))
                                     lossEvents.append(
                                         Loss(
@@ -104,7 +104,7 @@
                         }
 
                         for id in wakeIds {
-                            _ = state.subscribers.withMutableValue(forKey: id) { subscriber in
+                            _ = state.subscribers.modify(forKey: id) { subscriber in
                                 if let cont = subscriber.continuation {
                                     subscriber.cursor = index + 1
                                     subscriber.continuation = nil
@@ -141,7 +141,7 @@
                     }
 
                     for id in finishIds {
-                        _ = state.subscribers.withMutableValue(forKey: id) { subscriber in
+                        _ = state.subscribers.modify(forKey: id) { subscriber in
                             if let cont = subscriber.continuation {
                                 subscriber.continuation = nil
                                 toResume.append(cont)

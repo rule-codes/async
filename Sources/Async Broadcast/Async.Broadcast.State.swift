@@ -36,7 +36,7 @@
                 subscriber subscriberID: UInt64,
                 token: UInt64
             ) -> CheckedContinuation<Async.Broadcast<Element>.Next.Outcome, Never>? {
-                let cleared = subscribers.withMutableValue(forKey: subscriberID) {
+                let cleared = subscribers.modify(forKey: subscriberID) {
                     subscriber -> CheckedContinuation<Async.Broadcast<Element>.Next.Outcome, Never>? in
 
                     guard subscriber.wait.token == token,

@@ -4,7 +4,7 @@
     #if !hasFeature(Embedded)
 
         public import Ownership
-        import Buffer
+        public import Buffer
         import Buffer_Linear
         import Buffer_Sharing
         import Storage

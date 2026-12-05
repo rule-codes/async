@@ -40,9 +40,9 @@
         func send(_ element: sending Element) async {
 
             if ring.isFull {
-                _ = ring.pop.front()
+                _ = ring.pop(from: .front)
             }
-            ring.push.back(element)
+            ring.push(element, to: .back)
 
             for subscription in subscriptions {
                 await subscription.receive(element)

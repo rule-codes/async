@@ -51,7 +51,7 @@
                     return nil
                 }
 
-                ring.push.back(element)
+                ring.push(element, to: .back)
 
                 if ring.count >= count {
                     var result: [Element] = []

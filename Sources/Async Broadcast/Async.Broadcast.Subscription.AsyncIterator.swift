@@ -40,7 +40,7 @@
 
                         let (immediateResult, installedWait): (Async.Broadcast<Element>.Next.Outcome?, Async.Broadcast<Element>.Wait?) =
                             broadcast._state.withLock { state in
-                                let resolved = state.subscribers.withMutableValue(forKey: id) {
+                                let resolved = state.subscribers.modify(forKey: id) {
                                     subscriber -> (
                                         Async.Broadcast<Element>.Next.Outcome?,
                                         Async.Broadcast<Element>.Wait?

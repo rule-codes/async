@@ -36,7 +36,7 @@
             public func cancel() {
                 let continuationToCancel: CheckedContinuation<Async.Broadcast<Element>.Next.Outcome, Never>? = broadcast
                     ._state.withLock { state in
-                        guard let subscriber = state.subscribers.removeValue(forKey: id) else {
+                        guard let subscriber = state.subscribers.remove(forKey: id) else {
                             return nil
                         }
                         return subscriber.continuation
