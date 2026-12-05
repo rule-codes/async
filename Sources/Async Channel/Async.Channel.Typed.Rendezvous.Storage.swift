@@ -13,10 +13,13 @@
                     mutex = Async.Mutex(State())
                 }
 
-                @inlinable
-                func withLock<T: ~Copyable>(_ body: (inout sending State) -> sending T) -> sending T {
-                    mutex.withLock(body)
-                }
+            }
+        }
+
+        extension Async.Channel.Typed.Rendezvous.Storage where Element: ~Copyable {
+            @inlinable
+            func withLock<T: ~Copyable>(_ body: (inout sending Async.Channel<Element>.Typed<Failure>.Rendezvous.State) -> sending T) -> sending T {
+                mutex.withLock(body)
             }
         }
 

@@ -12,14 +12,13 @@
         public import Async_Waiter
 
         extension Async.Channel.Unbounded where Element: ~Copyable {
-
             @usableFromInline
             struct State: ~Copyable {
                 @usableFromInline
                 var buffer: Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Element>>.Ring>
 
                 @usableFromInline
-                var waiter: Receive.Continuation?
+                var waiter: Async.Continuation<Async.Channel<Element>.Unbounded.State.Receive.Signal>.Unsafe?
 
                 @usableFromInline
                 var status: Status
@@ -35,18 +34,6 @@
 
         extension Async.Channel.Unbounded.State where Element: ~Copyable {
             @usableFromInline
-            enum Status: Sendable {
-
-                case open
-
-                case closed
-
-                case finished
-            }
-        }
-
-        extension Async.Channel.Unbounded.State where Element: ~Copyable {
-            @usableFromInline
             var isClosed: Bool {
                 switch status {
                 case .open:
@@ -56,23 +43,6 @@
                     return true
                 }
             }
-        }
-
-        extension Async.Channel.Unbounded.State where Element: ~Copyable {
-            @usableFromInline
-            enum Send {}
-        }
-
-        extension Async.Channel.Unbounded.State.Send where Element: ~Copyable {
-            @usableFromInline
-            enum Action: ~Copyable {
-                case give(Async.Channel<Element>.Unbounded.State.Receive.Continuation, Element)
-                case keep
-                case shut
-            }
-        }
-
-        extension Async.Channel.Unbounded.State where Element: ~Copyable {
 
             @usableFromInline
             mutating func send(_ slot: Ownership.Slot<Element>) -> Send.Action {
@@ -90,47 +60,6 @@
                     return .shut
                 }
             }
-        }
-
-        extension Async.Channel.Unbounded.State where Element: ~Copyable {
-            @usableFromInline
-            enum Receive {}
-        }
-
-        extension Async.Channel.Unbounded.State.Receive where Element: ~Copyable {
-
-            @usableFromInline
-            enum Signal: Sendable {
-
-                case delivered
-
-                case closed
-
-                case cancelled
-            }
-
-            @usableFromInline
-            typealias Continuation = Async.Continuation<Signal>.Unsafe
-
-            @usableFromInline
-            enum Step: ~Copyable {
-                case val(
-                    Element,
-                    receiver: Async.Channel<Element>.Unbounded.State.Receive.Continuation?
-                )
-                case end(receiver: Async.Channel<Element>.Unbounded.State.Receive.Continuation?)
-                case wait
-                case cancelled(receiver: Async.Channel<Element>.Unbounded.State.Receive.Continuation?)
-            }
-
-            @usableFromInline
-            enum Stop: ~Copyable, Sendable {
-                case none
-                case stop(Async.Channel<Element>.Unbounded.State.Receive.Continuation)
-            }
-        }
-
-        extension Async.Channel.Unbounded.State where Element: ~Copyable {
 
             @usableFromInline
             mutating func poll() -> Element? {
@@ -150,9 +79,10 @@
 
             @usableFromInline
             mutating func wait(
-                _ cont: consuming Receive.Continuation,
+                _ cont: consuming Async.Continuation<Async.Channel<Element>.Unbounded.State.Receive.Signal>.Unsafe,
                 flag: Async.Waiter.Flag
             ) -> Receive.Step {
+
                 if flag.cancelled {
                     return .cancelled(receiver: cont)
                 }
@@ -165,12 +95,15 @@
                 if let element = buffer.take(from: .front) {
                     return .val(element, receiver: cont)
                 }
+
                 if isClosed {
                     return .end(receiver: cont)
                 }
 
                 waiter = consume cont
+
                 return .wait
+
             }
 
             @usableFromInline
@@ -179,15 +112,6 @@
                     return .stop(cont)
                 }
                 return .none
-            }
-        }
-
-        extension Async.Channel.Unbounded.State where Element: ~Copyable {
-
-            @usableFromInline
-            enum Close: ~Copyable, Sendable {
-                case none
-                case end(Receive.Continuation)
             }
 
             @usableFromInline

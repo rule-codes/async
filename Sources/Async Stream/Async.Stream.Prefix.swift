@@ -21,9 +21,15 @@
 
     extension Async.Stream.Prefix {
 
-        public func callAsFunction(_ count: Int) -> Async.Stream<Element> {
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: callAsFunction(Cardinal(UInt(clamping: $0)))")
+        public func callAsFunction(_ count: some BinaryInteger) -> Async.Stream<Element> {
+            self(Cardinal(UInt(clamping: count)))
+        }
+
+        public func callAsFunction(_ count: Cardinal) -> Async.Stream<Element> {
             Async.Stream<Element> { [base] in
-                let state = Async.Stream<Element>.Prefix.Count(stream: base, count: count)
+                let state = Async.Stream<Element>.Prefix.Count(stream: base, count: Int(clamping: count))
                 return Async.Stream<Element>.Iterator {
                     await state.next()
                 }

@@ -1,4 +1,5 @@
 #if Deque
+    import Async_Mutex
     import Async
     import Async_Test_Support
     import Async_Barrier
@@ -266,16 +267,19 @@
             func `rendezvous receiver cancellation removes only that waiter`() async {
                 let channel = Async.Channel<Int>.Typed<Failure>.Rendezvous()
                 let receiver = consume channel.receiver
-                let task = Task { try await receiver.receive() }
-                task.cancel()
-                do {
-                    _ = try await task.value
-                    Issue.record("Expected receiver cancellation")
-                } catch {
-                    guard case .cancelled? = error as? Async.Channel<Int>.Typed<Failure>.Error else {
-                        Issue.record("Expected cancellation identity, got \(error)")
-                        return
+                let task = Task { () async -> Async.Channel<Int>.Typed<Failure>.Error? in
+                    do throws(Async.Channel<Int>.Typed<Failure>.Error) {
+                        _ = try await receiver.receive()
+                        return nil
+                    } catch {
+                        return error
                     }
+                }
+                task.cancel()
+                let error = await task.value
+                guard case .cancelled? = error else {
+                    Issue.record("Expected cancellation identity, got \(String(describing: error))")
+                    return
                 }
             }
 

@@ -49,7 +49,7 @@
                                     let cursor = subscriber.cursor
                                     var buffered: Element? = nil
                                     if cursor < state.next.index {
-                                        let first = state.next.index - UInt64(state.buffer.count.underlying.rawValue)
+                                        let first = state.next.index - UInt64(Int(clamping: state.buffer.count))
                                         buffered = state.buffer[Index<(index: UInt64, element: Element)>(_unchecked: Ordinal(UInt(cursor - first)))].element
                                     }
                                     if let element = buffered {

@@ -26,7 +26,7 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
     func `Results come back in input order however the work completes`() async {
         let items = Array(0..<24)
 
-        let results = await Async.Fanout(jobs: 24).mapAsync(items) { item in
+        let results = await Async.Fanout(jobs: 24).map(items) { item in
 
             await Async.Test.interleave((24 - item) * 10)
             return item
@@ -77,7 +77,7 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
     @Test
     func `The bound is at least one, whatever it is asked for`() {
         #expect(Async.Fanout(jobs: 0).jobs == 1)
-        #expect(Async.Fanout(jobs: -8).jobs == 1)
+        #expect(Async.Fanout(jobs: Cardinal(UInt(clamping: -8))).jobs == 1)
         #expect(Async.Fanout(jobs: 3).jobs == 3)
     }
 }

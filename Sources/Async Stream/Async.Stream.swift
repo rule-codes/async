@@ -1,5 +1,8 @@
 #if Clock
+    internal import Async_Promise
     public import Async
+    public import Async_Broadcast
+    public import Async_Channel
     public import Clock_Concurrency
     internal import Ownership
     import _Concurrency
@@ -173,13 +176,19 @@
 
     extension Async.Stream {
 
-        public static func repeating(_ value: Element, count: Int? = nil) -> Self {
+        public static func repeating(_ value: Element, count: Cardinal? = nil) -> Self {
             Self {
-                let state = Async.Stream<Element>.Repeat.State(value: value, count: count)
+                let state = Async.Stream<Element>.Repeat.State(value: value, count: count.map { Int(clamping: $0) })
                 return Iterator {
                     await state.next()
                 }
             }
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: repeating($0, count: Cardinal(UInt(clamping: $1)))")
+        public static func repeating(_ value: Element, count: (some BinaryInteger)?) -> Self {
+            repeating(value, count: count.map { Cardinal(UInt(clamping: $0)) })
         }
     }
 
@@ -188,20 +197,37 @@
         public static func repeating(
             _ value: Element,
             every interval: Swift.Duration,
-            count: Int? = nil,
+            count: Cardinal? = nil,
             clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self {
             Self {
                 let state = Async.Stream<Element>.Repeat.Interval.State(
                     value: value,
                     interval: interval,
-                    count: count,
+                    count: count.map { Int(clamping: $0) },
                     clock: Clock.`Any`(clock)
                 )
                 return Iterator {
                     await state.next()
                 }
             }
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: repeating($0, every: $1, count: Cardinal(UInt(clamping: $2)))")
+        public static func repeating(_ value: Element, every interval: Swift.Duration, count: (some BinaryInteger)?) -> Self {
+            repeating(value, every: interval, count: count.map { Cardinal(UInt(clamping: $0)) })
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: repeating($0, every: $1, count: Cardinal(UInt(clamping: $2)), clock: $3)")
+        public static func repeating(
+            _ value: Element,
+            every interval: Swift.Duration,
+            count: (some BinaryInteger)?,
+            clock: some Clock.Nonsending<Swift.Duration>
+        ) -> Self {
+            repeating(value, every: interval, count: count.map { Cardinal(UInt(clamping: $0)) }, clock: clock)
         }
     }
 
@@ -366,6 +392,74 @@
 
                         return nil
                     }
+                }
+            }
+        }
+    }
+
+    extension Async.Stream {
+
+        @discardableResult
+        public func forward(to sender: Async.Channel<Element>.Unbounded.Sender) -> Task<Void, Never> {
+            Task {
+                forwarding: for await element in self {
+                    do throws(Async.Channel<Element>.Error) {
+                        try sender.send(element)
+                    } catch {
+                        break forwarding
+                    }
+                }
+                sender.close()
+            }
+        }
+
+        @discardableResult
+        public func forward(to sender: Async.Channel<Element>.Bounded.Sender) -> Task<Void, Never> {
+            Task {
+                forwarding: for await element in self {
+                    do throws(Async.Channel<Element>.Error) {
+                        try await sender.send(element)
+                    } catch {
+                        break forwarding
+                    }
+                }
+                sender.close()
+            }
+        }
+
+        @discardableResult
+        public func forward(to broadcast: Async.Broadcast<Element>) -> Task<Void, Never> {
+            Task {
+                for await element in self {
+                    broadcast.send(element)
+                }
+                broadcast.finish()
+            }
+        }
+    }
+
+    extension Async.Stream {
+
+        public init(from receiver: consuming Async.Channel<Element>.Unbounded.Receiver) {
+
+            let elements = receiver.elements
+            self.init {
+                let box = Async.Stream<Element>.Iterator.Box(elements.makeAsyncIterator())
+                return Iterator {
+                    await box.next()
+                }
+            }
+        }
+    }
+
+    extension Async.Stream {
+
+        public init(from receiver: consuming Async.Channel<Element>.Bounded.Receiver) {
+            let elements = receiver.elements
+            self.init {
+                let box = Async.Stream<Element>.Iterator.Box(elements.makeAsyncIterator())
+                return Iterator {
+                    await box.next()
                 }
             }
         }

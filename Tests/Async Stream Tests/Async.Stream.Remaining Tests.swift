@@ -146,7 +146,7 @@
         @Test
         func `DistinctUntilChanged with custom equality`() async {
             let stream = Async.Stream.from([1, -1, 2, -2, 3])
-                .distinct.untilChanged { abs($0) == abs($1) }
+                .distinct.consecutive { abs($0) == abs($1) }
 
             var results: [Int] = []
             for await value in stream {

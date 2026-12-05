@@ -1,6 +1,8 @@
-import Synchronization
+#if Waiter
+    import Synchronization
 
-extension Async {
+    extension Async {
 
-    public enum Waiter {}
-}
+        public enum Waiter {}
+    }
+#endif

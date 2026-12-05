@@ -1,5 +1,5 @@
 #if Bytes
-    public import Async_Primitive
+    public import Async
     public import Buffer_Linear
     public import Byte
     public import Index
@@ -22,7 +22,7 @@
                 capacity: Index<Byte>.Count,
                 initializingWith initialize: (inout Span<Byte>.Output) throws(Failure) -> Void
             ) throws(Failure) {
-                self.payload = try .init(capacity: capacity, initializingWith: initialize)
+                self.init(try .init(capacity: capacity, initializingWith: initialize))
             }
 
             @usableFromInline
@@ -63,18 +63,4 @@
         }
     }
 
-    extension Async.Bytes.Chunk {
-        /// The two independently owned pieces of a split chunk.
-        @frozen
-        public struct Split: ~Copyable, Sendable {
-            public let prefix: Async.Bytes.Chunk
-            public let remainder: Async.Bytes.Chunk
-
-            @inlinable
-            init(prefix: consuming Async.Bytes.Chunk, remainder: consuming Async.Bytes.Chunk) {
-                self.prefix = consume prefix
-                self.remainder = consume remainder
-            }
-        }
-    }
 #endif

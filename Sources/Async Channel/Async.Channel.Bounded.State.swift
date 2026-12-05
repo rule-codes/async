@@ -12,7 +12,6 @@
         public import Buffer_Ring
 
         extension Async.Channel.Bounded where Element: ~Copyable {
-
             @usableFromInline
             struct State: ~Copyable {
                 @usableFromInline
@@ -39,117 +38,22 @@
 
         extension Async.Channel.Bounded.State where Element: ~Copyable {
             @usableFromInline
-            enum Status: Sendable {
-
-                case open
-
-                case closed
-
-                case finished
-            }
-        }
-
-        extension Async.Channel.Bounded.State where Element: ~Copyable {
-
-            @usableFromInline
-            struct Sender: ~Copyable, Sendable {
-                @usableFromInline
-                let slot: Ownership.Slot<Element>
-                @usableFromInline
-                let continuation: Send.Continuation
-                @usableFromInline
-                let flag: Async.Waiter.Flag
-
-                @usableFromInline
-                init(
-                    slot: Ownership.Slot<Element>,
-                    continuation: consuming Send.Continuation,
-                    flag: Async.Waiter.Flag
-                ) {
-                    self.slot = slot
-                    self.continuation = continuation
-                    self.flag = flag
-                }
-            }
-        }
-
-        extension Async.Channel.Bounded.State where Element: ~Copyable {
-
-            @usableFromInline
-            struct Receiver: ~Copyable, Sendable {
-                @usableFromInline
-                let continuation: Receive.Continuation
-
-                @usableFromInline
-                init(continuation: consuming Receive.Continuation) {
-                    self.continuation = continuation
-                }
-            }
-        }
-
-        extension Async.Channel.Bounded.State where Element: ~Copyable {
-
-            @usableFromInline
             mutating func next(
-                collectingCancelledInto cancelled: inout Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Send.Continuation>>.Ring>?
+                collectingCancelledInto cancelled: inout Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Async.Continuation<Async.Channel<Element>.Error?>.Unsafe>>.Ring>?
             ) -> Sender? {
+
                 while let sender = senders.take(from: .front) {
                     if sender.flag.isFlagged {
-                        if cancelled == nil { cancelled = Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Send.Continuation>>.Ring>() }
+                        if cancelled == nil { cancelled = Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Async.Continuation<Async.Channel<Element>.Error?>.Unsafe>>.Ring>() }
                         cancelled?.push(sender.continuation, to: .back)
                         continue
                     }
                     return sender
                 }
+
                 return nil
+
             }
-        }
-
-        extension Async.Channel.Bounded.State where Element: ~Copyable {
-            @usableFromInline
-            enum Send {}
-        }
-
-        extension Async.Channel.Bounded.State.Send where Element: ~Copyable {
-
-            @usableFromInline
-            typealias Continuation = Async.Continuation<Async.Channel<Element>.Error?>.Unsafe
-
-            @usableFromInline
-            enum Decision: ~Copyable {
-
-                case deliverToReceiver(
-                    Async.Channel<Element>.Bounded.State.Receive.Continuation,
-                    Element
-                )
-
-                case buffered
-
-                case suspend(flag: Async.Waiter.Flag)
-
-                case rejectClosed
-            }
-
-            @usableFromInline
-            enum Action: ~Copyable {
-
-                case deliverToReceiver(
-                    Async.Channel<Element>.Bounded.State.Receive.Continuation,
-                    Element,
-                    sender: Async.Channel<Element>.Bounded.State.Send.Continuation
-                )
-
-                case buffered(sender: Async.Channel<Element>.Bounded.State.Send.Continuation)
-
-                case suspended
-
-                case rejectClosed(sender: Async.Channel<Element>.Bounded.State.Send.Continuation)
-
-                case rejectCancelled(sender: Async.Channel<Element>.Bounded.State.Send.Continuation)
-            }
-        }
-
-        extension Async.Channel.Bounded.State where Element: ~Copyable {
 
             @usableFromInline
             mutating func send(_ slot: Ownership.Slot<Element>) -> Send.Decision {
@@ -178,7 +82,7 @@
             mutating func suspend(
                 flag: Async.Waiter.Flag,
                 slot: Ownership.Slot<Element>,
-                continuation: consuming Send.Continuation
+                continuation: consuming Async.Continuation<Async.Channel<Element>.Error?>.Unsafe
             ) -> Send.Action {
 
                 if flag.cancelled {
@@ -204,11 +108,12 @@
                 case .closed, .finished:
                     return .rejectClosed(sender: continuation)
                 }
+
             }
 
             @usableFromInline
-            mutating func reap() -> Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Send.Continuation>>.Ring> {
-                var cancelled = Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Send.Continuation>>.Ring>()
+            mutating func reap() -> Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Async.Continuation<Async.Channel<Element>.Error?>.Unsafe>>.Ring> {
+                var cancelled = Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Async.Continuation<Async.Channel<Element>.Error?>.Unsafe>>.Ring>()
                 var survivors = Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Sender>>.Ring>()
                 while let sender = senders.take(from: .front) {
                     if sender.flag.isFlagged {
@@ -220,57 +125,6 @@
                 senders = survivors
                 return cancelled
             }
-        }
-
-        extension Async.Channel.Bounded.State where Element: ~Copyable {
-            @usableFromInline
-            enum Receive {}
-        }
-
-        extension Async.Channel.Bounded.State.Receive where Element: ~Copyable {
-
-            @usableFromInline
-            enum Signal: Sendable {
-
-                case delivered
-
-                case closed
-
-                case cancelled
-            }
-
-            @usableFromInline
-            typealias Continuation = Async.Continuation<Signal>.Unsafe
-
-            @usableFromInline
-            enum Action: ~Copyable {
-
-                case returnElement(
-                    Element,
-                    resumeSender: Async.Channel<Element>.Bounded.State.Send.Continuation?,
-                    cancelled: Deque<
-                        Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Async.Channel<Element>.Bounded.State.Send.Continuation>>.Ring
-                    >?,
-                    receiver: Async.Channel<Element>.Bounded.State.Receive.Continuation?
-                )
-
-                case suspend
-
-                case returnNil(receiver: Async.Channel<Element>.Bounded.State.Receive.Continuation?)
-
-                case rejectCancelled(
-                    receiver: Async.Channel<Element>.Bounded.State.Receive.Continuation?
-                )
-            }
-
-            @usableFromInline
-            enum Cancel: ~Copyable, Sendable {
-                case resumeWithCancellation(Async.Channel<Element>.Bounded.State.Receive.Continuation)
-                case none
-            }
-        }
-
-        extension Async.Channel.Bounded.State where Element: ~Copyable {
 
             @usableFromInline
             mutating func receive() -> Receive.Action {
@@ -278,7 +132,7 @@
                 case .open:
                     precondition(receiver == nil, "Single-consumer invariant violated")
 
-                    var cancelled: Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Send.Continuation>>.Ring>? = nil
+                    var cancelled: Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Async.Continuation<Async.Channel<Element>.Error?>.Unsafe>>.Ring>? = nil
 
                     if let element = buffer.take(from: .front) {
 
@@ -328,7 +182,7 @@
             @usableFromInline
             mutating func suspend(
                 flag: Async.Waiter.Flag,
-                continuation: consuming Receive.Continuation
+                continuation: consuming Async.Continuation<Async.Channel<Element>.Bounded.State.Receive.Signal>.Unsafe
             ) -> Receive.Action {
 
                 if flag.cancelled {
@@ -339,7 +193,7 @@
                 case .open:
                     precondition(receiver == nil, "Single-consumer invariant violated")
 
-                    var cancelled: Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Send.Continuation>>.Ring>? = nil
+                    var cancelled: Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Async.Continuation<Async.Channel<Element>.Error?>.Unsafe>>.Ring>? = nil
 
                     if let element = buffer.take(from: .front) {
                         if let sender = next(collectingCancelledInto: &cancelled) {
@@ -389,6 +243,7 @@
                 case .finished:
                     return .returnNil(receiver: continuation)
                 }
+
             }
 
             @usableFromInline
@@ -404,33 +259,13 @@
                     return .none
                 }
             }
-        }
-
-        extension Async.Channel.Bounded.State where Element: ~Copyable {
-            @usableFromInline
-            struct Close: ~Copyable, Sendable {
-
-                @usableFromInline
-                var receiverToResume: Receive.Continuation?
-                @usableFromInline
-                var sendersToCancel: Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Send.Continuation>>.Ring>
-
-                @usableFromInline
-                init(
-                    receiverToResume: consuming Receive.Continuation?,
-                    sendersToCancel: consuming Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Send.Continuation>>.Ring>
-                ) {
-                    self.receiverToResume = receiverToResume
-                    self.sendersToCancel = sendersToCancel
-                }
-            }
 
             @usableFromInline
             mutating func close() -> Close {
                 switch status {
                 case .open:
 
-                    var sendersToCancel = Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Send.Continuation>>.Ring>()
+                    var sendersToCancel = Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Async.Continuation<Async.Channel<Element>.Error?>.Unsafe>>.Ring>()
                     while let sender = senders.take(from: .front) {
                         sendersToCancel.push(sender.continuation, to: .back)
                     }
@@ -452,13 +287,11 @@
                 case .closed, .finished:
                     return Close(
                         receiverToResume: nil,
-                        sendersToCancel: Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Send.Continuation>>.Ring>()
+                        sendersToCancel: Deque<Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Async.Continuation<Async.Channel<Element>.Error?>.Unsafe>>.Ring>()
                     )
                 }
             }
-        }
 
-        extension Async.Channel.Bounded.State where Element: ~Copyable {
             @usableFromInline
             var isClosed: Bool {
                 switch status {

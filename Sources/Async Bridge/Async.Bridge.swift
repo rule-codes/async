@@ -1,4 +1,4 @@
-#if Deque
+#if Bridge
     #if !hasFeature(Embedded)
 
         import Queue
@@ -10,24 +10,8 @@
         import Buffer_Ring
 
         extension Async {
-
             public final class Bridge<Element: ~Copyable & Sendable>: Sendable {
                 private let _state: Async.Mutex<State>
-
-                private enum _Take: ~Copyable {
-                    case element(Element)
-                    case finished
-                    case suspend
-                }
-
-                struct State: ~Copyable {
-                    var buffer: Deque<Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Element>>.Ring> = .init()
-                    var continuation: CheckedContinuation<Void, Never>?
-                    var isFinished: Bool = false
-                    #if DEBUG
-                        var hasWaitingConsumer: Bool = false
-                    #endif
-                }
 
                 public init() {
                     self._state = Async.Mutex(State())
@@ -36,7 +20,6 @@
         }
 
         extension Async.Bridge where Element: ~Copyable {
-
             public func push(_ element: consuming sending Element) {
                 let continuationToResume: CheckedContinuation<Void, Never>? =
                     _state.withLock(consuming: element) { state, element in
@@ -58,6 +41,7 @@
             }
 
             nonisolated(nonsending)
+
                 public func next() async -> Element?
             {
 
@@ -132,9 +116,6 @@
             public var isFinished: Bool {
                 _state.withLock { $0.isFinished }
             }
-        }
-
-        extension Async.Bridge where Element: ~Copyable {
 
             public func push(draining next: () -> Element?) {
                 let continuationToResume: CheckedContinuation<Void, Never>? = _state.withLock { state in
@@ -156,7 +137,6 @@
         }
 
         extension Async.Bridge where Element: Copyable {
-
             public func push(_ elements: borrowing [Element]) {
                 guard !elements.isEmpty else { return }
 

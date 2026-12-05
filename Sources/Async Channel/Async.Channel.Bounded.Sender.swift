@@ -12,7 +12,6 @@
         public import Buffer_Ring
 
         extension Async.Channel.Bounded where Element: ~Copyable {
-
             public struct Sender: Sendable {
                 @usableFromInline
                 let handle: Handle
@@ -25,41 +24,13 @@
         }
 
         extension Async.Channel.Bounded.Sender where Element: ~Copyable {
-
-            @usableFromInline
-            final class Handle: Sendable {
-                @usableFromInline
-                let storage: Async.Channel<Element>.Bounded.Storage
-
-                @usableFromInline
-                init(storage: Async.Channel<Element>.Bounded.Storage) {
-                    self.storage = storage
-                }
-
-                deinit {
-
-                    var closeAction = storage.withLock { state in
-                        state.close()
-                    }
-
-                    if let receiver = closeAction.receiverToResume.take() {
-                        receiver.resume(returning: .closed)
-                    }
-
-                    while let continuation = closeAction.sendersToCancel.take(from: .front) {
-                        continuation.resume(returning: .closed)
-                    }
-                }
-            }
-        }
-
-        extension Async.Channel.Bounded.Sender where Element: ~Copyable {
-
             @inlinable
             nonisolated(nonsending)
+
                 public func send(
                     _ element: consuming sending Element
                 ) async throws(Async.Channel<Element>.Error)
+
             {
 
                 let slot = Ownership.Slot(consume element)
@@ -106,7 +77,7 @@
                 } onCancel: {
                     if flag.cancel() {
                         var cancelled = Deque<
-                            Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Async.Channel<Element>.Bounded.State.Send.Continuation>>.Ring
+                            Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Async.Continuation<Async.Channel<Element>.Error?>.Unsafe>>.Ring
                         >()
                         handle.storage.withLock { state in
                             cancelled = state.reap()
@@ -121,9 +92,6 @@
             }
 
             public var send: Send { Send(handle: handle) }
-        }
-
-        extension Async.Channel.Bounded.Sender where Element: ~Copyable {
 
             public func close() {
                 var closeAction = handle.storage.withLock { state in

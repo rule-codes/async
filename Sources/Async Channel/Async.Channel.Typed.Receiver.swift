@@ -5,13 +5,13 @@
             public struct Receiver: ~Copyable, Sendable {
                 @usableFromInline let raw: Async.Channel<Element>.Bounded.Receiver
                 @usableFromInline let closer: Async.Channel<Element>.Bounded.Sender
-                @usableFromInline let terminals: TerminalStorage
+                @usableFromInline let terminals: Terminal.Storage
 
                 @usableFromInline
                 init(
                     raw: consuming Async.Channel<Element>.Bounded.Receiver,
                     closer: Async.Channel<Element>.Bounded.Sender,
-                    terminals: TerminalStorage
+                    terminals: Terminal.Storage
                 ) {
                     self.raw = raw
                     self.closer = closer

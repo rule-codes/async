@@ -1,3 +1,5 @@
+import Async_Cancellation
+import Async_Mutex
 import Async_Test_Support
 import Synchronization
 import Testing

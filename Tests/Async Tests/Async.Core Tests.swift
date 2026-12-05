@@ -1,3 +1,8 @@
+import Async_Completion
+import Async_Lifecycle
+import Async_Precedence
+import Async_Promise
+import Async_Publication
 import Async_Test_Support
 import Testing
 
@@ -6,11 +11,14 @@ enum Core {
         @Suite struct `Lifecycle transitions follow the shutdown order` {}
         @Suite struct `Precedence resolves competing completion outcomes` {}
         @Suite struct `Promises retain the first fulfilled value` {}
-        #if !hasFeature(Embedded)
-            @Suite struct `Completions enforce their state transitions` {}
-        #endif
     }
 }
+
+#if !hasFeature(Embedded)
+    extension Core.Test {
+        @Suite struct `Completions enforce their state transitions` {}
+    }
+#endif
 
 extension Core.Test.`Lifecycle transitions follow the shutdown order` {
     @Test
@@ -125,9 +133,7 @@ extension Core.Test.`Precedence resolves competing completion outcomes` {
     @Test
     func `Shutdown takes precedence over every other outcome`() {
         let result = Async.Precedence.resolve(
-            shutdown: true,
-            cancelled: true,
-            timedOut: true,
+            [.shutDown, .cancelled, .timedOut],
             success: "success",
             onShutdown: "shutdown",
             onCancelled: "cancelled",
@@ -139,9 +145,7 @@ extension Core.Test.`Precedence resolves competing completion outcomes` {
     @Test
     func `Cancelled dominates timeout and success`() {
         let result = Async.Precedence.resolve(
-            shutdown: false,
-            cancelled: true,
-            timedOut: true,
+            [.cancelled, .timedOut],
             success: "success",
             onShutdown: "shutdown",
             onCancelled: "cancelled",
@@ -153,9 +157,7 @@ extension Core.Test.`Precedence resolves competing completion outcomes` {
     @Test
     func `Timeout takes precedence over success`() {
         let result = Async.Precedence.resolve(
-            shutdown: false,
-            cancelled: false,
-            timedOut: true,
+            [.timedOut],
             success: "success",
             onShutdown: "shutdown",
             onCancelled: "cancelled",
@@ -167,9 +169,7 @@ extension Core.Test.`Precedence resolves competing completion outcomes` {
     @Test
     func `Success when nothing is set`() {
         let result = Async.Precedence.resolve(
-            shutdown: false,
-            cancelled: false,
-            timedOut: false,
+            [],
             success: "success",
             onShutdown: "shutdown",
             onCancelled: "cancelled",
@@ -182,9 +182,7 @@ extension Core.Test.`Precedence resolves competing completion outcomes` {
     func `Autoclosure lazily evaluates success outcome`() {
         var evaluated = false
         let result = Async.Precedence.resolve(
-            shutdown: true,
-            cancelled: false,
-            timedOut: false,
+            [.shutDown],
             success: {
                 evaluated = true
                 return "success"

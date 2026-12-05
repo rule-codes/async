@@ -56,6 +56,8 @@ extension Async.Demand {
     @inlinable
     public func adding(_ other: Self) -> Self {
         if self.isUnlimited || other.isUnlimited { return .unlimited }
+        // swift-linter:disable:next chained rawvalue access
+        // REASON: Async.Demand is the wrapper this addition implements; its raw count is where the saturating sum is computed.
         let (sum, overflow) = self.rawValue.addingReportingOverflow(other.rawValue)
         if overflow { return Self(rawValue: Self.maximumFiniteCount) }
         return Self(rawValue: min(sum, Self.maximumFiniteCount))

@@ -1,3 +1,5 @@
+import Async_Deadline
+import Async_Promise
 import Async_Test_Support
 import Testing
 

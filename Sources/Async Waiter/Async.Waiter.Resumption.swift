@@ -1,20 +1,22 @@
-extension Async.Waiter {
+#if Waiter
+    extension Async.Waiter {
 
-    public struct Resumption: ~Copyable, Sendable {
-        @usableFromInline
-        let _resume: @Sendable () -> Void
+        public struct Resumption: ~Copyable, Sendable {
+            @usableFromInline
+            let _resume: @Sendable () -> Void
 
-        @inlinable
-        public init(_ action: @escaping @Sendable () -> Void) {
-            self._resume = action
+            @inlinable
+            public init(_ action: @escaping @Sendable () -> Void) {
+                self._resume = action
+            }
         }
     }
-}
 
-extension Async.Waiter.Resumption {
+    extension Async.Waiter.Resumption {
 
-    @inlinable
-    public consuming func resume() {
-        _resume()
+        @inlinable
+        public consuming func resume() {
+            _resume()
+        }
     }
-}
+#endif

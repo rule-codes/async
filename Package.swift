@@ -12,7 +12,6 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "Async Primitive", targets: ["Async Primitive"]),
         .library(name: "Async Callback", targets: ["Async Callback"]),
         .library(name: "Async Cancellation", targets: ["Async Cancellation"]),
         .library(name: "Async Continuation", targets: ["Async Continuation"]),
@@ -36,10 +35,13 @@ let package = Package(
         .library(name: "Async Bytes", targets: ["Async Bytes"]),
     ],
     traits: [
-        .trait(name: "Clock", description: "Async Stream: asynchronous streams, over Clock and Reference; turns on Dictionary", enabledTraits: ["Dictionary"]),
+        .trait(name: "Clock", description: "Async Stream: asynchronous streams, over Clock and Reference; turns on Dictionary and Semaphore", enabledTraits: ["Dictionary", "Semaphore"]),
         .trait(name: "Dictionary", description: "Async Broadcast: a value sent to every subscriber, over Dictionary; turns on Deque", enabledTraits: ["Deque"]),
-        .trait(name: "Deque", description: "Async Channel and Async Bridge: channels and bridges, over Deque"),
-        .trait(name: "Bytes", description: "Async Bytes: a channel of owned byte chunks, over Byte; turns on Deque", enabledTraits: ["Deque"]),
+        .trait(name: "Deque", description: "Async Channel: channels, over Deque; turns on Waiter", enabledTraits: ["Waiter"]),
+        .trait(name: "Bridge", description: "Async Bridge: a bridge from a synchronous producer to an asynchronous consumer, over Deque"),
+        .trait(name: "Waiter", description: "Async Waiter and Async Barrier: queues of suspended waiters, and a barrier over them, over Queue"),
+        .trait(name: "Semaphore", description: "Async Semaphore: a counting semaphore, over Either; turns on Waiter", enabledTraits: ["Waiter"]),
+        .trait(name: "Bytes", description: "Async Bytes: a channel of owned byte chunks, over Byte; turns on Deque and Semaphore", enabledTraits: ["Deque", "Semaphore"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear", "Ring", "Sharing"]),
@@ -66,14 +68,9 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "Async Primitive",
-            dependencies: [],
-            path: "Sources/Async Primitive"
-        ),
-        .target(
             name: "Async Callback",
             dependencies: [
-                .target(name: "Async Primitive")
+                .target(name: "Async")
             ],
             path: "Sources/Async Callback"
         ),
@@ -81,42 +78,42 @@ let package = Package(
             name: "Async Cancellation",
             dependencies: [
                 .target(name: "Async Mutex"),
-                .target(name: "Async Primitive"),
+                .target(name: "Async"),
             ],
             path: "Sources/Async Cancellation"
         ),
         .target(
             name: "Async Continuation",
             dependencies: [
-                .target(name: "Async Primitive")
+                .target(name: "Async")
             ],
             path: "Sources/Async Continuation"
         ),
         .target(
             name: "Async Demand",
             dependencies: [
-                .target(name: "Async Primitive")
+                .target(name: "Async")
             ],
             path: "Sources/Async Demand"
         ),
         .target(
             name: "Async Lifecycle",
             dependencies: [
-                .target(name: "Async Primitive")
+                .target(name: "Async")
             ],
             path: "Sources/Async Lifecycle"
         ),
         .target(
             name: "Async Precedence",
             dependencies: [
-                .target(name: "Async Primitive")
+                .target(name: "Async")
             ],
             path: "Sources/Async Precedence"
         ),
         .target(
             name: "Async Mutex",
             dependencies: [
-                .target(name: "Async Primitive")
+                .target(name: "Async")
             ],
             path: "Sources/Async Mutex",
             swiftSettings: [
@@ -128,7 +125,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Async Continuation"),
                 .target(name: "Async Mutex"),
-                .target(name: "Async Primitive"),
+                .target(name: "Async"),
             ],
             path: "Sources/Async Promise"
         ),
@@ -136,7 +133,7 @@ let package = Package(
             name: "Async Publication",
             dependencies: [
                 .target(name: "Async Mutex"),
-                .target(name: "Async Primitive"),
+                .target(name: "Async"),
             ],
             path: "Sources/Async Publication"
         ),
@@ -144,14 +141,14 @@ let package = Package(
             name: "Async Completion",
             dependencies: [
                 .target(name: "Async Mutex"),
-                .target(name: "Async Primitive"),
+                .target(name: "Async"),
             ],
             path: "Sources/Async Completion"
         ),
         .target(
             name: "Async Deadline",
             dependencies: [
-                .target(name: "Async Primitive"),
+                .target(name: "Async"),
                 .target(name: "Async Promise"),
             ],
             path: "Sources/Async Deadline"
@@ -159,24 +156,23 @@ let package = Package(
         .target(
             name: "Async",
             dependencies: [
-                .target(name: "Async Callback"),
-                .target(name: "Async Cancellation"),
-                .target(name: "Async Completion"),
-                .target(name: "Async Continuation"),
-                .target(name: "Async Deadline"),
-                .target(name: "Async Demand"),
-                .target(name: "Async Lifecycle"),
-                .target(name: "Async Mutex"),
-                .target(name: "Async Precedence"),
-                .target(name: "Async Primitive"),
-                .target(name: "Async Promise"),
-                .target(name: "Async Publication"),
+                .product(name: "Cardinal", package: "cardinal")
             ],
             path: "Sources/Async"
         ),
         .testTarget(
             name: "Async Tests",
             dependencies: [
+                .target(name: "Async Callback"),
+                .target(name: "Async Cancellation"),
+                .target(name: "Async Completion"),
+                .target(name: "Async Deadline"),
+                .target(name: "Async Demand"),
+                .target(name: "Async Lifecycle"),
+                .target(name: "Async Mutex"),
+                .target(name: "Async Precedence"),
+                .target(name: "Async Promise"),
+                .target(name: "Async Publication"),
                 .target(name: "Async"),
                 .target(name: "Async Test Support"),
             ],
@@ -193,7 +189,7 @@ let package = Package(
             name: "Async Waiter",
             dependencies: [
                 .target(name: "Async Continuation"),
-                .target(name: "Async Primitive"),
+                .target(name: "Async"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Ring", package: "buffer"),
                 .product(name: "Memory", package: "memory"),
@@ -209,6 +205,8 @@ let package = Package(
         .testTarget(
             name: "Async Waiter Tests",
             dependencies: [
+                .target(name: "Async Continuation"),
+                .target(name: "Async Publication"),
                 .target(name: "Async"),
                 .target(name: "Async Waiter"),
                 .product(name: "Queue", package: "queue"),
@@ -221,7 +219,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Async Lifecycle"),
                 .target(name: "Async Mutex"),
-                .target(name: "Async Primitive"),
+                .target(name: "Async"),
                 .target(name: "Async Waiter"),
             ],
             path: "Sources/Async Barrier"
@@ -229,6 +227,8 @@ let package = Package(
         .testTarget(
             name: "Async Barrier Tests",
             dependencies: [
+                .target(name: "Async Lifecycle"),
+                .target(name: "Async Publication"),
                 .target(name: "Async Test Support"),
                 .target(name: "Async"),
                 .target(name: "Async Barrier"),
@@ -242,7 +242,7 @@ let package = Package(
                 .target(name: "Async Lifecycle"),
                 .target(name: "Async Mutex"),
                 .target(name: "Async Precedence"),
-                .target(name: "Async Primitive"),
+                .target(name: "Async"),
                 .target(name: "Async Promise"),
                 .target(name: "Async Waiter"),
                 .product(name: "Buffer Ring", package: "buffer"),
@@ -268,7 +268,7 @@ let package = Package(
                 .product(name: "Memory", package: "memory"),
                 .target(name: "Async Continuation"),
                 .target(name: "Async Mutex"),
-                .target(name: "Async Primitive"),
+                .target(name: "Async"),
                 .target(name: "Async Waiter"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Ring", package: "buffer"),
@@ -287,6 +287,7 @@ let package = Package(
         .testTarget(
             name: "Async Channel Tests",
             dependencies: [
+                .target(name: "Async Mutex"),
                 .target(name: "Async Test Support"),
                 .target(name: "Async"),
                 .product(name: "Ownership", package: "ownership"),
@@ -301,7 +302,7 @@ let package = Package(
             name: "Async Bridge",
             dependencies: [
                 .target(name: "Async Mutex"),
-                .target(name: "Async Primitive"),
+                .target(name: "Async"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Ring", package: "buffer"),
                 .product(name: "Deque", package: "deque"),
@@ -327,7 +328,7 @@ let package = Package(
             name: "Async Broadcast",
             dependencies: [
                 .target(name: "Async Mutex"),
-                .target(name: "Async Primitive"),
+                .target(name: "Async"),
                 .target(name: "Async Publication"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Linear", package: "buffer"),
@@ -359,6 +360,7 @@ let package = Package(
         .target(
             name: "Async Stream",
             dependencies: [
+                .target(name: "Async Promise"),
                 .target(name: "Async"),
                 .target(name: "Async Broadcast"),
                 .target(name: "Async Channel"),
@@ -410,7 +412,7 @@ let package = Package(
         .target(
             name: "Async Bytes",
             dependencies: [
-                .target(name: "Async Primitive"),
+                .target(name: "Async"),
                 .target(name: "Async Channel"),
                 .target(name: "Async Semaphore"),
                 .product(name: "Buffer", package: "buffer"),
@@ -428,7 +430,7 @@ let package = Package(
         .testTarget(
             name: "Async Bytes Tests",
             dependencies: [
-                .target(name: "Async Primitive"),
+                .target(name: "Async"),
                 .target(name: "Async Bytes"),
                 .target(name: "Async Channel"),
                 .product(name: "Byte", package: "byte"),
