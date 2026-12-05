@@ -3,10 +3,7 @@ public import Async_Primitive
 public import Async_Waiter
 internal import Buffer_Ring
 internal import Memory
-internal import Memory_Allocator
-internal import Memory_Allocator_Protocol
-internal import Queue
-public import Queue_Primitive
+public import Queue
 internal import Storage
 
 extension Async.Semaphore {

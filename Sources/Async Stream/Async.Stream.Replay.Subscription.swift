@@ -4,10 +4,7 @@
     import Buffer_Linear
     internal import Buffer_Ring
     internal import Memory
-    internal import Memory_Allocator
-    import Memory_Allocator_Pool
-    import Memory_Pool
-    import Buffer_Shared
+    import Buffer_Sharing
     import Storage
     import Store
 

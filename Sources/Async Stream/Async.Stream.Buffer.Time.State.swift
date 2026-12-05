@@ -5,10 +5,7 @@
     internal import Buffer_Ring
     public import Clock_Concurrency
     internal import Memory
-    internal import Memory_Allocator
-    internal import Memory_Allocator_Pool
-    internal import Memory_Pool
-    internal import Buffer_Shared
+    internal import Buffer_Sharing
     internal import Storage
     internal import Store
 
@@ -20,7 +17,7 @@
             let pull: Async.Stream<Element>.Pull
 
             @usableFromInline
-            let duration: Duration
+            let duration: Swift.Duration
 
             @usableFromInline
             var queue: Queue<Element> = .init()
@@ -29,10 +26,10 @@
             var upstreamDone: Bool = false
 
             @usableFromInline
-            let clock: Clock.`Any`<Duration>
+            let clock: Clock.`Any`<Swift.Duration>
 
             @usableFromInline
-            init(stream: Async.Stream<Element>, duration: Duration, clock: Clock.`Any`<Duration>) {
+            init(stream: Async.Stream<Element>, duration: Swift.Duration, clock: Clock.`Any`<Swift.Duration>) {
                 self.clock = clock
                 self.pull = Async.Stream<Element>.Pull(
                     box: Async.Stream<Element>.Iterator.Box(stream.makeAsyncIterator())

@@ -1,5 +1,5 @@
 #if Deque
-    public import Memory_Allocator_Protocol
+    public import Memory
 
     #if !hasFeature(Embedded)
 
@@ -7,8 +7,6 @@
         public import Ownership
         internal import Queue
         public import Deque
-        public import Memory
-        public import Memory_Allocator
         public import Storage
         public import Buffer
         public import Buffer_Ring

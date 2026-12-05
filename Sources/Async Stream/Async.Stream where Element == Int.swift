@@ -5,8 +5,8 @@
     extension Async.Stream where Element == Int {
 
         public static func interval(
-            _ duration: Duration,
-            clock: some Clock.Nonsending<Duration> = Swift::ContinuousClock()
+            _ duration: Swift.Duration,
+            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self {
             Self {
                 let state = Async.Stream<Int>.Interval.State(

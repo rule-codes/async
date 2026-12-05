@@ -5,7 +5,6 @@
         import Deque
         import Synchronization
         import Memory
-        import Memory_Allocator
         import Storage
         import Buffer
         import Buffer_Ring

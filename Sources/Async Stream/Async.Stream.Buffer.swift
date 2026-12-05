@@ -35,8 +35,8 @@
     extension Async.Stream.Buffer {
 
         public func time(
-            _ duration: Duration,
-            clock: some Clock.Nonsending<Duration> = Swift::ContinuousClock()
+            _ duration: Swift.Duration,
+            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
         ) -> Async.Stream<[Element]> {
             Async.Stream<[Element]> { [base] in
                 let state = Async.Stream<Element>.Buffer.Time.State(
@@ -55,8 +55,8 @@
 
         public func window(
             count: Int,
-            time duration: Duration,
-            clock: some Clock.Nonsending<Duration> = Swift::ContinuousClock()
+            time duration: Swift.Duration,
+            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
         ) -> Async.Stream<[Element]> {
             Async.Stream<[Element]> { [base] in
                 let state = Async.Stream<Element>.Buffer.Window.State(

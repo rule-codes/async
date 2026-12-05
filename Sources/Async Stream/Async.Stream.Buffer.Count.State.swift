@@ -4,7 +4,6 @@
     public import Buffer_Ring
     internal import Cardinal
     public import Memory
-    public import Memory_Allocator
     public import Ownership
     public import Storage
 

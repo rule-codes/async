@@ -75,8 +75,8 @@
     extension Async.Stream {
 
         public func debounce(
-            _ duration: Duration,
-            clock: some Clock.Nonsending<Duration> = Swift::ContinuousClock()
+            _ duration: Swift.Duration,
+            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self {
             Self { [self] in
                 let state = Async.Stream<Element>.Debounce.State(
@@ -187,9 +187,9 @@
 
         public static func repeating(
             _ value: Element,
-            every interval: Duration,
+            every interval: Swift.Duration,
             count: Int? = nil,
-            clock: some Clock.Nonsending<Duration> = Swift::ContinuousClock()
+            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self {
             Self {
                 let state = Async.Stream<Element>.Repeat.Interval.State(
@@ -228,8 +228,8 @@
     extension Async.Stream {
 
         public func throttle(
-            _ duration: Duration,
-            clock: some Clock.Nonsending<Duration> = Swift::ContinuousClock()
+            _ duration: Swift.Duration,
+            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self {
             Self { [self] in
                 let state = Async.Stream<Element>.Throttle.State(
@@ -247,8 +247,8 @@
     extension Async.Stream {
 
         public static func timer(
-            after delay: Duration,
-            clock: some Clock.Nonsending<Duration> = Swift::ContinuousClock()
+            after delay: Swift.Duration,
+            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self where Element == Void {
             Self {
                 let state = Async.Stream<Void>.Timer.State(delay: delay, clock: Clock.`Any`(clock))
@@ -262,9 +262,9 @@
     extension Async.Stream {
 
         public static func timer(
-            after delay: Duration,
+            after delay: Swift.Duration,
             value: Element,
-            clock: some Clock.Nonsending<Duration> = Swift::ContinuousClock()
+            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self {
             Self {
                 let state = Async.Stream<Element>.Timer.Value.State(
@@ -312,8 +312,8 @@
     extension Async.Stream {
 
         public func delay(
-            _ duration: Duration,
-            clock: some Clock.Nonsending<Duration> = Swift::ContinuousClock()
+            _ duration: Swift.Duration,
+            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self {
             let clock = Clock.`Any`(clock)
             return Self { [self] in
@@ -334,8 +334,8 @@
     extension Async.Stream {
 
         public func timeout(
-            _ duration: Duration,
-            clock: some Clock.Nonsending<Duration> = Swift::ContinuousClock()
+            _ duration: Swift.Duration,
+            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self {
             let clock = Clock.`Any`(clock)
             return Self { [self] in

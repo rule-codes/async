@@ -54,8 +54,8 @@
         /// With no deadline, it waits for the upstream only.
         @usableFromInline
         func next(
-            until deadline: Clock.`Any`<Duration>.Instant?,
-            clock: Clock.`Any`<Duration>
+            until deadline: Clock.`Any`<Swift.Duration>.Instant?,
+            clock: Clock.`Any`<Swift.Duration>
         ) async -> Outcome {
             if let outcome = takeReady() {
                 return outcome
@@ -102,8 +102,8 @@
         func register(
             _ continuation: CheckedContinuation<Outcome, Never>,
             generation current: Int,
-            deadline: Clock.`Any`<Duration>.Instant?,
-            clock: Clock.`Any`<Duration>
+            deadline: Clock.`Any`<Swift.Duration>.Instant?,
+            clock: Clock.`Any`<Swift.Duration>
         ) {
             if cancelled {
                 continuation.resume(returning: .upstreamComplete)

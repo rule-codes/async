@@ -3,7 +3,7 @@
     public import Buffer_Linear
     public import Byte
     public import Index
-    public import Memory_Allocator_Protocol
+    public import Memory
     public import Standard_Library_Extensions_Span
 
     extension Async.Bytes {

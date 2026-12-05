@@ -12,16 +12,16 @@
             let box: Async.Stream<Element>.Iterator.Box<Async.Stream<Element>.Iterator>
 
             @usableFromInline
-            let duration: Duration
+            let duration: Swift.Duration
 
             @usableFromInline
-            var lastEmitTime: Clock.`Any`<Duration>.Instant?
+            var lastEmitTime: Clock.`Any`<Swift.Duration>.Instant?
 
             @usableFromInline
-            let clock: Clock.`Any`<Duration>
+            let clock: Clock.`Any`<Swift.Duration>
 
             @usableFromInline
-            init(stream: Async.Stream<Element>, duration: Duration, clock: Clock.`Any`<Duration>) {
+            init(stream: Async.Stream<Element>, duration: Swift.Duration, clock: Clock.`Any`<Swift.Duration>) {
                 self.clock = clock
                 self.box = Async.Stream<Element>.Iterator.Box(stream.makeAsyncIterator())
                 self.duration = duration

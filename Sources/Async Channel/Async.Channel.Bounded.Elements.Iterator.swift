@@ -5,11 +5,8 @@
         public import Ownership
         import Buffer
         import Buffer_Linear
-        import Memory_Allocator_Pool
-        import Memory_Pool
-        import Memory_Allocator
         import Memory
-        import Buffer_Shared
+        import Buffer_Sharing
         import Store
         public import Buffer_Ring
         public import Storage

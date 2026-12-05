@@ -14,7 +14,7 @@
 
         // swift-linter:disable:next untyped throws
         // REASON: `Clock.Nonsending` declares this sleep with untyped `throws`.
-        func sleep(until deadline: Swift::ContinuousClock.Instant, tolerance: Duration?) async throws {
+        func sleep(until deadline: Swift::ContinuousClock.Instant, tolerance: Swift.Duration?) async throws {
             try await barrier.arrive()
         }
     }

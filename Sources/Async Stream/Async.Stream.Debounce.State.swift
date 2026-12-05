@@ -10,7 +10,7 @@
             let pull: Async.Stream<Element>.Pull
 
             @usableFromInline
-            let duration: Duration
+            let duration: Swift.Duration
 
             @usableFromInline
             var pending: Element?
@@ -19,10 +19,10 @@
             var upstreamDone: Bool = false
 
             @usableFromInline
-            let clock: Clock.`Any`<Duration>
+            let clock: Clock.`Any`<Swift.Duration>
 
             @usableFromInline
-            init(stream: Async.Stream<Element>, duration: Duration, clock: Clock.`Any`<Duration>) {
+            init(stream: Async.Stream<Element>, duration: Swift.Duration, clock: Clock.`Any`<Swift.Duration>) {
                 self.clock = clock
                 self.pull = Async.Stream<Element>.Pull(
                     box: Async.Stream<Element>.Iterator.Box(stream.makeAsyncIterator())

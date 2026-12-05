@@ -1,12 +1,10 @@
 #if Deque
     #if !hasFeature(Embedded)
 
-        import Memory_Allocator_Protocol
+        import Memory
         public import Async_Waiter
         public import Ownership
         import Deque
-        import Memory
-        import Memory_Allocator
         import Storage
         import Buffer
         import Buffer_Ring

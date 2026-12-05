@@ -3,17 +3,14 @@
 
         import Dictionary
         import Dictionary_Ordered
-        import Hash_Indexed_Primitive
+        import Hash_Table_Indexed
         import Queue
         import Deque
         import Buffer
         import Buffer_Linear
         import Buffer_Ring
-        import Memory_Allocator_Pool
-        import Memory_Pool
-        import Memory_Allocator
         import Memory
-        import Buffer_Shared
+        import Buffer_Sharing
         import Storage
         import Store
         import Index

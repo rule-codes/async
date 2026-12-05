@@ -5,10 +5,7 @@ public import Async_Promise
 internal import Async_Waiter
 internal import Buffer_Ring
 internal import Memory
-internal import Memory_Allocator
-internal import Memory_Allocator_Protocol
 internal import Queue
-internal import Queue_Primitive
 internal import Storage
 
 extension Async {

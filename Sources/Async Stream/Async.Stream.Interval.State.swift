@@ -7,7 +7,7 @@
         @usableFromInline
         actor State {
             @usableFromInline
-            let duration: Duration
+            let duration: Swift.Duration
 
             @usableFromInline
             var count: Int = 0
@@ -16,10 +16,10 @@
             var started: Bool = false
 
             @usableFromInline
-            let clock: Clock.`Any`<Duration>
+            let clock: Clock.`Any`<Swift.Duration>
 
             @usableFromInline
-            init(duration: Duration, clock: Clock.`Any`<Duration>) {
+            init(duration: Swift.Duration, clock: Clock.`Any`<Swift.Duration>) {
                 self.clock = clock
                 self.duration = duration
             }

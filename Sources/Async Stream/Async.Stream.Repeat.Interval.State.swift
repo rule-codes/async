@@ -10,7 +10,7 @@
             let value: Element
 
             @usableFromInline
-            let interval: Duration
+            let interval: Swift.Duration
 
             @usableFromInline
             var remaining: Int?
@@ -19,10 +19,10 @@
             var first: Bool = true
 
             @usableFromInline
-            let clock: Clock.`Any`<Duration>
+            let clock: Clock.`Any`<Swift.Duration>
 
             @usableFromInline
-            init(value: sending Element, interval: Duration, count: Int?, clock: Clock.`Any`<Duration>) {
+            init(value: sending Element, interval: Swift.Duration, count: Int?, clock: Clock.`Any`<Swift.Duration>) {
                 self.clock = clock
                 self.value = value
                 self.interval = interval

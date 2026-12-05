@@ -199,7 +199,7 @@
     /// when `limit` passes first. The operation is not awaited after the limit,
     /// so a stream that spins or hangs fails the test instead of hanging it.
     private func temporalResult<T: Sendable>(
-        within limit: Duration = .seconds(10),
+        within limit: Swift.Duration = .seconds(10),
         _ operation: @escaping @Sendable () async -> T
     ) async -> T? {
         let (results, continuation) = AsyncStream<T?>.makeStream()

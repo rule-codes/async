@@ -7,16 +7,16 @@
         @usableFromInline
         actor State {
             @usableFromInline
-            let delay: Duration
+            let delay: Swift.Duration
 
             @usableFromInline
             var fired: Bool = false
 
             @usableFromInline
-            let clock: Clock.`Any`<Duration>
+            let clock: Clock.`Any`<Swift.Duration>
 
             @usableFromInline
-            init(delay: Duration, clock: Clock.`Any`<Duration>) {
+            init(delay: Swift.Duration, clock: Clock.`Any`<Swift.Duration>) {
                 self.clock = clock
                 self.delay = delay
             }

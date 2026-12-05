@@ -4,13 +4,9 @@
     internal import Buffer
     import Buffer_Linear
     public import Buffer_Ring
-    internal import Memory
-    internal import Memory_Allocator
-    import Memory_Allocator_Pool
-    public import Memory_Allocator_Protocol
-    import Memory_Pool
+    public import Memory
     public import Ownership
-    import Buffer_Shared
+    import Buffer_Sharing
     public import Storage
     import Store
 

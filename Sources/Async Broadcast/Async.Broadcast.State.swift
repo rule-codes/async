@@ -3,11 +3,10 @@
 
         import Dictionary
         import Dictionary_Ordered
-        import Hash_Indexed_Primitive
+        import Hash_Table_Indexed
         import Queue
         import Deque
         import Memory
-        import Memory_Allocator
         import Storage
         import Buffer
         import Buffer_Ring
