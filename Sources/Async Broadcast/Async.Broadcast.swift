@@ -60,7 +60,7 @@
                         if let droppedThroughIndex {
                             let floor = droppedThroughIndex + 1
                             var laggingIds: [UInt64] = []
-                            for (id, subscriber) in state.subscribers {
+                            state.subscribers.forEach { id, subscriber in
                                 if subscriber.cursor < floor {
                                     laggingIds.append(id)
                                 }
@@ -83,7 +83,7 @@
 
                         var toResume: [(CheckedContinuation<Next.Outcome, Never>, Element)] = []
                         var wakeIds: [UInt64] = []
-                        for (id, subscriber) in state.subscribers {
+                        state.subscribers.forEach { id, subscriber in
                             if subscriber.cursor == index, subscriber.continuation != nil {
                                 wakeIds.append(id)
                             }
@@ -118,7 +118,7 @@
 
                     var toResume: [CheckedContinuation<Next.Outcome, Never>] = []
                     var finishIds: [UInt64] = []
-                    for (id, subscriber) in state.subscribers {
+                    state.subscribers.forEach { id, subscriber in
                         if subscriber.continuation != nil {
                             if subscriber.cursor >= state.next.index {
                                 finishIds.append(id)
