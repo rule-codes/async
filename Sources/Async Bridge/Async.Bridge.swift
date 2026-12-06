@@ -142,7 +142,7 @@
 
                 let continuationToResume: CheckedContinuation<Void, Never>? = _state.withLock { state in
                     guard !state.isFinished else { return nil }
-                    (0..<elements.count).forEach { i in
+                    for i in (0..<elements.count) {
                         state.buffer.push(elements[i], to: .back)
                     }
                     if let cont = state.continuation {

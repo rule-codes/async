@@ -9,7 +9,7 @@
 
             @inlinable
             public init(_ base: UnsafeContinuation<T, Never>) {
-                unsafe (self._base = base)
+                self._base = unsafe base
             }
         }
     }

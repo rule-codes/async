@@ -29,24 +29,4 @@
             }
         }
     }
-
-    extension Async.Semaphore.Metrics {
-        @available(*, deprecated, renamed: "peak")
-        public var peakOutstanding: Int {
-            get { peak }
-            set { peak = newValue }
-        }
-
-        @available(*, deprecated, renamed: "outstanding")
-        public var currentOutstanding: Int {
-            get { outstanding }
-            set { outstanding = newValue }
-        }
-
-        @available(*, deprecated, renamed: "waiters")
-        public var currentWaiters: Int {
-            get { waiters }
-            set { waiters = newValue }
-        }
-    }
 #endif

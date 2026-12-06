@@ -96,7 +96,7 @@ extension Cancellation.Test.`Cancellation operations preserve boundary behavior`
     func `handlers run in registration order`() {
         let source = Async.Cancellation.Source()
         let order = Async.Mutex<[Int]>([])
-        (0..<8).forEach { index in
+        for index in (0..<8) {
             _ = source.onCancel { order.withLock { $0.append(index) } }
         }
         source.cancel()

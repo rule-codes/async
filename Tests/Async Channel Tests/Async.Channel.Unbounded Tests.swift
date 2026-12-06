@@ -157,7 +157,7 @@
                 let count = 100
 
                 await withThrowingTaskGroup(of: Void.self) { group in
-                    (0..<count).forEach { i in
+                    for i in (0..<count) {
                         group.addTask {
                             try sender.send(i)
                         }
@@ -172,7 +172,7 @@
                 }
 
                 #expect(received.count == count)
-                (0..<count).forEach { i in
+                for i in (0..<count) {
                     #expect(received.contains(i))
                 }
             }

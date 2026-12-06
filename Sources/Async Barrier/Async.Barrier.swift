@@ -23,14 +23,6 @@
         }
 
         extension Async.Barrier {
-            @_disfavoredOverload
-            @available(*, deprecated, message: "rewrite: Barrier.init(parties: Cardinal(UInt(clamping: $0)))")
-            public convenience init(parties: some BinaryInteger) {
-                self.init(parties: Cardinal(UInt(clamping: parties)))
-            }
-        }
-
-        extension Async.Barrier {
 
             typealias Outcome = Result<Void, Async.Lifecycle.Error>
         }

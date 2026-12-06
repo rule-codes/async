@@ -30,12 +30,6 @@
                 }
             }
         }
-
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: count(Cardinal(UInt(clamping: $0)))")
-        public func count(_ count: some BinaryInteger) -> Async.Stream<[Element]> {
-            self.count(Cardinal(UInt(clamping: count)))
-        }
     }
 
     extension Async.Stream.Buffer {
@@ -75,22 +69,6 @@
                     await state.next()
                 }
             }
-        }
-
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: window(count: Cardinal(UInt(clamping: $0)), time: $1)")
-        public func window(count: some BinaryInteger, time duration: Swift.Duration) -> Async.Stream<[Element]> {
-            window(count: Cardinal(UInt(clamping: count)), time: duration)
-        }
-
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: window(count: Cardinal(UInt(clamping: $0)), time: $1, clock: $2)")
-        public func window(
-            count: some BinaryInteger,
-            time duration: Swift.Duration,
-            clock: some Clock.Nonsending<Swift.Duration>
-        ) -> Async.Stream<[Element]> {
-            window(count: Cardinal(UInt(clamping: count)), time: duration, clock: clock)
         }
     }
 #endif

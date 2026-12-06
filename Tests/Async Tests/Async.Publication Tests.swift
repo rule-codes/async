@@ -91,7 +91,7 @@ extension Publication.Test.`Publication operations preserve boundary behavior` {
     func `Rapid publication and consumption preserve their values`() {
         let publication = Async.Publication<Int>()
 
-        (0..<1000).forEach { i in
+        for i in (0..<1000) {
             publication.publish(i)
             let taken = publication.take()
             #expect(taken == i)
@@ -224,7 +224,7 @@ extension Publication.Test.`Publication operations preserve values during repeat
 
         await withTaskGroup(of: Void.self) { group in
 
-            (0..<publisherCount).forEach { p in
+            for p in (0..<publisherCount) {
                 group.addTask {
                     let base = p * iterationsPerActor
                     for j in 0..<iterationsPerActor {

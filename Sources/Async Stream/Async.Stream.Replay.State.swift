@@ -60,7 +60,7 @@
         @usableFromInline
         func subscribe() -> Async.Stream<Element>.Replay.Subscription {
             var replay: [Element] = []
-            ring.forEach { replay.append($0) }
+            for element in ring { replay.append(element) }
             let subscription = Async.Stream<Element>.Replay.Subscription(
                 replay: replay,
                 finished: finished

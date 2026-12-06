@@ -366,7 +366,7 @@
 
                 await Async.Test.settle(attempts: 100_000) { await subscriptionCount() >= 1 }
 
-                (0..<elementCount).forEach { value in
+                for value in (0..<elementCount) {
                     continuation.yield(value)
                 }
                 continuation.finish()

@@ -22,8 +22,8 @@
 
         extension Async.Broadcast.Subscription: AsyncSequence {
 
-            public func makeAsyncIterator() -> AsyncIterator {
-                AsyncIterator(
+            public func makeAsyncIterator() -> Iterator {
+                Iterator(
                     broadcast: broadcast,
                     id: id,
                     publication: Async.Publication<Async.Broadcast<Element>.Wait>()

@@ -37,20 +37,6 @@
         }
 
         extension Async.Broadcast {
-            @_disfavoredOverload
-            @available(*, deprecated, message: "rewrite: Broadcast.init(bufferCapacity: Cardinal(UInt(clamping: $0)))")
-            public convenience init(bufferCapacity: some BinaryInteger) {
-                self.init(bufferCapacity: Cardinal(UInt(clamping: bufferCapacity)))
-            }
-
-            @_disfavoredOverload
-            @available(*, deprecated, message: "rewrite: Broadcast.init(bufferCapacity: Cardinal(UInt(clamping: $0)), onLoss: $1)")
-            public convenience init(bufferCapacity: some BinaryInteger, onLoss: (@Sendable (Loss) -> Void)?) {
-                self.init(bufferCapacity: Cardinal(UInt(clamping: bufferCapacity)), onLoss: onLoss)
-            }
-        }
-
-        extension Async.Broadcast {
 
             public func send(_ element: sending Element) {
                 let bufferLimit = buffer.limit
@@ -74,7 +60,7 @@
                         if let droppedThroughIndex {
                             let floor = droppedThroughIndex + 1
                             var laggingIds: [UInt64] = []
-                            state.subscribers.forEach { id, subscriber in
+                            for (id, subscriber) in state.subscribers {
                                 if subscriber.cursor < floor {
                                     laggingIds.append(id)
                                 }
@@ -97,7 +83,7 @@
 
                         var toResume: [(CheckedContinuation<Next.Outcome, Never>, Element)] = []
                         var wakeIds: [UInt64] = []
-                        state.subscribers.forEach { id, subscriber in
+                        for (id, subscriber) in state.subscribers {
                             if subscriber.cursor == index, subscriber.continuation != nil {
                                 wakeIds.append(id)
                             }
@@ -132,7 +118,7 @@
 
                     var toResume: [CheckedContinuation<Next.Outcome, Never>] = []
                     var finishIds: [UInt64] = []
-                    state.subscribers.forEach { id, subscriber in
+                    for (id, subscriber) in state.subscribers {
                         if subscriber.continuation != nil {
                             if subscriber.cursor >= state.next.index {
                                 finishIds.append(id)

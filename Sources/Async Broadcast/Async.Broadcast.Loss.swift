@@ -27,23 +27,5 @@
             }
         }
 
-        extension Async.Broadcast.Loss {
-            @_disfavoredOverload
-            @available(
-                *,
-                deprecated,
-                message: "rewrite: Loss.init(subscriberID: $0, droppedCount: Cardinal(UInt(clamping: $1)), resumingAtIndex: $2, reason: $3)"
-            )
-            @inlinable
-            public init(subscriberID: UInt64, droppedCount: some BinaryInteger, resumingAtIndex: UInt64, reason: Reason) {
-                self.init(
-                    subscriberID: subscriberID,
-                    droppedCount: Cardinal(UInt(clamping: droppedCount)),
-                    resumingAtIndex: resumingAtIndex,
-                    reason: reason
-                )
-            }
-        }
-
     #endif
 #endif

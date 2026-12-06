@@ -172,7 +172,7 @@
                     let broadcast = Async.Broadcast<Int>(bufferCapacity: 100)
                     let subscription = broadcast.subscribe()
 
-                    (1...100).forEach { i in
+                    for i in (1...100) {
                         broadcast.send(i)
                     }
                     broadcast.finish()
@@ -267,7 +267,7 @@
 
                         await yieldProgress(iterations: 20)
 
-                        (0..<elementCount).forEach { i in
+                        for i in (0..<elementCount) {
                             broadcast.send(i)
                         }
                         broadcast.finish()
@@ -372,7 +372,7 @@
                         let subscriberCount = 15
                         let preBufferedCount = 5
 
-                        (0..<preBufferedCount).forEach { i in
+                        for i in (0..<preBufferedCount) {
                             broadcast.send(i)
                         }
 
@@ -418,7 +418,7 @@
 
                     var subscriberTasks: [(id: Int, task: Task<Void, Never>)] = []
 
-                    (0..<subscriberCount).forEach { id in
+                    for id in (0..<subscriberCount) {
                         let task = Task { [sender = results.sender] in
                             let subscription = broadcast.subscribe()
                             var received: [Int] = []
@@ -603,7 +603,7 @@
                         "Fast subscriber should receive all elements in order"
                     )
 
-                    (1..<slowReceived.count).forEach { i in
+                    for i in (1..<slowReceived.count) {
                         #expect(
                             slowReceived[i] > slowReceived[i - 1],
                             "Slow subscriber elements out of order at index \(i)"
@@ -629,7 +629,7 @@
                     let broadcast = Async.Broadcast<Int>()
                     let subscription = broadcast.subscribe()
 
-                    (0..<10).forEach { i in
+                    for i in (0..<10) {
                         broadcast.send(i)
                     }
                     broadcast.finish()
@@ -658,7 +658,7 @@
                     let stalled = broadcast.subscribe()
 
                     let elementCount = 50
-                    (0..<elementCount).forEach { i in
+                    for i in (0..<elementCount) {
                         broadcast.send(i)
                     }
                     broadcast.finish()
@@ -684,7 +684,7 @@
                     let stalled = broadcast.subscribe()
 
                     let elementCount = 50
-                    (0..<elementCount).forEach { i in
+                    for i in (0..<elementCount) {
                         broadcast.send(i)
                     }
                     broadcast.finish()
@@ -723,7 +723,7 @@
                     }
                     let subscription = broadcast.subscribe()
 
-                    (0..<10).forEach { i in
+                    for i in (0..<10) {
                         broadcast.send(i)
                     }
                     broadcast.finish()
@@ -750,7 +750,7 @@
                         recorder.record(loss)
                     }
 
-                    (0..<20).forEach { i in
+                    for i in (0..<20) {
                         broadcast.send(i)
                     }
 
@@ -758,7 +758,7 @@
 
                     let lateSubscriber = broadcast.subscribe()
 
-                    (20..<24).forEach { i in
+                    for i in (20..<24) {
                         broadcast.send(i)
                     }
                     broadcast.finish()
@@ -787,7 +787,7 @@
                     let stalledB = broadcast.subscribe()
 
                     let elementCount = 30
-                    (0..<elementCount).forEach { i in
+                    for i in (0..<elementCount) {
                         broadcast.send(i)
                     }
                     broadcast.finish()
@@ -828,7 +828,7 @@
                     let stalled = broadcast.subscribe()
 
                     let elementCount = 20
-                    (0..<elementCount).forEach { i in
+                    for i in (0..<elementCount) {
                         broadcast.send(i)
                     }
                     broadcast.finish()

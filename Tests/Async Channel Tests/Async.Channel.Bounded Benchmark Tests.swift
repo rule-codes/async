@@ -52,7 +52,7 @@
             let sender = channel.sender
 
             let producer = Task.detached {
-                try (0..<`Async.Channel Benchmark Tests`.`Async channel benchmarks preserve delivery under repeated execution`.iterations).forEach { i in
+                for i in (0..<`Async.Channel Benchmark Tests`.`Async channel benchmarks preserve delivery under repeated execution`.iterations) {
                     try sender.send.immediate(i)
                 }
             }

@@ -13,14 +13,6 @@ extension Async {
 }
 
 extension Async.Fanout {
-    @_disfavoredOverload
-    @available(*, deprecated, message: "rewrite: Fanout.init(jobs: Cardinal(UInt(clamping: $0)))")
-    public init(jobs: some BinaryInteger) {
-        self.init(jobs: Cardinal(UInt(clamping: jobs)))
-    }
-}
-
-extension Async.Fanout {
 
     public func map<Item: Sendable, Result: Sendable>(
         _ items: [Item],
@@ -85,16 +77,5 @@ extension Async.Fanout {
             }
             return results.compactMap { $0 }
         }
-    }
-}
-
-extension Async.Fanout {
-    @available(*, deprecated, renamed: "map(_:_:completed:)")
-    public func mapAsync<Item: Sendable, Result: Sendable>(
-        _ items: [Item],
-        _ work: @escaping @Sendable (Item) async -> Result,
-        completed: @escaping @Sendable (Swift::Int) -> Void = { _ in }
-    ) async -> [Result] {
-        await map(items, work, completed: completed)
     }
 }

@@ -27,14 +27,6 @@
     }
 
     extension Async.Semaphore {
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: Semaphore.init(capacity: Cardinal(UInt(clamping: $0)))")
-        public convenience init(capacity: some BinaryInteger) {
-            self.init(capacity: Cardinal(UInt(clamping: capacity)))
-        }
-    }
-
-    extension Async.Semaphore {
 
         public func shutdown() {
             let resumptions: Async.Waiter.Queue.Drain<Async.Waiter.Resumption> = _state.withLock {

@@ -184,12 +184,6 @@
                 }
             }
         }
-
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: repeating($0, count: Cardinal(UInt(clamping: $1)))")
-        public static func repeating(_ value: Element, count: (some BinaryInteger)?) -> Self {
-            repeating(value, count: count.map { Cardinal(UInt(clamping: $0)) })
-        }
     }
 
     extension Async.Stream {
@@ -211,23 +205,6 @@
                     await state.next()
                 }
             }
-        }
-
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: repeating($0, every: $1, count: Cardinal(UInt(clamping: $2)))")
-        public static func repeating(_ value: Element, every interval: Swift.Duration, count: (some BinaryInteger)?) -> Self {
-            repeating(value, every: interval, count: count.map { Cardinal(UInt(clamping: $0)) })
-        }
-
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: repeating($0, every: $1, count: Cardinal(UInt(clamping: $2)), clock: $3)")
-        public static func repeating(
-            _ value: Element,
-            every interval: Swift.Duration,
-            count: (some BinaryInteger)?,
-            clock: some Clock.Nonsending<Swift.Duration>
-        ) -> Self {
-            repeating(value, every: interval, count: count.map { Cardinal(UInt(clamping: $0)) }, clock: clock)
         }
     }
 

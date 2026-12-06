@@ -16,14 +16,14 @@
 
         extension Async.Broadcast.Subscription {
 
-            public struct AsyncIterator {
+            public struct Iterator {
                 let broadcast: Async.Broadcast<Element>
                 let id: UInt64
                 let publication: Async.Publication<Async.Broadcast<Element>.Wait>
             }
         }
 
-        extension Async.Broadcast.Subscription.AsyncIterator: AsyncIteratorProtocol {
+        extension Async.Broadcast.Subscription.Iterator: AsyncIteratorProtocol {
 
             nonisolated(nonsending)
                 public mutating func next() async throws(Async.Broadcast<Element>.Error) -> Element?
