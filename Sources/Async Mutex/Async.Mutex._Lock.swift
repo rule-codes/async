@@ -5,7 +5,9 @@
         @safe
         @_rawLayout(like: os_unfair_lock_s)
         @usableFromInline
-        struct _Lock: ~Copyable, Sendable {
+        // swift-linter:disable:next unchecked sendable without reason
+        // REASON: the storage is `@_rawLayout` like `os_unfair_lock_s`, which Sendable checking cannot see; the lock itself is what makes concurrent use sound.
+        struct _Lock: ~Copyable, @unchecked Sendable {
             @inlinable package init() {}
         }
     }
