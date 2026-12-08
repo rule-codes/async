@@ -1,6 +1,6 @@
 extension Async.Lifecycle {
 
-    public enum Error: Swift::Error, Sendable, Equatable {
+    public enum Error: Swift::Error, Sendable, Equatable, Hashable {
 
         case shutdown
 
