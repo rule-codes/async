@@ -35,7 +35,7 @@ let package = Package(
         .library(name: "Async Bytes", targets: ["Async Bytes"]),
     ],
     traits: [
-        .trait(name: "Clock", description: "Async Stream: asynchronous streams, over Clock and Reference; turns on Dictionary and Semaphore", enabledTraits: ["Dictionary", "Semaphore"]),
+        .trait(name: "Clock", description: "Async Stream: asynchronous streams, over Clock and Sendability; turns on Dictionary and Semaphore", enabledTraits: ["Dictionary", "Semaphore"]),
         .trait(name: "Dictionary", description: "Async Broadcast: a value sent to every subscriber, over Dictionary; turns on Deque", enabledTraits: ["Deque"]),
         .trait(name: "Deque", description: "Async Channel: channels, over Deque; turns on Waiter", enabledTraits: ["Waiter"]),
         .trait(name: "Bridge", description: "Async Bridge: a bridge from a synchronous producer to an asynchronous consumer, over Deque"),
@@ -60,7 +60,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/hash-table", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/clock", branch: "main"),
-        .package(url: "https://github.com/rule-codes/reference", branch: "main"),
+        .package(url: "https://github.com/rule-codes/sendability", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/standard-library-extensions",
             branch: "main"
@@ -373,7 +373,7 @@ let package = Package(
                 .product(name: "Memory", package: "memory"),
                 .product(name: "Ownership", package: "ownership"),
                 .product(name: "Queue", package: "queue"),
-                .product(name: "Reference", package: "reference"),
+                .product(name: "Sendability", package: "sendability"),
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .product(name: "Storage", package: "storage"),
                 .product(name: "Buffer Linear", package: "buffer"),

@@ -6,5 +6,5 @@
     @_exported public import Clock
     @_exported public import Ownership
     @_exported public import Queue
-    @_exported public import Reference
+    @_exported public import Sendability
 #endif
