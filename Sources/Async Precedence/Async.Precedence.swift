@@ -5,7 +5,6 @@ extension Async {
 
 extension Async.Precedence {
 
-    /// Gives the outcome of the condition with the highest rank that holds: shut down, then cancelled, then timed out; else success.
     @inlinable
     public static func resolve<Outcome>(
         _ conditions: Condition,

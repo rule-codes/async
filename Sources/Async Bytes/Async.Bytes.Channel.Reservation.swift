@@ -4,7 +4,6 @@
     import Byte
 
     extension Async.Bytes.Channel {
-        /// An owned byte-budget charge released exactly once as bytes are emitted.
         struct Reservation: ~Copyable, Sendable {
             let semaphore: Async.Semaphore
             var remaining: Int

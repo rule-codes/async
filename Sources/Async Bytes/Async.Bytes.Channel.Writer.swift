@@ -5,7 +5,6 @@
     import Synchronization
 
     extension Async.Bytes.Channel {
-        /// The outbound endpoint for owned byte chunks.
         public struct Writer: Sendable {
 
             let backend: Backend
@@ -17,10 +16,6 @@
     }
 
     extension Async.Bytes.Channel.Writer {
-        /// Sends one whole chunk while preserving ownership on rejection.
-        ///
-        /// A chunk larger than the channel's byte capacity can never fit and is
-        /// rejected with ``Byte/Channel/Error/full`` and handed back.
         public func send(_ chunk: consuming sending Async.Bytes.Chunk) async -> Send.Outcome {
             switch backend {
             case .rendezvous(let sender):
@@ -45,7 +40,6 @@
             }
         }
 
-        /// Half-closes this outbound direction while inbound remains drainable.
         public func finish() {
             switch backend {
             case .rendezvous(let sender): sender.finish()
@@ -55,7 +49,6 @@
             }
         }
 
-        /// Fails this outbound direction after its accepted chunks drain.
         public func fail(_ failure: Failure) {
             switch backend {
             case .rendezvous(let sender): sender.fail(failure)

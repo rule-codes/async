@@ -5,7 +5,6 @@
     import Synchronization
 
     extension Async.Bytes.Channel.Writer {
-        /// Namespace for ownership-preserving send results.
         public enum Send {}
     }
 #endif

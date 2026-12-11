@@ -4,7 +4,6 @@
     import Synchronization
 
     extension Async.Bytes.Channel {
-        /// A positively admitted chunk and its still-owned byte charge.
         struct Accepted: ~Copyable, Sendable {
 
             let chunk: Slot

@@ -6,7 +6,6 @@
     public import Pair
 
     extension Async.Bytes {
-        /// A typed, bidirectional channel of owned byte chunks.
         public struct Channel<Failure: Swift.Error>: ~Copyable, Sendable {
             public var reader: Reader
             public let writer: Writer
@@ -25,7 +24,6 @@
             borrowing get { bound }
         }
 
-        /// Creates connected endpoints with a byte capacity for each direction.
         public static func pair(capacity: Index<Byte>.Count) -> Pair<Self, Self> {
             if capacity == .zero {
                 let duplexes = Async.Channel<Async.Bytes.Chunk>.Typed<Failure>.Rendezvous.Duplex.pair()

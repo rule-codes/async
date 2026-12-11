@@ -13,7 +13,6 @@
             replay(instrumented: bufferSize).stream
         }
 
-        /// Replays with `bufferSize`, and gives with the stream the number of its live subscriptions, for tests.
         package func replay(
             instrumented bufferSize: Cardinal
         ) -> (stream: Self, subscriptionCount: @Sendable () async -> Int) {

@@ -5,7 +5,6 @@
     import Clock_Concurrency
     import Testing
 
-    /// A clock whose sleeps return only once two of them are in flight, so two calls of a timer's `next()` overlap.
     private final class Meeting: Clock.Nonsending, Sendable {
         let barrier = Async.Barrier(parties: 2)
         let base = Swift::ContinuousClock()

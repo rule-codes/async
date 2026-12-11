@@ -22,9 +22,6 @@
     extension `Async.Bytes Tests`.`Byte Channel Tests`.Unit {
         @Test
         func `chunk input ownership and ledger are source-visible`() async {
-            // Static source test: `consume` prevents a second use of `input`; the
-            // finished count comes from OutputSpan's committed frontier, never an
-            // independently supplied count.
             var input = Async.Bytes.Chunk.Input(capacity: 3)
             input.edit { output in output.append(Byte(bitPattern: 0x01)) }
             input.edit { output in output.append(Byte(bitPattern: 0x02)) }
@@ -39,17 +36,10 @@
 
         @Test
         func `reader preserves chunk boundaries`() async {
-            // Source contract: `receive()` vends Async.Bytes.Chunk?, while the bounded
-            // `receive(maximum:)` path retains one owned remainder only.
         }
 
         @Test
         func `chunk lifetime and negative contracts are source-visible`() async {
-            // Static source contract:
-            // - `Async.Bytes.Chunk.span` is a borrowing lifetime-bound `Swift.Span<Byte>`.
-            // - no public `withSpan` or other `with*` chunk API exists.
-            // - no raw pointer, `Span.Raw`, storage, async view, or SPI escapes.
-            // - neither `span` nor the `edit(_:)` output span crosses `await`.
         }
     }
 
@@ -129,12 +119,6 @@
             #expect(onePair.first.capacity == one)
             #expect(onePair.second.capacity == one)
 
-            // Static source law: Channel.capacity borrows the Writer gate's
-            // Buffer.Capacity<Byte>; the gate initializes its mutable availability
-            // from that same value. Writer admission and reader segmentation do not
-            // own, mutate, retag, or shadow the fixed byte bound.
-            // Empty chunks charge one admission unit; an oversize send is rejected
-            // by the gate rather than bypassing the declared byte capacity.
         }
 
         @Test
@@ -161,8 +145,6 @@
 
         @Test
         func `reader never needs a cross chunk buffer`() async {
-            // The Reader declaration holds one `Async.Bytes.Chunk?`, not a Ring, actor
-            // queue, or cross-chunk accumulator.
         }
     }
 

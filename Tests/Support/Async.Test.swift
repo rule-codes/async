@@ -1,12 +1,8 @@
 extension Async {
-    /// Waits that the tests of the coordination primitives share.
     package enum Test {}
 }
 
 extension Async.Test {
-    /// Waits until `condition` holds, or `attempts` checks have passed, and returns whether it holds.
-    ///
-    /// A primitive offers no event for "a waiter is now suspended in me", so its tests check its state until it is.
     @discardableResult
     package static func settle(
         attempts: Int = 1_000_000,
@@ -23,7 +19,6 @@ extension Async.Test {
         return await condition()
     }
 
-    /// Hands control to the tasks that are ready, `times` times, so that a test under load mixes their steps.
     package static func interleave(_ times: Int = 1) async {
         var remaining = times
         while remaining > 0 {

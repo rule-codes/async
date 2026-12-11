@@ -6,7 +6,6 @@
     internal import Pair
 
     extension Async {
-        /// Owned byte chunks and the channel that passes them between tasks.
         public enum Bytes {}
     }
 

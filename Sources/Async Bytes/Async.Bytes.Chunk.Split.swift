@@ -7,7 +7,6 @@
     internal import Standard_Library_Extensions_Span
 
     extension Async.Bytes.Chunk {
-        /// The two independently owned pieces of a split chunk.
         @frozen
         public struct Split: ~Copyable, Sendable {
             public let prefix: Async.Bytes.Chunk

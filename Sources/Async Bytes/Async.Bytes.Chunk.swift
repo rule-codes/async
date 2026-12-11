@@ -7,16 +7,11 @@
     public import Standard_Library_Extensions_Span
 
     extension Async.Bytes {
-        /// An owned, contiguous, initialized sequence of bytes.
-        ///
-        /// A chunk is move-only. Its backing allocation is private and is exposed
-        /// only through a lifetime-bound span borrow.
         @frozen
         public struct Chunk: ~Copyable, Sendable {
             @usableFromInline
             var payload: Buffer<Storage::Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Byte>>.Linear
 
-            /// Creates a chunk by initializing its payload through an output span.
             @inlinable
             public init<Failure: Swift.Error>(
                 capacity: Index<Byte>.Count,
@@ -36,14 +31,9 @@
     }
 
     extension Async.Bytes.Chunk {
-        /// The initialized byte count, rather than the allocation capacity.
         @inlinable
         public var count: Index<Byte>.Count { payload.count }
 
-        /// A lifetime-bound view of the initialized bytes.
-        ///
-        /// The view cannot outlive this chunk and never exposes its backing
-        /// storage. Its extent is the payload's initialized prefix.
         @inlinable
         public var span: Swift.Span<Byte> {
             @_lifetime(borrow self)
@@ -52,10 +42,6 @@
             }
         }
 
-        /// Consumes this chunk into an owned prefix and owned remainder.
-        ///
-        /// This forwards to `Buffer.Linear.split(maximum:)`; it relocates bytes
-        /// into distinct allocations and deliberately makes no zero-copy claim.
         @inlinable
         public consuming func split(maximum: Index<Byte>.Count) -> Split {
             let parts = payload.split(maximum: maximum)

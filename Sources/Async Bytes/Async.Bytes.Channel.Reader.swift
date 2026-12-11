@@ -6,7 +6,6 @@
     public import Index
 
     extension Async.Bytes.Channel {
-        /// The move-only inbound endpoint for one chunk at a time.
         public struct Reader: ~Copyable, Sendable {
 
             var backend: Backend
@@ -22,7 +21,6 @@
     }
 
     extension Async.Bytes.Channel.Reader {
-        /// Receives exactly one producer chunk, without cross-chunk coalescing.
         public mutating func receive() async throws(Async.Bytes.Channel<Failure>.Error) -> sending Async.Bytes.Chunk? {
             if var pending = remainder.take() {
                 pending.reservation.release(Int(clamping: pending.chunk.count))
@@ -42,7 +40,6 @@
             }
         }
 
-        /// Receives at most `maximum` bytes from one producer chunk.
         public mutating func receive(
             maximum: Index<Byte>.Count
         ) async throws(Async.Bytes.Channel<Failure>.Error) -> sending Async.Bytes.Chunk? {
@@ -108,7 +105,6 @@
 
         }
 
-        /// Finishes the peer writer after any already-received chunk is handled.
         public func finish() {
             switch backend {
             case .rendezvous(let receiver): receiver.finish()
@@ -118,7 +114,6 @@
             }
         }
 
-        /// Fails the peer writer with the channel's declared failure type.
         public func fail(_ failure: Failure) {
             switch backend {
             case .rendezvous(let receiver): receiver.fail(failure)

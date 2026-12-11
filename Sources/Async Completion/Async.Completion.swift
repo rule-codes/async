@@ -30,11 +30,6 @@
             var result: Result? = nil
         }
 
-        /// Suspends until the terminal transition and returns its result.
-        ///
-        /// Any number of callers may await, before or after the terminal
-        /// transition; each receives the same result. Task cancellation is
-        /// ignored: a cancelled awaiter keeps waiting.
         nonisolated(nonsending)
             public func result() async -> Result
         {

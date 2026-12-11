@@ -8,7 +8,6 @@
     import Synchronization
 
     extension Async.Bytes.Channel {
-        /// Positive-capacity byte admission and terminal linearization.
         final class Gate: Sendable {
 
             let capacity: Index<Byte>.Count

@@ -39,7 +39,6 @@
     }
 
     extension Async.Stream.Map.Flat.Latest.State {
-        /// Cancels the current inner stream and starts forwarding `stream` instead.
         @usableFromInline
         func switchInner(to stream: Async.Stream<U>) {
             guard !cancelled else { return }
@@ -124,7 +123,6 @@
             continuation = cont
         }
 
-        /// Ends the stream for good: cancels the inner task and resumes a waiting consumer with `nil`.
         @usableFromInline
         func cancel() {
             cancelled = true

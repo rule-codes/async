@@ -195,9 +195,6 @@
         }
     }
 
-    /// Runs `operation` in an unstructured task and returns its result, or nil
-    /// when `limit` passes first. The operation is not awaited after the limit,
-    /// so a stream that spins or hangs fails the test instead of hanging it.
     private func temporalResult<T: Sendable>(
         within limit: Swift.Duration = .seconds(10),
         _ operation: @escaping @Sendable () async -> T
