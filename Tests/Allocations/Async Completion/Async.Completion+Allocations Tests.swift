@@ -11,7 +11,9 @@
         func `Async.Completion.start() of a new completion`() {
             Self.record("Async.Completion.start()", expected: 0) {
                 let completion = Async.Completion<Int, Never>()
-                Benchmark.consume(try? completion.start())
+                do throws(Async.Completion<Int, Never>.Transition.Error) {
+                    Benchmark.consume(try completion.start())
+                } catch {}
             }
         }
     }
