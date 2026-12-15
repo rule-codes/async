@@ -7,9 +7,18 @@
         import Async_Test_Support
         import Async_Barrier
         import Async_Channel
+        import Ownership
         import Testing
 
         enum `Async.Broadcast Tests` {}
+
+        extension Async.Channel.Sender where Element: ~Copyable {
+
+            fileprivate consuming func report(_ element: consuming sending Element) {
+                if case .refused = offer(element) { Issue.record("the channel took no more") }
+                finish()
+            }
+        }
 
         extension `Async.Broadcast Tests` {
             @Suite
@@ -412,22 +421,24 @@
                     let elementCount = 500
                     let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(elementCount)))
 
-                    let results = Async.Channel<(id: Int, elements: [Int], terminatedViaCancellation: Bool)>
-                        .Unbounded().take().ends()
-                    let ready = Async.Channel<Int>.Unbounded().take().ends()
+                    typealias Results = Async.Channel<(id: Int, elements: [Int], terminatedViaCancellation: Bool), Never>
+                    let results = Results.ends(capacity: Cardinal(UInt(subscriberCount)))
+                    var completed = results.receiver
+                    let ready = Async.Channel<Int, Never>.ends(capacity: Cardinal(UInt(subscriberCount)))
+                    var started = ready.receiver
 
                     var subscriberTasks: [(id: Int, task: Task<Void, Never>)] = []
 
                     for id in (0..<subscriberCount) {
-                        let task = Task { [sender = results.sender] in
+                        let result = Ownership.Slot(results.sender.another())
+                        let start = Ownership.Slot(ready.sender.another())
+                        let task = Task {
                             let subscription = broadcast.subscribe()
                             var received: [Int] = []
                             var terminatedViaCancellation = false
 
                             var iterator = subscription.makeAsyncIterator()
-                            do {
-                                try ready.sender.send(id)
-                            } catch { #expect(Bool(false), "ready channel unexpectedly closed") }
+                            start.take()?.report(id)
 
                             loop: while true {
                                 do {
@@ -454,14 +465,7 @@
                                 }
                             }
 
-                            do {
-                                try sender.send(
-                                    (
-                                        id: id, elements: received,
-                                        terminatedViaCancellation: terminatedViaCancellation
-                                    )
-                                )
-                            } catch { #expect(Bool(false), "results channel unexpectedly closed") }
+                            result.take()?.report((id: id, elements: received, terminatedViaCancellation: terminatedViaCancellation))
                         }
                         subscriberTasks.append((id: id, task: task))
                     }
@@ -470,9 +474,9 @@
                     let controlSubscriberID = 0
 
                     for _ in 0..<subscriberCount {
-                        _ = try await ready.receiver.receive()
+                        _ = try await started.next()
                     }
-                    ready.close()
+                    ready.sender.finish()
 
                     let controlTask = subscriberTasks[controlSubscriberID].task
                     controlTask.cancel()
@@ -505,12 +509,12 @@
                         }
                     }
 
-                    results.close()
+                    results.sender.finish()
 
                     var completedSubscribers = 0
                     var cancelledSubscribers = 0
 
-                    while let result = try await results.receiver.receive() {
+                    while let result = try await completed.next() {
                         completedSubscribers += 1
 
                         for (previous, next) in zip(result.elements, result.elements.dropFirst()) {

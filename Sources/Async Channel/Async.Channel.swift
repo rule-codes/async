@@ -3,7 +3,14 @@
 
         extension Async {
 
-            public struct Channel<Element: ~Copyable> {}
+            public enum Channel<Element: ~Copyable, Failure: Swift::Error> {}
+        }
+
+        extension Async.Channel where Element: ~Copyable {
+
+            public static func ends(capacity: Cardinal) -> Ends { Ends(Line(capacity: capacity)) }
+
+            public static func unbounded() -> Ends { Ends(Line(capacity: nil)) }
         }
 
     #endif

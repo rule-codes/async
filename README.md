@@ -1,8 +1,8 @@
 # async
 
-Use this package when you are building a concurrency type yourself and need one of its small parts: a lock (`Async.Mutex<Value>`), a one-shot value that many waiters await (`Async.Promise<Value>`, `Async.Gate`), a cancellation source with handlers (`Async.Cancellation.Source`), a single-slot hand-off (`Async.Publication<Value>`), a backpressure count (`Async.Demand`), a guarded completion state machine (`Async.Completion<Success, Failure>`), a shutdown state (`Async.Lifecycle.State`), an outcome tie-break (`Async.Precedence`), a deadline that gives a fallback instead of waiting for hung work (`Async.Deadline`) or a deferred async computation (`Async.Callback<Value>`). To pass a stream of values between tasks, or for a ready-made semaphore, barrier or broadcast, use the async-* packages in molecules (for example Async Channel) instead.
+Use this package when you are building a concurrency type yourself and need one of its small parts: a lock (`Async.Mutex<Value>`), a one-shot value that many waiters await (`Async.Promise<Value>`, `Async.Gate`), a cancellation source with handlers (`Async.Cancellation.Source`), a single-slot hand-off (`Async.Publication<Value>`), a backpressure count (`Async.Demand`), a guarded completion state machine (`Async.Completion<Success, Failure>`), a shutdown state (`Async.Lifecycle.State`), an outcome tie-break (`Async.Precedence`), a deadline that gives a fallback instead of waiting for hung work (`Async.Deadline`) or a deferred async computation (`Async.Callback<Value>`). 
 
-Use `Async Bytes`, behind the trait `Bytes`, when two tasks need to pass bytes both ways, in owned chunks, with a limit on how many bytes can be in flight in each direction. Start from `Async.Bytes.Channel.pair(capacity:)`, which gives you two connected `Async.Bytes.Channel` endpoints, and build what you send with `Async.Bytes.Chunk.Input` or `Async.Bytes.Chunk`. If you pass values other than bytes, use `Async.Channel`.
+Use `Async Channel`, behind the trait `Deque`, to hand values from one task to another. `Async.Channel.ends(capacity:)` gives a sender and a receiver; `unbounded()` gives a pair without a limit. Neither end can be copied: `another()` makes a second sender. For bytes, use the package stream.
 
 ## Laws
 
@@ -18,11 +18,10 @@ Use `Async Bytes`, behind the trait `Bytes`, when two tasks need to pass bytes b
 - `Async.Callback<Value>` runs nothing until called, runs again on every call (nothing is cached), and runs in the caller's isolation, through `map` and `flatMap` too. `flatMap` with `init(value:)` satisfies left and right identity. The function given to `init(wrapping:)` must call its completion exactly once: twice traps, never suspends the caller forever.
 - `Async.Continuation<T>` built from a `CheckedContinuation` must be resumed exactly once; built from a callback, each `resume(returning:)` calls the callback again.
 
-### Async Bytes
+### Async Channel
 
-- A capacity of zero makes each direction a rendezvous, so a send waits until the peer receives. A positive capacity is a byte budget for each direction, and a send waits until the chunk's bytes fit in it.
-- Budget comes back as the reader takes bytes, not when the chunk is dequeued. `Async.Bytes.Channel.Reader.receive(maximum:)` releases only the bytes it returns, so the unread rest of a chunk keeps its charge.
-- The reader never joins chunks. `Async.Bytes.Channel.Reader.receive()` returns one chunk as it was sent. `Async.Bytes.Channel.Reader.receive(maximum:)` returns at most `maximum` bytes from one chunk and keeps the rest for the next call.
-- A send that doesn't go through never loses the chunk. It comes back in `Async.Bytes.Channel.Writer.Send.Outcome.rejected` with the reason.
-- With a positive capacity, each direction ends once. Either the writer or the peer's reader can finish or fail it, and the first call wins. Later calls do nothing. Sends waiting for budget are refused with that end.
-- `Async.Bytes.Chunk.Input.edit(_:)` keeps every byte written before a throw, and `Async.Bytes.Chunk.Input.finish()` makes a chunk of exactly the bytes written so far. A chunk's `count` is its written bytes, not its allocated capacity.
+- A channel holds at most `capacity` values. With capacity 0 a send goes through only when a receiver takes the value. `send` waits for a place; `offer` never waits.
+- A value that does not go through comes back in `Sent.refused`, with the reason.
+- The end is `nil`, and it stays. It comes when every sender has called `finish()`. A sender that is dropped without it is a cut, which `next()` throws after the last value, and throws again.
+- A receiver that is dropped refuses every sender that waits and every later value.
+- A cancelled `next()` throws and loses no value. A cancelled `send` gives its value back, unless the value went through first.
