@@ -233,7 +233,7 @@
             #expect(semaphore.metrics.timeouts == 1)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Wait from an already-cancelled task resolves promptly instead of hanging forever`()
             async throws
         {
@@ -251,36 +251,13 @@
 
                 task.cancel()
 
-                let completed = Synchronization.Mutex(false)
-                Task {
-                    do {
-                        _ = try await task.value
-                    } catch {}
-                    completed.withLock { $0 = true }
-                }
-
-                var observedCompletion = false
-                for _ in 0..<30 {
-                    if completed.withLock({ $0 }) {
-                        observedCompletion = true
-                        break
-                    }
-                    do {
-                        try await Task.sleep(for: .milliseconds(10))
-                    } catch {}
-                }
-
-                #expect(
-                    observedCompletion,
-                    "an already-cancelled task's wait() must not suspend indefinitely"
-                )
-                if !observedCompletion {
-                    break
+                await #expect(throws: (any Swift.Error).self, "an already-cancelled task's wait() must not suspend indefinitely") {
+                    try await task.value
                 }
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Cancelling between handler installation and suspension does not orphan the waiter`()
             async throws
         {
@@ -293,31 +270,8 @@
                 }
                 task.cancel()
 
-                let completed = Synchronization.Mutex(false)
-                Task {
-                    do {
-                        _ = try await task.value
-                    } catch {}
-                    completed.withLock { $0 = true }
-                }
-
-                var observedCompletion = false
-                for _ in 0..<30 {
-                    if completed.withLock({ $0 }) {
-                        observedCompletion = true
-                        break
-                    }
-                    do {
-                        try await Task.sleep(for: .milliseconds(10))
-                    } catch {}
-                }
-
-                #expect(
-                    observedCompletion,
-                    "cancelling between handler installation and suspension must not orphan the waiter"
-                )
-                if !observedCompletion {
-                    break
+                await #expect(throws: (any Swift.Error).self, "cancelling between handler installation and suspension must not orphan the waiter") {
+                    try await task.value
                 }
             }
         }

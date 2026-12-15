@@ -7,11 +7,13 @@
         public final class Completion<Success: Sendable, Failure: Swift::Error>: Sendable {
 
             private let _state: Atomic<State>
-            private let _outcome: Async.Mutex<Outcome>
+            // swift-linter:disable:next lock without reason
+            // REASON: the synchronous transitions complete, fail, cancel and timeout resume the waiters, so an actor cannot hold them; the waiters and the result change together, which an atomic cannot do. The state beside it is the atomic.
+            private let _outcome: Lock<Outcome>
 
             public init() {
                 self._state = Atomic(.pending)
-                self._outcome = Async.Mutex(Outcome())
+                self._outcome = Lock(Outcome())
             }
         }
     }

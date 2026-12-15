@@ -19,7 +19,9 @@
         extension Async {
 
             public final class Broadcast<Element: Sendable>: Sendable {
-                let _state: Async.Mutex<State>
+                // swift-linter:disable:next lock without reason
+                // REASON: send is synchronous and reaches every subscriber, and a subscriber ends from a synchronous call, so an actor cannot hold them; the subscribers and their buffers change together, which an atomic cannot do.
+                let _state: Lock<State>
                 private let buffer: Buffer
                 private let onLoss: (@Sendable (Loss) -> Void)?
 
@@ -29,7 +31,7 @@
                         "Broadcast buffer capacity must be greater than zero"
                     )
                     self.buffer = Buffer(limit: .init(bufferCapacity))
-                    self._state = Async.Mutex(State())
+                    self._state = Lock(State())
                     self.onLoss = onLoss
                 }
 

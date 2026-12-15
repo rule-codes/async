@@ -1,14 +1,16 @@
 #if Bytes
     internal import Async
     import Byte
-    import Synchronization
+    import Lock
 
     extension Async.Bytes.Channel.Accepted {
         final class Slot: Sendable {
-            let chunk: Mutex<Async.Bytes.Chunk?>
+            // swift-linter:disable:next lock without reason
+            // REASON: the writer leaves a chunk here and the reader takes it once through a synchronous take(), on any thread; a chunk is ~Copyable and does not fit an atomic.
+            let chunk: Lock<Async.Bytes.Chunk?>
 
             init(_ chunk: consuming Async.Bytes.Chunk) {
-                self.chunk = Mutex(consume chunk)
+                self.chunk = Lock(consume chunk)
             }
 
         }

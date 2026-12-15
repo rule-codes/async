@@ -15,15 +15,17 @@
 
             @usableFromInline
             final class Storage: Sendable {
+                // swift-linter:disable:next lock without reason
+                // REASON: send is synchronous and a cancellation handler, which is synchronous, removes a waiting receiver, so an actor cannot hold the channel; the buffer and the waiting receivers change together, which an atomic cannot do.
                 @usableFromInline
-                let mutex: Async.Mutex<State>
+                let mutex: Lock<State>
 
                 @usableFromInline
                 let deliverySlot: Ownership.Slot<Element>
 
                 @usableFromInline
                 init() {
-                    self.mutex = Async.Mutex(State())
+                    self.mutex = Lock(State())
                     self.deliverySlot = Ownership.Slot()
                 }
 

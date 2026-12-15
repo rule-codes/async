@@ -10,14 +10,16 @@
 
             public final class Barrier: Sendable {
 
-                let _state: Async.Mutex<State>
+                // swift-linter:disable:next lock without reason
+                // REASON: a cancellation handler, which is synchronous, removes a waiter, so an actor cannot hold the barrier; the arrivals and the queue of waiters change together, which an atomic cannot do.
+                let _state: Lock<State>
 
                 let parties: Int
 
                 public init(parties: Cardinal) {
                     precondition(parties >= .one, "Barrier requires at least 1 party")
                     self.parties = Int(clamping: parties)
-                    self._state = Async.Mutex(State())
+                    self._state = Lock(State())
                 }
             }
         }

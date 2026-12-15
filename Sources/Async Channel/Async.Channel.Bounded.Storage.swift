@@ -16,15 +16,17 @@
 
             @usableFromInline
             struct Storage: Sendable {
+                // swift-linter:disable:next lock without reason
+                // REASON: a cancellation handler, which is synchronous, removes a waiter, so an actor cannot hold the channel; the buffer and the waiting senders and receivers change together, which an atomic cannot do.
                 @usableFromInline
-                let _storage: Ownership.Mutable<Async.Mutex<State>>.Unchecked
+                let _storage: Ownership.Mutable<Lock<State>>.Unchecked
 
                 @usableFromInline
                 let deliverySlot: Ownership.Slot<Element>
 
                 @usableFromInline
                 init(capacity: Index<Element>.Count) {
-                    self._storage = Ownership.Mutable.Unchecked(Async.Mutex(State(capacity: capacity)))
+                    self._storage = Ownership.Mutable.Unchecked(Lock(State(capacity: capacity)))
                     self.deliverySlot = Ownership.Slot()
                 }
             }

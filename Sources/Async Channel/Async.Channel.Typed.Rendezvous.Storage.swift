@@ -6,11 +6,13 @@
         extension Async.Channel.Typed.Rendezvous where Element: ~Copyable {
             @usableFromInline
             final class Storage: Sendable {
-                @usableFromInline let mutex: Async.Mutex<State>
+                // swift-linter:disable:next lock without reason
+                // REASON: senders and receivers meet here and a cancellation handler, which is synchronous, removes a waiter, so an actor cannot hold the channel; the waiting senders and receivers change together, which an atomic cannot do.
+                @usableFromInline let mutex: Lock<State>
 
                 @usableFromInline
                 init() {
-                    mutex = Async.Mutex(State())
+                    mutex = Lock(State())
                 }
 
             }

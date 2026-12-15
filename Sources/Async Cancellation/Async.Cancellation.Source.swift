@@ -1,12 +1,14 @@
-internal import Async_Mutex
+internal import Lock
 
 extension Async.Cancellation {
 
     public final class Source: Sendable {
-        let _state: Async.Mutex<_State>
+        // swift-linter:disable:next lock without reason
+        // REASON: cancel() and onCancel(_:) are synchronous and run on any thread, so an actor cannot hold the source; the cancelled flag and the registered handlers change together, which an atomic cannot do.
+        let _state: Lock<_State>
 
         public init() {
-            self._state = Async.Mutex(_State())
+            self._state = Lock(_State())
         }
     }
 }

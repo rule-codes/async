@@ -1,6 +1,6 @@
 #if Semaphore
     public import Async_Lifecycle
-    internal import Async_Mutex
+    internal import Lock
     public import Async
     public import Async_Promise
     internal import Async_Waiter
@@ -12,15 +12,17 @@
     extension Async {
 
         public final class Semaphore: Sendable {
+            // swift-linter:disable:next lock without reason
+            // REASON: signal() is synchronous and a cancellation handler, which is synchronous, removes a waiter, so an actor cannot hold the permits; the count of permits and the queue of waiters change together, which an atomic cannot do.
             @usableFromInline
-            let _state: Async.Mutex<State>
+            let _state: Lock<State>
 
             @usableFromInline
             let _shutdownGate: Async.Gate
 
             public init(capacity: Cardinal) {
                 precondition(capacity >= .one, "Semaphore requires capacity >= 1")
-                self._state = Async.Mutex(State(capacity: Int(clamping: capacity)))
+                self._state = Lock(State(capacity: Int(clamping: capacity)))
                 self._shutdownGate = Async.Gate()
             }
         }
@@ -362,7 +364,7 @@
 
             nonisolated(nonsending)
                 // swift-linter:disable:next compound identifier
-                // REASON: the name follows the standard library's scoped-access form `withLock`, as `Async.Mutex.withLock` does; the permit is held only for the closure.
+                // REASON: the name follows the standard library's scoped-access form `withLock`, as `Mutex.withLock` does; the permit is held only for the closure.
                 public func withPermit<T: Sendable, E: Swift::Error>(
                     _ body: sending @escaping () async throws(E) -> sending T
                 ) async throws(Either<Async.Semaphore.Error, E>) -> sending T

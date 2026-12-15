@@ -4,11 +4,13 @@
         extension Async.Channel.Typed.Terminal where Element: ~Copyable {
             @usableFromInline
             final class Storage: Sendable {
-                @usableFromInline let mutex: Async.Mutex<Async.Channel<Element>.Typed<Failure>.Terminals>
+                // swift-linter:disable:next lock without reason
+                // REASON: the sender and the receiver each install their terminal from a synchronous call, so an actor cannot hold them; the two terminals of a channel are read and installed together, which an atomic cannot do.
+                @usableFromInline let mutex: Lock<Async.Channel<Element>.Typed<Failure>.Terminals>
 
                 @usableFromInline
                 init() {
-                    mutex = Async.Mutex(Async.Channel<Element>.Typed<Failure>.Terminals(sender: nil, receiver: nil))
+                    mutex = Lock(Async.Channel<Element>.Typed<Failure>.Terminals(sender: nil, receiver: nil))
                 }
 
             }

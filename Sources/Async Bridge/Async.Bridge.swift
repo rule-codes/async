@@ -11,18 +11,24 @@
 
         extension Async {
             public final class Bridge<Element: ~Copyable & Sendable>: Sendable {
-                private let _state: Async.Mutex<State>
+                // swift-linter:disable:next lock without reason
+                // REASON: push(_:) is synchronous: a producer that cannot await hands its element here, so an actor cannot hold the buffer; the buffer, the waiting consumer and the end change together, which an atomic cannot do.
+                private let _state: Lock<State>
 
                 public init() {
-                    self._state = Async.Mutex(State())
+                    self._state = Lock(State())
                 }
             }
         }
 
         extension Async.Bridge where Element: ~Copyable {
             public func push(_ element: consuming sending Element) {
+                var slot: Element? = element
                 let continuationToResume: CheckedContinuation<Void, Never>? =
-                    _state.withLock(consuming: element) { state, element in
+                    _state.withLock { state in
+                        guard let element = slot.take() else {
+                            preconditionFailure("Async.Bridge.push(_:): the element was taken twice")
+                        }
                         guard !state.isFinished else {
                             _ = consume element
                             return nil

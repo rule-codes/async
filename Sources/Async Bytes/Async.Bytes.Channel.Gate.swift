@@ -5,22 +5,26 @@
     import Byte
     import Cardinal
     import Index
-    import Synchronization
+    import Lock
 
     extension Async.Bytes.Channel {
         final class Gate: Sendable {
 
             let capacity: Index<Byte>.Count
+            // swift-linter:disable:next lock without reason
+            // REASON: a one-permit semaphore is a lock held across an await: it keeps one call at a time while that call awaits upstream, which neither Mutex nor an actor, which is reentrant, can do.
             let turn: Async.Semaphore
             let bytes: Async.Semaphore
-            let state: Mutex<State>
+            // swift-linter:disable:next lock without reason
+            // REASON: terminate(_:) is synchronous and runs on any thread, so an actor cannot hold the end of the channel; the terminal is a value of any failure, which does not fit an atomic.
+            let state: Lock<State>
 
             init(capacity: Index<Byte>.Count) {
                 precondition(capacity != .zero)
                 self.capacity = capacity
                 self.turn = Async.Semaphore(capacity: 1)
                 self.bytes = Async.Semaphore(capacity: capacity.underlying)
-                self.state = Mutex(State(terminal: nil))
+                self.state = Lock(State(terminal: nil))
             }
 
         }

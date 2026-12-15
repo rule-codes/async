@@ -1,5 +1,5 @@
 #if Deque
-    import Async_Mutex
+    import Synchronization
     import Async
     import Async_Test_Support
     import Async_Barrier
@@ -349,7 +349,7 @@
 
     extension `Async.Channel.Typed Tests`.`Typed channels preserve terminal identity and handoff` {
         final class Tracker: Sendable {
-            let drops = Async.Mutex(0)
+            let drops = Mutex(0)
             var count: Int { drops.withLock { $0 } }
         }
 

@@ -1,5 +1,5 @@
 #if Semaphore
-    internal import Async_Mutex
+    internal import Lock
     public import Async
     public import Async_Waiter
     internal import Buffer_Ring

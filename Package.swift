@@ -18,7 +18,6 @@ let package = Package(
         .library(name: "Async Demand", targets: ["Async Demand"]),
         .library(name: "Async Lifecycle", targets: ["Async Lifecycle"]),
         .library(name: "Async Precedence", targets: ["Async Precedence"]),
-        .library(name: "Async Mutex", targets: ["Async Mutex"]),
         .library(name: "Async Promise", targets: ["Async Promise"]),
         .library(name: "Async Publication", targets: ["Async Publication"]),
         .library(name: "Async Completion", targets: ["Async Completion"]),
@@ -48,6 +47,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/queue", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
         .package(url: "https://github.com/rule-codes/memory", branch: "main"),
+        .package(url: "https://github.com/rule-codes/lock", branch: "main"),
         .package(url: "https://github.com/rule-codes/storage", branch: "main", traits: ["Generational", "Memory"]),
         .package(url: "https://github.com/rule-codes/store", branch: "main"),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
@@ -77,7 +77,7 @@ let package = Package(
         .target(
             name: "Async Cancellation",
             dependencies: [
-                .target(name: "Async Mutex"),
+                .product(name: "Lock", package: "lock"),
                 .target(name: "Async"),
             ],
             path: "Sources/Async Cancellation"
@@ -111,20 +111,10 @@ let package = Package(
             path: "Sources/Async Precedence"
         ),
         .target(
-            name: "Async Mutex",
-            dependencies: [
-                .target(name: "Async")
-            ],
-            path: "Sources/Async Mutex",
-            swiftSettings: [
-                .enableExperimentalFeature("RawLayout")
-            ]
-        ),
-        .target(
             name: "Async Promise",
             dependencies: [
                 .target(name: "Async Continuation"),
-                .target(name: "Async Mutex"),
+                .product(name: "Lock", package: "lock"),
                 .target(name: "Async"),
             ],
             path: "Sources/Async Promise"
@@ -132,7 +122,7 @@ let package = Package(
         .target(
             name: "Async Publication",
             dependencies: [
-                .target(name: "Async Mutex"),
+                .product(name: "Lock", package: "lock"),
                 .target(name: "Async"),
             ],
             path: "Sources/Async Publication"
@@ -140,7 +130,7 @@ let package = Package(
         .target(
             name: "Async Completion",
             dependencies: [
-                .target(name: "Async Mutex"),
+                .product(name: "Lock", package: "lock"),
                 .target(name: "Async"),
             ],
             path: "Sources/Async Completion"
@@ -169,7 +159,6 @@ let package = Package(
                 .target(name: "Async Deadline"),
                 .target(name: "Async Demand"),
                 .target(name: "Async Lifecycle"),
-                .target(name: "Async Mutex"),
                 .target(name: "Async Precedence"),
                 .target(name: "Async Promise"),
                 .target(name: "Async Publication"),
@@ -218,7 +207,7 @@ let package = Package(
             name: "Async Barrier",
             dependencies: [
                 .target(name: "Async Lifecycle"),
-                .target(name: "Async Mutex"),
+                .product(name: "Lock", package: "lock"),
                 .target(name: "Async"),
                 .target(name: "Async Waiter"),
             ],
@@ -240,7 +229,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Async Continuation"),
                 .target(name: "Async Lifecycle"),
-                .target(name: "Async Mutex"),
+                .product(name: "Lock", package: "lock"),
                 .target(name: "Async Precedence"),
                 .target(name: "Async"),
                 .target(name: "Async Promise"),
@@ -267,7 +256,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Memory", package: "memory"),
                 .target(name: "Async Continuation"),
-                .target(name: "Async Mutex"),
+                .product(name: "Lock", package: "lock"),
                 .target(name: "Async"),
                 .target(name: "Async Waiter"),
                 .product(name: "Buffer", package: "buffer"),
@@ -287,7 +276,6 @@ let package = Package(
         .testTarget(
             name: "Async Channel Tests",
             dependencies: [
-                .target(name: "Async Mutex"),
                 .target(name: "Async Test Support"),
                 .target(name: "Async"),
                 .product(name: "Ownership", package: "ownership"),
@@ -301,7 +289,7 @@ let package = Package(
         .target(
             name: "Async Bridge",
             dependencies: [
-                .target(name: "Async Mutex"),
+                .product(name: "Lock", package: "lock"),
                 .target(name: "Async"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Ring", package: "buffer"),
@@ -327,7 +315,7 @@ let package = Package(
         .target(
             name: "Async Broadcast",
             dependencies: [
-                .target(name: "Async Mutex"),
+                .product(name: "Lock", package: "lock"),
                 .target(name: "Async"),
                 .target(name: "Async Publication"),
                 .product(name: "Buffer", package: "buffer"),
@@ -412,6 +400,7 @@ let package = Package(
         .target(
             name: "Async Bytes",
             dependencies: [
+                .product(name: "Lock", package: "lock"),
                 .target(name: "Async"),
                 .target(name: "Async Channel"),
                 .target(name: "Async Semaphore"),
