@@ -1,12 +1,14 @@
 #if Clock
     import Async
-    import Async_Barrier
+    import Async_Promise
     import Async_Stream
     import Clock_Concurrency
+    import Synchronization
     import Testing
 
     private final class Meeting: Clock.Nonsending, Sendable {
-        let barrier = Async.Barrier(parties: 2)
+        let arrived = Atomic(0)
+        let both = Async.Gate()
         let base = Swift::ContinuousClock()
 
         var now: Swift::ContinuousClock.Instant { base.now }
@@ -14,7 +16,8 @@
         // swift-linter:disable:next untyped throws
         // REASON: `Clock.Nonsending` declares this sleep with untyped `throws`.
         func sleep(until deadline: Swift::ContinuousClock.Instant, tolerance: Swift.Duration?) async throws {
-            try await barrier.arrive()
+            if arrived.add(1, ordering: .relaxed).newValue == 2 { both.open() }
+            await both.wait()
         }
     }
 

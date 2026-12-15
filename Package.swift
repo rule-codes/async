@@ -13,18 +13,14 @@ let package = Package(
     ],
     products: [
         .library(name: "Async Callback", targets: ["Async Callback"]),
-        .library(name: "Async Cancellation", targets: ["Async Cancellation"]),
         .library(name: "Async Continuation", targets: ["Async Continuation"]),
-        .library(name: "Async Demand", targets: ["Async Demand"]),
         .library(name: "Async Lifecycle", targets: ["Async Lifecycle"]),
         .library(name: "Async Precedence", targets: ["Async Precedence"]),
         .library(name: "Async Promise", targets: ["Async Promise"]),
         .library(name: "Async Publication", targets: ["Async Publication"]),
-        .library(name: "Async Completion", targets: ["Async Completion"]),
         .library(name: "Async Deadline", targets: ["Async Deadline"]),
         .library(name: "Async", targets: ["Async"]),
         .library(name: "Async Waiter", targets: ["Async Waiter"]),
-        .library(name: "Async Barrier", targets: ["Async Barrier"]),
         .library(name: "Async Semaphore", targets: ["Async Semaphore"]),
         .library(name: "Async Channel", targets: ["Async Channel"]),
         .library(name: "Async Broadcast", targets: ["Async Broadcast"]),
@@ -35,7 +31,7 @@ let package = Package(
         .trait(name: "Clock", description: "Async Stream: asynchronous streams, over Clock and Sendability; turns on Dictionary and Semaphore", enabledTraits: ["Dictionary", "Semaphore"]),
         .trait(name: "Dictionary", description: "Async Broadcast: a value sent to every subscriber, over Dictionary; turns on Deque", enabledTraits: ["Deque"]),
         .trait(name: "Deque", description: "Async Channel: values handed from one task to another, over Deque; turns on Waiter", enabledTraits: ["Waiter"]),
-        .trait(name: "Waiter", description: "Async Waiter and Async Barrier: queues of suspended waiters, and a barrier over them, over Queue"),
+        .trait(name: "Waiter", description: "Async Waiter: queues of suspended waiters, over Queue"),
         .trait(name: "Semaphore", description: "Async Semaphore: a counting semaphore, over Either; turns on Waiter", enabledTraits: ["Waiter"]),
     ],
     dependencies: [
@@ -70,26 +66,11 @@ let package = Package(
             path: "Sources/Async Callback"
         ),
         .target(
-            name: "Async Cancellation",
-            dependencies: [
-                .product(name: "Lock", package: "lock"),
-                .target(name: "Async"),
-            ],
-            path: "Sources/Async Cancellation"
-        ),
-        .target(
             name: "Async Continuation",
             dependencies: [
                 .target(name: "Async")
             ],
             path: "Sources/Async Continuation"
-        ),
-        .target(
-            name: "Async Demand",
-            dependencies: [
-                .target(name: "Async")
-            ],
-            path: "Sources/Async Demand"
         ),
         .target(
             name: "Async Lifecycle",
@@ -123,14 +104,6 @@ let package = Package(
             path: "Sources/Async Publication"
         ),
         .target(
-            name: "Async Completion",
-            dependencies: [
-                .product(name: "Lock", package: "lock"),
-                .target(name: "Async"),
-            ],
-            path: "Sources/Async Completion"
-        ),
-        .target(
             name: "Async Deadline",
             dependencies: [
                 .target(name: "Async"),
@@ -149,10 +122,7 @@ let package = Package(
             name: "Async Tests",
             dependencies: [
                 .target(name: "Async Callback"),
-                .target(name: "Async Cancellation"),
-                .target(name: "Async Completion"),
                 .target(name: "Async Deadline"),
-                .target(name: "Async Demand"),
                 .target(name: "Async Lifecycle"),
                 .target(name: "Async Precedence"),
                 .target(name: "Async Promise"),
@@ -197,27 +167,6 @@ let package = Package(
                 .product(name: "Tagged", package: "tagged"),
             ],
             path: "Tests/Async Waiter Tests"
-        ),
-        .target(
-            name: "Async Barrier",
-            dependencies: [
-                .target(name: "Async Lifecycle"),
-                .product(name: "Lock", package: "lock"),
-                .target(name: "Async"),
-                .target(name: "Async Waiter"),
-            ],
-            path: "Sources/Async Barrier"
-        ),
-        .testTarget(
-            name: "Async Barrier Tests",
-            dependencies: [
-                .target(name: "Async Lifecycle"),
-                .target(name: "Async Publication"),
-                .target(name: "Async Test Support"),
-                .target(name: "Async"),
-                .target(name: "Async Barrier"),
-            ],
-            path: "Tests/Async Barrier Tests"
         ),
         .target(
             name: "Async Semaphore",
@@ -301,9 +250,9 @@ let package = Package(
             name: "Async Broadcast Tests",
             dependencies: [
                 .target(name: "Async Test Support"),
-                .target(name: "Async Barrier"),
                 .target(name: "Async Channel"),
                 .target(name: "Async"),
+                .target(name: "Async Promise"),
                 .target(name: "Async Broadcast"),
                 .product(name: "Ownership", package: "ownership"),
             ],
@@ -338,7 +287,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Async Test Support"),
                 .target(name: "Async"),
-                .target(name: "Async Barrier"),
+                .target(name: "Async Promise"),
                 .product(name: "Clock Concurrency", package: "clock"),
                 .target(name: "Async Stream"),
             ],

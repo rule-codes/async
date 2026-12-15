@@ -5,8 +5,8 @@
 
         import Async
         import Async_Test_Support
-        import Async_Barrier
         import Async_Channel
+        import Async_Promise
         import Ownership
         import Testing
 
@@ -107,19 +107,15 @@
                 func `Subscriber suspends until element available`() async throws {
                     let broadcast = Async.Broadcast<Int>()
                     let subscription = broadcast.subscribe()
-                    let started = Async.Barrier(parties: 2)
+                    let started = Async.Gate()
 
                     let receiveTask = Task { () -> Int? in
-                        do {
-                            try await started.arrive()
-                        } catch {}
+                        started.open()
                         var iterator = subscription.makeAsyncIterator()
                         return try await iterator.next()
                     }
 
-                    do {
-                        try await started.arrive()
-                    } catch {}
+                    await started.wait()
 
                     broadcast.send(42)
 
@@ -131,19 +127,15 @@
                 func `Subscriber resumes with nil on finish`() async throws {
                     let broadcast = Async.Broadcast<Int>()
                     let subscription = broadcast.subscribe()
-                    let started = Async.Barrier(parties: 2)
+                    let started = Async.Gate()
 
                     let receiveTask = Task { () -> Int? in
-                        do {
-                            try await started.arrive()
-                        } catch {}
+                        started.open()
                         var iterator = subscription.makeAsyncIterator()
                         return try await iterator.next()
                     }
 
-                    do {
-                        try await started.arrive()
-                    } catch {}
+                    await started.wait()
 
                     broadcast.finish()
 
@@ -155,19 +147,15 @@
                 func `Cancel subscription stops iteration`() async throws {
                     let broadcast = Async.Broadcast<Int>()
                     let subscription = broadcast.subscribe()
-                    let started = Async.Barrier(parties: 2)
+                    let started = Async.Gate()
 
                     let receiveTask = Task { () -> Int? in
-                        do {
-                            try await started.arrive()
-                        } catch {}
+                        started.open()
                         var iterator = subscription.makeAsyncIterator()
                         return try await iterator.next()
                     }
 
-                    do {
-                        try await started.arrive()
-                    } catch {}
+                    await started.wait()
 
                     subscription.cancel()
 
@@ -215,19 +203,15 @@
                 func `Task cancellation throws cancelled error`() async {
                     let broadcast = Async.Broadcast<Int>()
                     let subscription = broadcast.subscribe()
-                    let started = Async.Barrier(parties: 2)
+                    let started = Async.Gate()
 
                     let receiveTask = Task {
-                        do {
-                            try await started.arrive()
-                        } catch {}
+                        started.open()
                         var iterator = subscription.makeAsyncIterator()
                         return try await iterator.next()
                     }
 
-                    do {
-                        try await started.arrive()
-                    } catch {}
+                    await started.wait()
 
                     receiveTask.cancel()
 
