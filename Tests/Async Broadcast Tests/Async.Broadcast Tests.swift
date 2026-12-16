@@ -280,7 +280,7 @@
                     }
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Cancellation racing with send - token matching correctness`() async throws {
 
                     for round in 0..<30 {
@@ -291,6 +291,7 @@
                         let subscriptions = (0..<subscriberCount).map { _ in
                             broadcast.subscribe()
                         }
+                        let drained = (0..<subscriberCount).map { _ in Async.Gate() }
 
                         let consumerTasks = subscriptions.enumerated().map { index, subscription in
                             Task {
@@ -302,6 +303,7 @@
                                             break
                                         }
                                         received.append(value)
+                                        if value == 0 { drained[index].open() }
                                     } catch let error as Async.Broadcast<Int>.Error {
                                         #expect(
                                             error == .cancelled,
@@ -321,10 +323,25 @@
                         }
 
                         broadcast.send(0)
-                        await yieldProgress(iterations: 30)
 
-                        for i in stride(from: 0, to: subscriberCount, by: 2) {
+                        for gate in drained {
+                            await gate.wait()
+                        }
+
+                        let cancelled = Array(stride(from: 0, to: subscriberCount, by: 2))
+                        for i in cancelled {
                             consumerTasks[i].cancel()
+                        }
+
+                        var cancelledCount = 0
+                        for i in cancelled {
+                            let (index, received, wasCancelled) = await consumerTasks[i].value
+                            if wasCancelled { cancelledCount += 1 }
+                            #expect(wasCancelled, "Round \(round), subscriber \(index): not cancelled")
+                            #expect(
+                                received == [0],
+                                "Round \(round), cancelled subscriber \(index): received \(received)"
+                            )
                         }
 
                         for i in 1..<elementCount {
@@ -333,27 +350,16 @@
                         }
                         broadcast.finish()
 
-                        var cancelledCount = 0
-                        for task in consumerTasks {
-                            let (index, received, wasCancelled) = await task.value
-
-                            if wasCancelled {
-                                cancelledCount += 1
-
-                                #expect(
-                                    received.first == 0 || received.isEmpty,
-                                    "Round \(round), cancelled subscriber \(index): Unexpected first element"
-                                )
-                            } else {
-
-                                #expect(
-                                    received == Array(0..<elementCount),
-                                    "Round \(round), subscriber \(index): Expected all elements"
-                                )
-                            }
+                        for i in stride(from: 1, to: subscriberCount, by: 2) {
+                            let (index, received, wasCancelled) = await consumerTasks[i].value
+                            #expect(!wasCancelled, "Round \(round), subscriber \(index): cancelled")
+                            #expect(
+                                received == Array(0..<elementCount),
+                                "Round \(round), subscriber \(index): Expected all elements"
+                            )
                         }
 
-                        #expect(cancelledCount > 0, "Round \(round): No cancellations observed")
+                        #expect(cancelledCount == cancelled.count, "Round \(round): \(cancelledCount) cancellations")
                     }
                 }
 
