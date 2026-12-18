@@ -1,6 +1,6 @@
 # async
 
-Use this package when you are building a concurrency type yourself and need one of its small parts: a lock (`Async.Mutex<Value>`), a one-shot value that many waiters await (`Async.Promise<Value>`, `Async.Gate`), a single-slot hand-off (`Async.Publication<Value>`), a shutdown state (`Async.Lifecycle.State`), an outcome tie-break (`Async.Precedence`), a deadline that gives a fallback instead of waiting for hung work (`Async.Deadline`) or a deferred async computation (`Async.Callback<Value>`). 
+Use this package when you are building a concurrency type yourself and need one of its small parts: a lock (`Async.Mutex<Value>`), a one-shot value that many waiters await (`Async.Promise<Value>`, `Async.Gate`), a single-slot hand-off (`Async.Publication<Value>`), a shutdown state (`Async.Lifecycle.State`), an outcome tie-break (`Async.Precedence`) or a deferred async computation (`Async.Callback<Value>`). 
 
 Use `Async Channel`, behind the trait `Deque`, to hand values from one task to another. `Async.Channel.ends(capacity:)` gives a sender and a receiver; `unbounded()` gives a pair without a limit. Neither end can be copied: `another()` makes a second sender. For bytes, use the package stream.
 
@@ -11,7 +11,6 @@ Use `Async Channel`, behind the trait `Deque`, to hand values from one task to a
 - `Async.Publication<Value>`: the latest `publish` overwrites any untaken value; `take()` empties the slot, so of concurrent `take()` calls exactly one receives the value.
 - `Async.Lifecycle.State`: `shutdown.begin()` succeeds only from `open` and `shutdown.complete()` only from `closing`; otherwise they return `false` and leave the state unchanged, so `closing` cannot be skipped.
 - `Async.Precedence.resolve`: shutdown beats cancelled beats timeout beats success, and only the chosen outcome is evaluated.
-- `Async.Deadline.value(within:on:otherwise:of:)` waits on the clock it is given (`ContinuousClock` when none is), and gives the work's value when it finishes within the limit, and the fallback at the limit otherwise. It never waits for work that ignores cancellation: the work runs in a task of its own, which is cancelled and left to finish by itself. A caller that is cancelled gets the fallback at once.
 - `Async.Callback<Value>` runs nothing until called, runs again on every call (nothing is cached), and runs in the caller's isolation, through `map` and `flatMap` too. `flatMap` with `init(value:)` satisfies left and right identity. The function given to `init(wrapping:)` must call its completion exactly once: twice traps, never suspends the caller forever.
 - `Async.Continuation<T>` built from a `CheckedContinuation` must be resumed exactly once; built from a callback, each `resume(returning:)` calls the callback again.
 

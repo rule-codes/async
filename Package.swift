@@ -18,7 +18,6 @@ let package = Package(
         .library(name: "Async Precedence", targets: ["Async Precedence"]),
         .library(name: "Async Promise", targets: ["Async Promise"]),
         .library(name: "Async Publication", targets: ["Async Publication"]),
-        .library(name: "Async Deadline", targets: ["Async Deadline"]),
         .library(name: "Async", targets: ["Async"]),
         .library(name: "Async Waiter", targets: ["Async Waiter"]),
         .library(name: "Async Semaphore", targets: ["Async Semaphore"]),
@@ -104,14 +103,6 @@ let package = Package(
             path: "Sources/Async Publication"
         ),
         .target(
-            name: "Async Deadline",
-            dependencies: [
-                .target(name: "Async"),
-                .target(name: "Async Promise"),
-            ],
-            path: "Sources/Async Deadline"
-        ),
-        .target(
             name: "Async",
             dependencies: [
                 .product(name: "Cardinal", package: "cardinal")
@@ -122,7 +113,6 @@ let package = Package(
             name: "Async Tests",
             dependencies: [
                 .target(name: "Async Callback"),
-                .target(name: "Async Deadline"),
                 .target(name: "Async Lifecycle"),
                 .target(name: "Async Precedence"),
                 .target(name: "Async Promise"),
