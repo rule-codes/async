@@ -5,8 +5,7 @@
 extension Async {
 
     public final class Promise<Value: Sendable>: Sendable {
-        // swift-linter:disable:next lock without reason
-        // REASON: fulfill(_:) and wait(_:) are synchronous and run on any thread, so an actor cannot hold the promise; the value and its waiters change together, which an atomic cannot do.
+        // SAFETY: fulfill(_:) and wait(_:) are synchronous and run on any thread, so an actor cannot hold the promise; the value and its waiters change together, which an atomic cannot do.
         private let _state: Lock<State>
 
         public init() {

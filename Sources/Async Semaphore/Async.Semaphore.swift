@@ -12,8 +12,7 @@
     extension Async {
 
         public final class Semaphore: Sendable {
-            // swift-linter:disable:next lock without reason
-            // REASON: signal() is synchronous and a cancellation handler, which is synchronous, removes a waiter, so an actor cannot hold the permits; the count of permits and the queue of waiters change together, which an atomic cannot do.
+            // SAFETY: signal() is synchronous and a cancellation handler, which is synchronous, removes a waiter, so an actor cannot hold the permits; the count of permits and the queue of waiters change together, which an atomic cannot do.
             @usableFromInline
             let _state: Lock<State>
 

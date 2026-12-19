@@ -10,8 +10,7 @@
             @usableFromInline
             let box: Async.Stream<Element>.Iterator.Box<Async.Stream<Element>.Iterator>
 
-            // swift-linter:disable:next lock without reason
-            // REASON: a one-permit semaphore is a lock held across an await: it keeps one call at a time while that call awaits upstream, which neither Mutex nor an actor, which is reentrant, can do.
+            // SAFETY: a one-permit semaphore is a lock held across an await: it keeps one call at a time while that call awaits upstream, which neither Mutex nor an actor, which is reentrant, can do.
             @usableFromInline
             let turn = Async.Semaphore(capacity: 1)
 

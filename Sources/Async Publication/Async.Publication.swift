@@ -5,8 +5,7 @@
 extension Async {
 
     public final class Publication<Value: Sendable>: Sendable {
-        // swift-linter:disable:next lock without reason
-        // REASON: publish(_:) and take() are synchronous and run on any thread, so an actor cannot hold the value; an optional value of any type does not fit an atomic.
+        // SAFETY: publish(_:) and take() are synchronous and run on any thread, so an actor cannot hold the value; an optional value of any type does not fit an atomic.
         private let _state: Lock<Value?>
 
         public init(_ initial: sending Value? = nil) {

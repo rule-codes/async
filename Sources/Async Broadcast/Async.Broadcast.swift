@@ -19,8 +19,7 @@
         extension Async {
 
             public final class Broadcast<Element: Sendable>: Sendable {
-                // swift-linter:disable:next lock without reason
-                // REASON: send is synchronous and reaches every subscriber, and a subscriber ends from a synchronous call, so an actor cannot hold them; the subscribers and their buffers change together, which an atomic cannot do.
+                // SAFETY: send is synchronous and reaches every subscriber, and a subscriber ends from a synchronous call, so an actor cannot hold them; the subscribers and their buffers change together, which an atomic cannot do.
                 let _state: Lock<State>
                 private let buffer: Buffer
                 private let onLoss: (@Sendable (Loss) -> Void)?

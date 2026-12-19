@@ -12,8 +12,7 @@
         extension Async.Channel where Element: ~Copyable {
 
             final class Line: Sendable {
-                // swift-linter:disable:next lock without reason
-                // REASON: offer is synchronous, a dropped end leaves in its deinit, and a cancellation handler takes a waiting task out, so an actor cannot hold the channel; the values and the waiting tasks change together, which an atomic cannot do.
+                // SAFETY: offer is synchronous, a dropped end leaves in its deinit, and a cancellation handler takes a waiting task out, so an actor cannot hold the channel; the values and the waiting tasks change together, which an atomic cannot do.
                 let state: Lock<State>
 
                 init(capacity: Cardinal?) { state = Lock(State(capacity: capacity)) }
