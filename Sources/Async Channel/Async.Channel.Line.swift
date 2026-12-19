@@ -30,7 +30,7 @@
             }
 
             func abandon() {
-                var left = unsafe state.withLockUnchecked { $0.abandon() }
+                var left = unsafe state.unchecked { $0.abandon() }
                 left.waiting.drain { $0.continuation.resume(returning: .closed) }
             }
         }
@@ -39,7 +39,7 @@
 
             func offer(_ element: consuming sending Element) -> sending Async.Channel<Element, Failure>.Sent {
                 var element: Element? = consume element
-                let answer = unsafe state.withLockUnchecked { $0.admit(&element) }
+                let answer = unsafe state.unchecked { $0.admit(&element) }
                 switch consume answer {
                 case .admitted(let receiver):
                     receiver?.resume(returning: .look)
@@ -91,7 +91,7 @@
         extension Async.Channel.Line where Element: ~Copyable {
 
             func poll() -> sending Element? {
-                let step = unsafe state.withLockUnchecked { $0.take() }
+                let step = unsafe state.unchecked { $0.take() }
                 switch consume step {
                 case .element(let element, let sender):
                     sender?.resume(returning: nil)
@@ -107,7 +107,7 @@
             func receive() async throws(Async.Channel<Element, Failure>.Interruption) -> sending Element? {
                 guard !Task.isCancelled else { throw .cancelled }
                 while true {
-                    let step = unsafe state.withLockUnchecked { $0.take() }
+                    let step = unsafe state.unchecked { $0.take() }
                     switch consume step {
                     case .element(let element, let sender):
                         sender?.resume(returning: nil)
