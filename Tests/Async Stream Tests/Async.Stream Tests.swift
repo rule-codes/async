@@ -25,7 +25,7 @@
         .`Stream operations preserve their basic behavior`
     {
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `From creates stream from sequence`() async {
             let stream = Async.Stream.from([1, 2, 3])
             var results: [Int] = []
@@ -37,7 +37,7 @@
             #expect(results == [1, 2, 3])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Just emits single value`() async {
             let stream = Async.Stream.just(42)
             var results: [Int] = []
@@ -49,7 +49,7 @@
             #expect(results == [42])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `An empty stream completes immediately`() async {
             let stream = Async.Stream<Int>.empty
             var count = 0
@@ -61,7 +61,7 @@
             #expect(count == 0)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Unfold generates from state`() async {
             let fib = Async.Stream.unfold((0, 1)) { state -> (Int, (Int, Int))? in
                 let value = state.0
@@ -77,7 +77,7 @@
             #expect(results == [0, 1, 1, 2, 3, 5])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Stream mapping transforms every element`() async {
             let stream = Async.Stream.from([1, 2, 3])
                 .map { $0 * 2 }
@@ -90,7 +90,7 @@
             #expect(results == [2, 4, 6])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Stream filtering removes rejected elements`() async {
             let stream = Async.Stream.from([1, 2, 3, 4, 5])
                 .filter { $0 % 2 == 0 }
@@ -103,7 +103,7 @@
             #expect(results == [2, 4])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `CompactMap transforms and filters`() async {
             let stream = Async.Stream.from(["1", "two", "3"])
                 .map.compact { Int($0) }
@@ -116,7 +116,7 @@
             #expect(results == [1, 3])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `FlatMap concatenates inner streams`() async {
             let stream = Async.Stream.from([1, 2, 3])
                 .map.flat { n in
@@ -131,7 +131,7 @@
             #expect(results == [1, 10, 2, 20, 3, 30])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Stream scanning accumulates successive values`() async {
             let stream = Async.Stream.from([1, 2, 3, 4, 5])
                 .scan(0) { $0 + $1 }
@@ -144,7 +144,7 @@
             #expect(results == [1, 3, 6, 10, 15])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Reduce to single value`() async {
             let sum = await Async.Stream.from([1, 2, 3, 4, 5])
                 .reduce(0) { $0 + $1 }
@@ -152,7 +152,7 @@
             #expect(sum == 15)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Stream concatenation joins its inputs in order`() async {
             let a = Async.Stream.from([1, 2])
             let b = Async.Stream.from([3, 4])
@@ -166,7 +166,7 @@
             #expect(results == [1, 2, 3, 4])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Stream zipping pairs corresponding elements`() async {
             let a = Async.Stream.from([1, 2, 3])
             let b = Async.Stream.from(["a", "b", "c"])
@@ -183,7 +183,7 @@
             #expect(results[2].0 == 3 && results[2].1 == "c")
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Prefix takes first N elements`() async {
             let stream = Async.Stream.from([1, 2, 3, 4, 5]).prefix(3)
 
@@ -195,7 +195,7 @@
             #expect(results == [1, 2, 3])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Prefix while takes until predicate fails`() async {
             let stream = Async.Stream.from([1, 2, 3, 4, 5]).prefix.while { $0 < 4 }
 
@@ -207,7 +207,7 @@
             #expect(results == [1, 2, 3])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Drop skips first N elements`() async {
             let stream = Async.Stream.from([1, 2, 3, 4, 5]).drop(2)
 
@@ -219,7 +219,7 @@
             #expect(results == [3, 4, 5])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Drop while skips until predicate fails`() async {
             let stream = Async.Stream.from([1, 2, 3, 4, 5]).drop.while { $0 < 3 }
 
@@ -231,7 +231,7 @@
             #expect(results == [3, 4, 5])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `First returns only first element`() async {
             let stream = Async.Stream.from([1, 2, 3, 4, 5]).first()
 
@@ -243,7 +243,7 @@
             #expect(results == [1])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Last returns only last element`() async {
             let stream = Async.Stream.from([1, 2, 3, 4, 5]).last()
 
@@ -255,7 +255,7 @@
             #expect(results == [5])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `DistinctUntilChanged removes consecutive duplicates`() async {
             let stream = Async.Stream.from([1, 1, 2, 2, 2, 3, 1, 1]).distinct.consecutive()
 
@@ -267,7 +267,7 @@
             #expect(results == [1, 2, 3, 1])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Distinct stream values are compared by their selected key`() async {
             let stream = Async.Stream.from([1, -1, 2, -2, 3])
                 .distinct.consecutive(by: { abs($0) })

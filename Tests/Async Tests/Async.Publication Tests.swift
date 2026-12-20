@@ -101,7 +101,7 @@ extension Publication.Test.`Publication operations preserve boundary behavior` {
 
 extension Publication.Test.`Publication operations preserve values during repeated execution` {
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `Concurrent take race - exactly one winner`() async {
 
         for round in 0..<100 {
@@ -136,7 +136,7 @@ extension Publication.Test.`Publication operations preserve values during repeat
         }
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `Publish happens-before take visibility`() async {
 
         let publication = Async.Publication<Int>()
@@ -169,7 +169,7 @@ extension Publication.Test.`Publication operations preserve values during repeat
         }
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `Publish-take interleaving observes valid values`() async {
 
         let publication = Async.Publication<Int>()
@@ -211,7 +211,7 @@ extension Publication.Test.`Publication operations preserve values during repeat
         }
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `High contention publish-take admissibility`() async {
 
         let publication = Async.Publication<Int>()
@@ -260,7 +260,7 @@ extension Publication.Test.`Publication operations preserve values during repeat
         #expect(!observed.isEmpty, "No values observed under high contention")
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `Cancellation bridge pattern - token race`() async {
 
         for round in 0..<100 {

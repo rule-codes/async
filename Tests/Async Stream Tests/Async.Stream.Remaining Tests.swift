@@ -18,7 +18,7 @@
         .`Stream operations preserve their basic behavior`
     {
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Generate creates stream from generator function`() async {
             let counter = Counter()
             let stream = Async.Stream<Int>.generate {
@@ -33,7 +33,7 @@
             #expect(results == [1, 2, 3, 4, 5])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Never does not emit when cancelled`() async {
             let stream = Async.Stream<Int>.never
             let task = Task {
@@ -46,7 +46,7 @@
             #expect(count == 0)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Async map transforms elements`() async {
             let stream = Async.Stream.from([1, 2, 3])
                 .map { value async -> String in
@@ -61,7 +61,7 @@
             #expect(results == ["1", "2", "3"])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Async filter removes elements`() async {
             let stream = Async.Stream.from([1, 2, 3, 4, 5])
                 .filter { value async -> Bool in
@@ -76,7 +76,7 @@
             #expect(results == [2, 4])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Async compactMap transforms and filters`() async {
             let stream = Async.Stream.from(["1", "two", "3"])
                 .map.compact { value async -> Int? in
@@ -91,7 +91,7 @@
             #expect(results == [1, 3])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `First where returns first matching element`() async {
             let stream = Async.Stream.from([1, 2, 3, 4, 5])
                 .first { $0 > 3 }
@@ -104,7 +104,7 @@
             #expect(results == [4])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `First where with no match returns empty`() async {
             let stream = Async.Stream.from([1, 2, 3])
                 .first { $0 > 10 }
@@ -117,7 +117,7 @@
             #expect(count == 0)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Last where returns last matching element`() async {
             let stream = Async.Stream.from([1, 2, 3, 4, 5])
                 .last { $0 < 4 }
@@ -130,7 +130,7 @@
             #expect(results == [3])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Last where with no match returns empty`() async {
             let stream = Async.Stream.from([1, 2, 3])
                 .last { $0 > 10 }
@@ -143,7 +143,7 @@
             #expect(count == 0)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `DistinctUntilChanged with custom equality`() async {
             let stream = Async.Stream.from([1, -1, 2, -2, 3])
                 .distinct.consecutive { abs($0) == abs($1) }

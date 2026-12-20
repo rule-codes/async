@@ -7,7 +7,7 @@
         .`Stream operations preserve their basic behavior`
     {
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Merge combines elements from two streams`() async {
             let a = Async.Stream.from([1, 3, 5])
             let b = Async.Stream.from([2, 4, 6])
@@ -21,7 +21,7 @@
             #expect(results.sorted() == [1, 2, 3, 4, 5, 6])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Stream merging delivers values from three inputs`() async {
             let a = Async.Stream.from([1])
             let b = Async.Stream.from([2])
@@ -36,7 +36,7 @@
             #expect(results.sorted() == [1, 2, 3])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Merge array of streams`() async {
             let streams = [
                 Async.Stream.from([1, 2]),
@@ -53,7 +53,7 @@
             #expect(results.sorted() == [1, 2, 3, 4, 5, 6])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Merge empty array returns empty stream`() async {
             let stream = Async.Stream<Int>.merge([])
             var count = 0
@@ -63,7 +63,7 @@
             #expect(count == 0)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Merge with one empty stream`() async {
             let a = Async.Stream.from([1, 2, 3])
             let b = Async.Stream<Int>.empty
@@ -77,7 +77,7 @@
             #expect(results.sorted() == [1, 2, 3])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Stream concatenation delivers three inputs in order`() async {
             let a = Async.Stream.from([1])
             let b = Async.Stream.from([2])
@@ -92,7 +92,7 @@
             #expect(results == [1, 2, 3])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Concat array of streams preserves order`() async {
             let streams = [
                 Async.Stream.from([1, 2]),
@@ -109,7 +109,7 @@
             #expect(results == [1, 2, 3, 4, 5, 6])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Zip with transform combines elements`() async {
             let a = Async.Stream.from([1, 2, 3])
             let b = Async.Stream.from([10, 20, 30])
@@ -123,7 +123,7 @@
             #expect(results == [11, 22, 33])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Zip stops at shorter stream`() async {
             let a = Async.Stream.from([1, 2, 3, 4, 5])
             let b = Async.Stream.from(["a", "b"])
@@ -163,7 +163,7 @@
             #expect(results == [1, 3, 30])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `FlatMapLatest with single element`() async {
             let stream = Async.Stream.from([42])
                 .map.flat.latest { n in

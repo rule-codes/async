@@ -197,7 +197,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
         #expect(promise.fulfilled == nil)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `Value() does not observe Task cancellation`() async {
 
         let promise = Async.Promise<Int>()
@@ -239,7 +239,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
         #expect(promise.fulfilled == 1)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `Wait callback invoked immediately when fulfilled`() {
         let promise = Async.Promise<Int>()
         promise.fulfill(42)
@@ -251,7 +251,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
         #expect(publication.take() == 42)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `Wait callback deferred until fulfill`() {
         let promise = Async.Promise<Int>()
 
@@ -266,7 +266,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
         #expect(publication.take() == 99)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `Multiple waiters all receive value`() {
         let promise = Async.Promise<Int>()
 
@@ -285,7 +285,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
         #expect(pub3.take() == 7)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `Gate open and wait`() {
         let gate = Async.Gate()
         #expect(!gate.isOpen)
@@ -309,7 +309,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
     }
 
     #if !hasFeature(Embedded)
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Async value returns fulfilled value`() async {
             let promise = Async.Promise<Int>()
             promise.fulfill(42)
@@ -317,7 +317,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
             #expect(value == 42)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Async gate wait returns after open`() async {
             let gate = Async.Gate()
             gate.open()

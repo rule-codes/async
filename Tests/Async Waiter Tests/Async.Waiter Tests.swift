@@ -104,7 +104,7 @@
     }
 
     extension Waiter.Test.`Waiter entries preserve their signals and lifetimes` {
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Entry stores flag reference`() {
             let flag = Async.Waiter.Flag()
             let cont = Async.Continuation<Int> { _ in }
@@ -118,7 +118,7 @@
             _ = consume entry
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Entry convenience init without metadata`() {
             let flag = Async.Waiter.Flag()
             let cont = Async.Continuation<Bool> { _ in }
@@ -128,7 +128,7 @@
             _ = consume entry
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Resumption resumes continuation with outcome`() {
             let publication = Async.Publication<Int>()
             let flag = Async.Waiter.Flag()
@@ -141,7 +141,7 @@
             #expect(publication.take() == 99)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Resumption with different outcome types`() {
             let publication = Async.Publication<Bool>()
             let flag = Async.Waiter.Flag()
@@ -155,7 +155,7 @@
     }
 
     extension Waiter.Test.`Waiter queues preserve insertion and removal` {
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `PopEligible returns unflagged entry`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -177,7 +177,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `PopEligible skips cancelled entries`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -215,7 +215,7 @@
             #expect(flaggedCount == 1)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `PopEligible skips timed out entries`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -253,7 +253,7 @@
             #expect(flaggedCount == 1)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `PopEligible skips multiple flagged entries`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -300,7 +300,7 @@
             #expect(flaggedCount == 2)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `PopEligible returns nil when all flagged`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -346,7 +346,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `ReapFlagged collects flagged and retains unflagged`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -409,7 +409,7 @@
             #expect(isEmpty)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `ReapFlagged with no flagged entries preserves all`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -440,7 +440,7 @@
             #expect(remainingCount == 2)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Bounded reap preserves a full queue of unflagged entries`() {
             var queue = Async.Waiter.Queue.Bounded<Bool, Void>(capacity: 2)
 
@@ -471,7 +471,7 @@
             #expect(remainingCount == 2)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Flagged entry preserves cancel reason`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -496,7 +496,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Flagged entry preserves timeout reason`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -521,7 +521,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Flagged split deconstructs into components`() {
             let flag = Async.Waiter.Flag()
             flag.timeout()

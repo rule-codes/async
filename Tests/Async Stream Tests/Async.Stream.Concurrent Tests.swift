@@ -26,7 +26,7 @@
     extension `Async.Stream Tests`.`Async streams preserve values across composed operations`
         .`Stream operations serve overlapping calls of next`
     {
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Timer fires once for two overlapping calls`() async {
             let iterator = Async.Stream<Void>.timer(after: .seconds(1), clock: Meeting()).makeAsyncIterator()
             async let first = iterator.next()
@@ -35,7 +35,7 @@
             #expect(fired.filter { $0 != nil }.count == 1)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Timer with value fires once for two overlapping calls`() async {
             let iterator = Async.Stream<Int>.timer(after: .seconds(1), value: 7, clock: Meeting()).makeAsyncIterator()
             async let first = iterator.next()
@@ -44,7 +44,7 @@
             #expect(fired == [7])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Last gives the last element to one of two overlapping calls`() async {
             let iterator = Async.Stream.from([1, 2, 3]).last().makeAsyncIterator()
             async let first = iterator.next()
@@ -53,7 +53,7 @@
             #expect(values == [3])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Drop while keeps every element after the first kept one`() async {
             let iterator = Async.Stream.from([1, 2, 3, 4]).drop.while { $0 < 3 }.makeAsyncIterator()
             async let first = iterator.next()
@@ -63,7 +63,7 @@
             #expect(values.sorted() == [3, 4])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Prefix while gives nothing after the first failing element`() async {
             let iterator = Async.Stream.from([1, 2, 3, 1]).prefix.while { $0 < 3 }.makeAsyncIterator()
             async let first = iterator.next()
@@ -74,7 +74,7 @@
             #expect(values.sorted() == [1, 2])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Transduce completes once for overlapping calls`() async {
             let transducer = Async.Stream<Int>.Transducer<Int, Int>(
                 initial: { 0 },
@@ -91,7 +91,7 @@
             #expect(values == [3])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Unfold steps from each state once`() async {
             let iterator = Async.Stream<Int>.unfold(0) { state in
                 state < 3 ? (state, state + 1) : nil
@@ -103,7 +103,7 @@
             #expect(values.sorted() == [0, 1, 2])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Flat map loses no inner stream`() async {
             let iterator = Async.Stream.from([1, 2]).map.flat { Async.Stream.just($0) }.makeAsyncIterator()
             async let first = iterator.next()
@@ -113,7 +113,7 @@
             #expect(values.sorted() == [1, 2])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Concat gives each element once to overlapping calls`() async {
             let iterator = Async.Stream.concat(Async.Stream.from([1, 2]), Async.Stream.from([3])).makeAsyncIterator()
             async let first = iterator.next()

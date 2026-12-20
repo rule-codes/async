@@ -8,7 +8,7 @@
         .`Stream operations preserve their basic behavior`
     {
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Delay preserves all elements`() async {
             do {
                 let stream = Async.Stream.from([1, 2, 3]).delay(.seconds(1), clock: Clock.Immediate())
@@ -20,7 +20,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Delay preserves element order`() async {
             do {
                 let stream = Async.Stream.from([5, 4, 3, 2, 1]).delay(
@@ -35,7 +35,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Delay on empty stream completes immediately`() async {
             do {
                 let stream = Async.Stream<Int>.empty.delay(.seconds(1), clock: Clock.Immediate())
@@ -47,7 +47,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Interval emits sequential integers`() async {
             do {
                 let stream = Async.Stream<Int>.interval(.seconds(1), clock: Clock.Immediate()).prefix(5)
@@ -59,7 +59,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Interval starts at zero`() async {
             do {
                 let stream = Async.Stream<Int>.interval(.milliseconds(100), clock: Clock.Immediate())
@@ -72,7 +72,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Timer emits once then completes`() async {
             do {
                 let stream = Async.Stream<Void>.timer(after: .seconds(5), clock: Clock.Immediate())
@@ -84,7 +84,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Timer with value emits value once`() async {
             do {
                 let stream = Async.Stream<Swift::String>.timer(
@@ -100,7 +100,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Throttle emits first and suppresses rapid followers`() async {
             do {
 
@@ -116,7 +116,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Throttle on single element emits it`() async {
             do {
                 let stream = Async.Stream.from([42]).throttle(.seconds(1), clock: Clock.Immediate())
@@ -128,7 +128,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Throttle on empty stream completes`() async {
             do {
                 let stream = Async.Stream<Int>.empty.throttle(.seconds(1), clock: Clock.Immediate())
@@ -140,7 +140,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Repeating with interval emits value N times`() async {
             do {
                 let stream = Async.Stream<Swift::String>.repeating(
@@ -157,7 +157,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Repeating with interval and zero count emits nothing`() async {
             do {
                 let stream = Async.Stream<Swift::String>.repeating(
@@ -174,7 +174,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Repeating emits value N times`() async {
             let stream = Async.Stream.repeating(42, count: 4)
             var results: [Int] = []
@@ -184,7 +184,7 @@
             #expect(results == [42, 42, 42, 42])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Repeating with zero count emits nothing`() async {
             let stream = Async.Stream.repeating(42, count: 0)
             var count = 0

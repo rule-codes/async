@@ -24,7 +24,7 @@
             @Suite
             struct `Async broadcasts deliver values to their subscribers` {
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Single subscriber receives all elements`() async throws {
                     let broadcast = Async.Broadcast<Int>()
                     let subscription = broadcast.subscribe()
@@ -42,7 +42,7 @@
                     #expect(received == [1, 2, 3])
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Multiple subscribers each receive all elements`() async throws {
                     let broadcast = Async.Broadcast<Int>()
                     let sub1 = broadcast.subscribe()
@@ -75,7 +75,7 @@
                     #expect(result2 == [1, 2])
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Late subscriber only sees new elements`() async throws {
                     let broadcast = Async.Broadcast<Int>()
 
@@ -103,7 +103,7 @@
                     #expect(broadcast.isFinished == true)
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Subscriber suspends until element available`() async throws {
                     let broadcast = Async.Broadcast<Int>()
                     let subscription = broadcast.subscribe()
@@ -123,7 +123,7 @@
                     #expect(result == 42)
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Subscriber resumes with nil on finish`() async throws {
                     let broadcast = Async.Broadcast<Int>()
                     let subscription = broadcast.subscribe()
@@ -143,7 +143,7 @@
                     #expect(result == nil)
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Cancel subscription stops iteration`() async throws {
                     let broadcast = Async.Broadcast<Int>()
                     let subscription = broadcast.subscribe()
@@ -163,7 +163,7 @@
                     #expect(result == nil)
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Elements delivered in order`() async throws {
 
                     let broadcast = Async.Broadcast<Int>(bufferCapacity: 100)
@@ -182,7 +182,7 @@
                     #expect(received == Array(1...100))
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Send after finish is ignored`() async throws {
                     let broadcast = Async.Broadcast<Int>()
                     let subscription = broadcast.subscribe()
@@ -199,7 +199,7 @@
                     #expect(received == [1])
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Task cancellation throws cancelled error`() async {
                     let broadcast = Async.Broadcast<Int>()
                     let subscription = broadcast.subscribe()
@@ -235,7 +235,7 @@
                     await Async.Test.interleave(iterations)
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `All subscribers receive all elements - no loss`() async throws {
 
                     for round in 0..<20 {
@@ -363,7 +363,7 @@
                     }
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Finish racing with pending subscribers - all resume with nil`() async throws {
 
                     for round in 0..<30 {
@@ -404,7 +404,7 @@
                     }
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Many subscribers with interleaved send and cancel`() async throws {
 
                     let subscriberCount = 20
@@ -552,7 +552,7 @@
                     #expect(cancelledSubscribers > 0, "Expected at least one subscriber cancellation")
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Buffer trimming with slow subscriber`() async throws {
 
                     let bufferCapacity: Cardinal = 20
@@ -617,7 +617,7 @@
                     }
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Sequential next usage is correct`() async throws {
 
                     let broadcast = Async.Broadcast<Int>()
@@ -641,7 +641,7 @@
         extension `Async.Broadcast Tests` {
             @Suite
             struct `Async broadcasts preserve subscription behavior` {
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Send trims the replay buffer to bufferLimit behind a stalled subscriber, which observes loss`()
                     async throws
                 {
@@ -665,7 +665,7 @@
                     #expect(received == Array((elementCount - bufferLimit)..<elementCount))
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Loss fires with a positive dropped count when a lagging subscriber's cursor is advanced past drops`()
                     async throws
                 {
@@ -708,7 +708,7 @@
                     #expect(losses.reduce(0) { $0 + Int(clamping: $1.droppedCount) } >= elementCount - bufferLimit)
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Loss does not fire when no subscriber lags`() async throws {
                     let recorder = LossRecorder()
 
@@ -734,7 +734,7 @@
                     )
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Loss does not fire for a subscriber that joins late, since replay from the current window is not loss`()
                     async throws
                 {
@@ -769,7 +769,7 @@
                     )
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `Loss accounts for multiple lagging subscribers individually`() async throws {
                     let bufferLimit = 4
                     let recorder = LossRecorder()
@@ -811,7 +811,7 @@
                     }
                 }
 
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func
                     `Async broadcasts deliver repeated buffered values without an onLoss handler and Loss.Reason equality holds`()
                     async throws

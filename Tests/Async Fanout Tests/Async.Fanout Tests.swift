@@ -22,7 +22,7 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
 
 extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserves result order`.`Fanout operations preserve their basic behavior` {
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `Results come back in input order however the work completes`() async {
         let items = Array(0..<24)
 
@@ -35,7 +35,7 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
         #expect(results == items)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `Every item is measured, and none twice, when the bound is below the population`() async {
         let items = Array(0..<200)
 
@@ -44,7 +44,7 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
         #expect(results == items.map { $0 * 2 })
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `Completion is reported once per item, counting up to the population`() async {
         let counts = Counts()
 
@@ -60,7 +60,7 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
 
 extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserves result order`.`Fanout operations preserve boundary behavior` {
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `An empty population runs nothing and reports nothing`() async {
         let counts = Counts()
 

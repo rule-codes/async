@@ -58,7 +58,7 @@
     }
 
     extension Async.Semaphore.Test.`Semaphore operations preserve their basic behavior` {
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Init creates semaphore with correct capacity`() {
             let semaphore = Async.Semaphore(capacity: 3)
             let metrics = semaphore.metrics
@@ -67,7 +67,7 @@
             #expect(metrics.acquisitions == 0)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Wait acquires permit immediately when available`() async throws {
             let semaphore = Async.Semaphore(capacity: 2)
             try await semaphore.wait()
@@ -76,7 +76,7 @@
             #expect(metrics.outstanding == 1)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Signalling the semaphore releases a permit`() async throws {
             let semaphore = Async.Semaphore(capacity: 1)
             try await semaphore.wait()
@@ -87,7 +87,7 @@
             #expect(metrics.outstanding == 0)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Multiple acquires up to capacity succeed immediately`() async throws {
             let semaphore = Async.Semaphore(capacity: 3)
             try await semaphore.wait()
@@ -98,7 +98,7 @@
             #expect(metrics.outstanding == 3)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Signal resumes suspended waiter`() async throws {
             let semaphore = Async.Semaphore(capacity: 1)
             try await semaphore.wait()
@@ -117,7 +117,7 @@
             #expect(semaphore.metrics.acquisitions == 2)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `WithPermit acquires and releases`() async throws {
             let semaphore = Async.Semaphore(capacity: 1)
 
@@ -130,7 +130,7 @@
             #expect(semaphore.metrics.releases == 1)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Metrics track peak outstanding`() async throws {
             let semaphore = Async.Semaphore(capacity: 5)
 
@@ -149,7 +149,7 @@
     }
 
     extension Async.Semaphore.Test.`Semaphore operations preserve boundary behavior` {
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Shutdown wakes all waiters`() async throws {
             let semaphore = Async.Semaphore(capacity: 1)
             try await semaphore.wait()
@@ -174,7 +174,7 @@
             #expect(shutdownCount.value == 3)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Wait after shutdown throws immediately`() async {
             let semaphore = Async.Semaphore(capacity: 1)
             semaphore.shutdown()
@@ -187,7 +187,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Repeated semaphore shutdown preserves its closed state`() {
             let semaphore = Async.Semaphore(capacity: 1)
             semaphore.shutdown()
@@ -195,7 +195,7 @@
             #expect(semaphore.isShutdown)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Cancellation wakes waiter with error`() async throws {
             let semaphore = Async.Semaphore(capacity: 1)
             try await semaphore.wait()
@@ -215,7 +215,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Semaphore waiting reports a timeout`() async throws {
             let semaphore = Async.Semaphore(capacity: 1)
             try await semaphore.wait()
@@ -275,7 +275,7 @@
     }
 
     extension Async.Semaphore.Test.`Semaphore operations compose with their dependencies` {
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `FIFO ordering under contention`() async throws {
             let semaphore = Async.Semaphore(capacity: 1)
             try await semaphore.wait()
@@ -303,7 +303,7 @@
             #expect(order.values == [0, 1, 2])
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Concurrent stress test enforces capacity limit`() async throws {
             let capacity = 3
             let taskCount = 10
@@ -337,7 +337,7 @@
             #expect(semaphore.metrics.releases == UInt64(taskCount))
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `WithPermit holds permit for body duration`() async throws {
             let semaphore = Async.Semaphore(capacity: 1)
 
@@ -358,7 +358,7 @@
             #expect(semaphore.metrics.outstanding == 0)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Metrics accuracy after mixed operations`() async throws {
             let semaphore = Async.Semaphore(capacity: 2)
 

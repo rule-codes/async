@@ -11,7 +11,7 @@
                 case upstream
             }
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `Erasing a throwing upstream sequence ends iteration when it fails`() async {
                 let source = AsyncThrowingStream<Int, any Swift::Error> { continuation in
                     continuation.yield(1)
