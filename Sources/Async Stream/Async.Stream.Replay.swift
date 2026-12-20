@@ -19,13 +19,10 @@
             let state = Async.Stream<Element>.Replay.State(bufferSize: Int(clamping: bufferSize))
 
             let forwardingTask = Task { [self] in
-                await state.run { state in
-                    for await element in self {
-
-                        await state.send(element)
-                    }
-                    await state.finish()
+                for await element in self {
+                    state.send(element)
                 }
+                state.finish()
             }
             let connection = Async.Stream<Element>.Replay.Connection(forwardingTask)
 
@@ -36,7 +33,7 @@
                     await wrapper.next()
                 }
             }
-            return (stream, { await state.subscriptionCount })
+            return (stream, { state.subscriptionCount })
         }
     }
 #endif

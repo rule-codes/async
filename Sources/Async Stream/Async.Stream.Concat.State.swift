@@ -1,24 +1,19 @@
 #if Clock
     public import Async
-    public import Ownership
+    internal import Async_Semaphore
+    internal import Ownership
 
     extension Async.Stream.Concat {
 
         @usableFromInline
-        actor State {
-            @usableFromInline
-            var boxA: Async.Stream<Element>.Iterator.Box<Async.Stream<Element>.Iterator>
-
-            @usableFromInline
-            var boxB: Async.Stream<Element>.Iterator.Box<Async.Stream<Element>.Iterator>
-
-            @usableFromInline
-            var inFirst: Bool = true
+        final class State: Sendable {
+            let progress: Async.Semaphore.Exclusive<Progress>
 
             @usableFromInline
             init(a: Async.Stream<Element>, b: Async.Stream<Element>) {
-                self.boxA = Async.Stream<Element>.Iterator.Box(a.makeAsyncIterator())
-                self.boxB = Async.Stream<Element>.Iterator.Box(b.makeAsyncIterator())
+                self.progress = .init(
+                    Progress(boxA: .init(a.makeAsyncIterator()), boxB: .init(b.makeAsyncIterator()))
+                )
             }
         }
     }
@@ -26,15 +21,19 @@
     extension Async.Stream.Concat.State {
         @usableFromInline
         func next() async -> Element? {
-            if inFirst {
-                if let element = await boxA.next() {
-                    return element
+            do throws(Async.Semaphore.Error) {
+                return try await progress.access { progress in
+                    if progress.inFirst {
+                        if let element = await progress.boxA.next() {
+                            return element
+                        }
+                        progress.inFirst = false
+                    }
+                    return await progress.boxB.next()
                 }
-                // swift-linter:disable:next state split across await
-                // REASON: `inFirst` only goes from true to false, and the first stream's end sets it whatever another call did meanwhile.
-                inFirst = false
+            } catch {
+                return nil
             }
-            return await boxB.next()
         }
     }
 #endif

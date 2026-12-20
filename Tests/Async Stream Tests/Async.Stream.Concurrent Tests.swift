@@ -13,8 +13,6 @@
 
         var now: Swift::ContinuousClock.Instant { base.now }
 
-        // swift-linter:disable:next untyped throws
-        // REASON: `Clock.Nonsending` declares this sleep with untyped `throws`.
         func sleep(until deadline: Swift::ContinuousClock.Instant, tolerance: Swift.Duration?) async throws {
             if arrived.add(1, ordering: .relaxed).newValue == 2 { both.open() }
             await both.wait()
@@ -113,6 +111,17 @@
             async let third = iterator.next()
             let values = await [first, second, third].compactMap { $0 }
             #expect(values.sorted() == [1, 2])
+        }
+
+        @Test
+        func `Concat gives each element once to overlapping calls`() async {
+            let iterator = Async.Stream.concat(Async.Stream.from([1, 2]), Async.Stream.from([3])).makeAsyncIterator()
+            async let first = iterator.next()
+            async let second = iterator.next()
+            async let third = iterator.next()
+            async let fourth = iterator.next()
+            let values = await [first, second, third, fourth].compactMap { $0 }
+            #expect(values.sorted() == [1, 2, 3])
         }
     }
 #endif

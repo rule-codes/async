@@ -1,24 +1,22 @@
 #if Clock
     import Async
+    import Async_Promise
     import Async_Test_Support
     import Async_Stream
     import Testing
 
-    private actor `Lifecycle Flag` {
-        private(set) var isSet = false
+    private final class `Lifecycle Flag`: Sendable {
+        private let gate = Async.Gate()
     }
 
     extension `Lifecycle Flag` {
 
         func set() {
-            isSet = true
+            gate.open()
         }
-    }
 
-    extension `Lifecycle Flag` {
-
-        func waitUntilSet(attempts: Int = 100_000) async -> Bool {
-            await Async.Test.settle(attempts: attempts) { isSet }
+        func waitUntilSet() async -> Bool {
+            await withDeadline { await self.gate.wait() } != nil
         }
     }
 
@@ -91,9 +89,9 @@
             let flagB = `Lifecycle Flag`()
 
             let (rawA, continuationA) = AsyncStream<Int>.makeStream()
-            continuationA.onTermination = { _ in Task { await flagA.set() } }
+            continuationA.onTermination = { _ in flagA.set() }
             let (rawB, continuationB) = AsyncStream<Int>.makeStream()
-            continuationB.onTermination = { _ in Task { await flagB.set() } }
+            continuationB.onTermination = { _ in flagB.set() }
 
             do {
                 let merged = Async.Stream.merge(Async.Stream(rawA), Async.Stream(rawB))
@@ -117,7 +115,7 @@
             let flag = `Lifecycle Flag`()
             let (rawOuter, outer) = AsyncStream<Int>.makeStream()
             let (rawFirst, first) = AsyncStream<Int>.makeStream()
-            first.onTermination = { _ in Task { await flag.set() } }
+            first.onTermination = { _ in flag.set() }
             first.yield(1)
 
             let stream = Async.Stream(rawOuter).map.flat.latest { n in
@@ -179,9 +177,9 @@
             let outerFlag = `Lifecycle Flag`()
             let innerFlag = `Lifecycle Flag`()
             let (rawOuter, outer) = AsyncStream<Int>.makeStream()
-            outer.onTermination = { _ in Task { await outerFlag.set() } }
+            outer.onTermination = { _ in outerFlag.set() }
             let (rawInner, inner) = AsyncStream<Int>.makeStream()
-            inner.onTermination = { _ in Task { await innerFlag.set() } }
+            inner.onTermination = { _ in innerFlag.set() }
 
             do {
                 let stream = Async.Stream(rawOuter).map.flat.latest { _ in Async.Stream(rawInner) }
@@ -222,9 +220,9 @@
             let flagB = `Lifecycle Flag`()
 
             let (rawA, continuationA) = AsyncStream<Int>.makeStream()
-            continuationA.onTermination = { _ in Task { await flagA.set() } }
+            continuationA.onTermination = { _ in flagA.set() }
             let (rawB, continuationB) = AsyncStream<Int>.makeStream()
-            continuationB.onTermination = { _ in Task { await flagB.set() } }
+            continuationB.onTermination = { _ in flagB.set() }
 
             do {
                 let combined = Async.Stream(rawA).combine.latest(Async.Stream(rawB))
@@ -245,7 +243,7 @@
             let flag = `Lifecycle Flag`()
             let (rawSource, _) = AsyncStream<Int>.makeStream()
             let (rawOther, other) = AsyncStream<Int>.makeStream()
-            other.onTermination = { _ in Task { await flag.set() } }
+            other.onTermination = { _ in flag.set() }
 
             do {
                 let stream = Async.Stream(rawSource).latest.from(Async.Stream(rawOther))
@@ -261,7 +259,7 @@
         {
             let flag = `Lifecycle Flag`()
             let (rawSource, source) = AsyncStream<Int>.makeStream()
-            source.onTermination = { _ in Task { await flag.set() } }
+            source.onTermination = { _ in flag.set() }
             let (rawTrigger, _) = AsyncStream<Int>.makeStream()
 
             do {
@@ -278,7 +276,7 @@
         {
             let flag = `Lifecycle Flag`()
             let (raw, continuation) = AsyncStream<Int>.makeStream()
-            continuation.onTermination = { _ in Task { await flag.set() } }
+            continuation.onTermination = { _ in flag.set() }
 
             do {
                 let shared = Async.Stream(raw).share()
@@ -297,7 +295,7 @@
         {
             let flag = `Lifecycle Flag`()
             let (raw, continuation) = AsyncStream<Int>.makeStream()
-            continuation.onTermination = { _ in Task { await flag.set() } }
+            continuation.onTermination = { _ in flag.set() }
 
             do {
                 let replayed = Async.Stream(raw).replay(bufferSize: 4)
@@ -321,8 +319,6 @@
                 _ = await iterator.next()
 
             }
-
-            await Async.Test.settle(attempts: 100_000) { await subscriptionCount() == 0 }
 
             #expect(await subscriptionCount() == 0)
         }
@@ -355,18 +351,22 @@
                     instrumented: Cardinal(UInt(elementCount))
                 )
 
+                let subscribed = Async.Gate()
                 let consumer = Task<[Int], Never> {
                     var results: [Int] = []
                     results.reserveCapacity(elementCount)
                     for await value in replayed {
                         results.append(value)
+                        if results.count == 1 { subscribed.open() }
                     }
                     return results
                 }
 
-                await Async.Test.settle(attempts: 100_000) { await subscriptionCount() >= 1 }
+                continuation.yield(0)
+                await subscribed.wait()
+                #expect(await subscriptionCount() == 1)
 
-                for value in (0..<elementCount) {
+                for value in (1..<elementCount) {
                     continuation.yield(value)
                 }
                 continuation.finish()

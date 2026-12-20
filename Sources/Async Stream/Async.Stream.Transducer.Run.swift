@@ -1,89 +1,62 @@
 #if Clock
     public import Async
-    public import Async_Semaphore
+    internal import Async_Semaphore
     internal import Buffer
     import Buffer_Linear
-    public import Buffer_Ring
-    public import Memory
-    public import Ownership
+    internal import Buffer_Ring
+    internal import Memory
+    internal import Ownership
     import Buffer_Sharing
-    public import Storage
+    internal import Storage
     import Store
 
     extension Async.Stream.Transducer {
 
         @usableFromInline
-        actor Run {
-            @usableFromInline
-            let box: Async.Stream<Element>.Iterator.Box<Async.Stream<Element>.Iterator>
-
-            // SAFETY: a one-permit semaphore is a lock held across an await: it keeps one call at a time while that call awaits upstream, which neither Mutex nor an actor, which is reentrant, can do.
-            @usableFromInline
-            let turn = Async.Semaphore(capacity: 1)
-
+        final class Run: Sendable {
             @usableFromInline
             let transducer: Async.Stream<Element>.Transducer<Output, State>
 
-            @usableFromInline
-            var state: State
+            let progress: Async.Semaphore.Exclusive<Progress>
 
-            @usableFromInline
-            var queue: Queue<Output> = .init()
-
-            @usableFromInline
-            var upstreamDone: Bool = false
-
-            @inlinable
             package init(
                 upstream: Async.Stream<Element>,
                 transducer: Async.Stream<Element>.Transducer<Output, State>
             ) {
-                self.box = Async.Stream<Element>.Iterator.Box(upstream.makeAsyncIterator())
                 self.transducer = transducer
-                self.state = transducer.initial()
+                self.progress = .init(
+                    Progress(box: .init(upstream.makeAsyncIterator()), state: transducer.initial())
+                )
             }
         }
     }
 
     extension Async.Stream.Transducer.Run {
-        @inlinable
+        @usableFromInline
         package func next() async -> Output? {
             do throws(Async.Semaphore.Error) {
-                try await turn.wait()
-            } catch {
-                return nil
-            }
-            defer { turn.signal() }
-
-            if !queue.isEmpty {
-                guard let element = queue.dequeue() else {
-                    preconditionFailure("a non-empty queue dequeues an element")
-                }
-                return element
-            }
-
-            while !upstreamDone {
-                guard let element = await box.next() else {
-                    // swift-linter:disable:next state split across await
-                    // REASON: `turn` lets one call of `next()` run at a time, so no other call changes `upstreamDone` across the await.
-                    upstreamDone = true
-
-                    let finals = transducer.complete(&state)
-                    if !finals.isEmpty {
-                        for output in finals.dropFirst() { queue.enqueue(output) }
-                        return finals.first
+                return try await progress.access { progress in
+                    if let element = progress.queue.dequeue() {
+                        return element
+                    }
+                    while !progress.upstreamDone {
+                        guard let element = await progress.box.next() else {
+                            progress.upstreamDone = true
+                            let finals = transducer.complete(&progress.state)
+                            for output in finals.dropFirst() { progress.queue.enqueue(output) }
+                            return finals.first
+                        }
+                        let outputs = transducer.step(element, &progress.state)
+                        if let first = outputs.first {
+                            for output in outputs.dropFirst() { progress.queue.enqueue(output) }
+                            return first
+                        }
                     }
                     return nil
                 }
-
-                let outputs = transducer.step(element, &state)
-                if !outputs.isEmpty {
-                    for output in outputs.dropFirst() { queue.enqueue(output) }
-                    return outputs.first
-                }
+            } catch {
+                return nil
             }
-
-            return nil
         }
     }
 

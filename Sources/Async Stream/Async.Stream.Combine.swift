@@ -29,21 +29,17 @@
                 let state = Async.Stream<(Element, Other)>.Combine.State<Element, Other>()
 
                 let task1 = Task {
-                    await state.run { state in
-                        for await element in base {
-                            state.updateA(element)
-                        }
-                        state.completeA()
+                    for await element in base {
+                        state.updateA(element)
                     }
+                    state.completeA()
                 }
 
                 let task2 = Task {
-                    await state.run { state in
-                        for await element in other {
-                            state.updateB(element)
-                        }
-                        state.completeB()
+                    for await element in other {
+                        state.updateB(element)
                     }
+                    state.completeB()
                 }
 
                 let cursor = Async.Stream<(Element, Other)>.Combine.Cursor(

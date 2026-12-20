@@ -1,61 +1,47 @@
 #if Clock
     public import Async
-    public import Async_Semaphore
-    public import Ownership
+    internal import Async_Semaphore
+    internal import Ownership
 
     extension Async.Stream.Map.Flat {
-        @usableFromInline
-        actor State<U: Sendable> {
-            @usableFromInline
-            let outerBox: Async.Stream<Element>.Iterator.Box<Async.Stream<Element>.Iterator>
 
+        @usableFromInline
+        final class State<U: Sendable>: Sendable {
             @usableFromInline
             let transform: Transform
 
-            @usableFromInline
-            var innerBox: Async.Stream<Element>.Iterator.Box<Async.Stream<U>.Iterator>?
-
-            // SAFETY: a one-permit semaphore is a lock held across an await: it keeps one call at a time while that call awaits upstream, which neither Mutex nor an actor, which is reentrant, can do.
-            @usableFromInline
-            let turn = Async.Semaphore(capacity: 1)
+            let progress: Async.Semaphore.Exclusive<Progress>
 
             @usableFromInline
             init(stream: Async.Stream<Element>, transform: Transform) {
-                self.outerBox = Async.Stream<Element>.Iterator.Box(stream.makeAsyncIterator())
+                self.progress = .init(Progress(outerBox: .init(stream.makeAsyncIterator())))
                 self.transform = transform
             }
         }
     }
 
     extension Async.Stream.Map.Flat.State {
-    }
-
-    extension Async.Stream.Map.Flat.State {
         @usableFromInline
         func next() async -> U? {
             do throws(Async.Semaphore.Error) {
-                try await turn.wait()
+                return try await progress.access { progress in
+                    while true {
+                        if let inner = progress.innerBox, let element = await inner.next() {
+                            return element
+                        }
+                        guard let outerElement = await progress.outerBox.next() else {
+                            return nil
+                        }
+                        let innerStream: Async.Stream<U>
+                        switch transform {
+                        case .sync(let f): innerStream = f(outerElement)
+                        case .async(let f): innerStream = await f(outerElement)
+                        }
+                        progress.innerBox = Async.Stream<Element>.Iterator.Box(innerStream.makeAsyncIterator())
+                    }
+                }
             } catch {
                 return nil
-            }
-            defer { turn.signal() }
-            while true {
-                if let inner = innerBox, let element = await inner.next() {
-                    return element
-                }
-
-                guard let outerElement = await outerBox.next() else {
-                    return nil
-                }
-
-                let innerStream: Async.Stream<U>
-                switch transform {
-                case .sync(let f): innerStream = f(outerElement)
-                case .async(let f): innerStream = await f(outerElement)
-                }
-                // swift-linter:disable:next state split across await
-                // REASON: `turn` lets one call of `next()` run at a time, so no other call changes `innerBox` across the await.
-                innerBox = Async.Stream<Element>.Iterator.Box(innerStream.makeAsyncIterator())
             }
         }
     }

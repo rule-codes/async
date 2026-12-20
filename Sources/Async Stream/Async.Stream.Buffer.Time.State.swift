@@ -1,5 +1,6 @@
 #if Clock
     public import Async
+    internal import Async_Semaphore
     internal import Buffer
     internal import Buffer_Linear
     internal import Buffer_Ring
@@ -12,7 +13,7 @@
     extension Async.Stream.Buffer.Time {
 
         @usableFromInline
-        actor State {
+        final class State: Sendable {
             @usableFromInline
             let pull: Async.Stream<Element>.Pull
 
@@ -20,13 +21,9 @@
             let duration: Swift.Duration
 
             @usableFromInline
-            var queue: Queue<Element> = .init()
-
-            @usableFromInline
-            var upstreamDone: Bool = false
-
-            @usableFromInline
             let clock: Clock.`Any`<Swift.Duration>
+
+            let progress: Async.Semaphore.Exclusive<Progress>
 
             @usableFromInline
             init(stream: Async.Stream<Element>, duration: Swift.Duration, clock: Clock.`Any`<Swift.Duration>) {
@@ -35,6 +32,7 @@
                     box: Async.Stream<Element>.Iterator.Box(stream.makeAsyncIterator())
                 )
                 self.duration = duration
+                self.progress = .init(Progress())
             }
         }
     }
@@ -42,48 +40,37 @@
     extension Async.Stream.Buffer.Time.State {
         @usableFromInline
         func next() async -> [Element]? {
-            let resolvedClock = clock
-            if upstreamDone {
-                return nil
-            }
-
-            let deadline = resolvedClock.now.advanced(by: duration)
-
-            while true {
-                let now = resolvedClock.now
-                let remaining = now.duration(to: deadline)
-                if remaining <= .zero {
-
-                    var result: [Element] = []
-                    queue.drain { result.append($0) }
-                    if result.isEmpty && upstreamDone {
+            do throws(Async.Semaphore.Error) {
+                return try await progress.access { progress in
+                    if progress.upstreamDone {
                         return nil
                     }
-                    return result
-                }
+                    let deadline = clock.now.advanced(by: duration)
+                    while true {
+                        if clock.now.duration(to: deadline) <= .zero {
+                            let result = progress.drain()
+                            if result.isEmpty && progress.upstreamDone {
+                                return nil
+                            }
+                            return result
+                        }
 
-                let result = await pull.next(until: deadline, clock: resolvedClock)
+                        switch await pull.next(until: deadline, clock: clock) {
+                        case .element(let element):
+                            progress.queue.enqueue(element)
 
-                switch result {
-                case .element(let element):
-                    queue.enqueue(element)
+                        case .timerExpired:
+                            return progress.drain()
 
-                case .timerExpired:
-                    var result: [Element] = []
-                    queue.drain { result.append($0) }
-                    return result
-
-                case .upstreamComplete:
-                    // swift-linter:disable:next state split across await
-                    // REASON: `upstreamDone` only goes from false to true, and upstream completion sets it whatever another call did meanwhile.
-                    upstreamDone = true
-                    if !queue.isEmpty {
-                        var result: [Element] = []
-                        queue.drain { result.append($0) }
-                        return result
+                        case .upstreamComplete:
+                            progress.upstreamDone = true
+                            let result = progress.drain()
+                            return result.isEmpty ? nil : result
+                        }
                     }
-                    return nil
                 }
+            } catch {
+                return nil
             }
         }
     }

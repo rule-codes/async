@@ -2,7 +2,7 @@
     extension Async.Stream.Map.Flat.Latest {
 
         @usableFromInline
-        actor Cursor<U: Sendable> {
+        final class Cursor<U: Sendable>: Sendable {
             @usableFromInline
             let state: Async.Stream<Element>.Map.Flat.Latest.State<U>
 
@@ -23,17 +23,15 @@
                         case .sync(let f): inner = f(element)
                         case .async(let f): inner = await f(element)
                         }
-                        await state.switchInner(to: inner)
+                        state.switchInner(to: inner)
                     }
-                    await state.finishOuter()
+                    state.finishOuter()
                 }
             }
 
             deinit {
                 outerTask.cancel()
-                // swift-linter:disable:next discarded task
-                // REASON: a deinit cannot await, so the clean-up of a cursor that is gone runs in a task of its own; nothing is left to await or cancel it.
-                Task { [state] in await state.cancel() }
+                state.cancel()
             }
         }
     }
@@ -44,7 +42,7 @@
             let result = await state.next()
             if result == nil {
                 outerTask.cancel()
-                await state.cancel()
+                state.cancel()
             }
             return result
         }

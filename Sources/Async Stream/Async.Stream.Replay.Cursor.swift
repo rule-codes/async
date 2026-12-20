@@ -4,15 +4,15 @@
     extension Async.Stream.Replay {
 
         @usableFromInline
-        actor Cursor {
+        final class Cursor: Sendable {
             @usableFromInline
             let state: Async.Stream<Element>.Replay.State
 
             @usableFromInline
             let connection: Async.Stream<Element>.Replay.Connection
 
-            @usableFromInline
-            var subscription: Async.Stream<Element>.Replay.Subscription?
+            // SAFETY: the cursor subscribes on its first next and unsubscribes in its deinit, which is synchronous, so an actor cannot hold the subscription; an optional reference does not fit an atomic.
+            let subscription: Lock<Async.Stream<Element>.Replay.Subscription?>
 
             @usableFromInline
             init(
@@ -21,14 +21,12 @@
             ) {
                 self.state = state
                 self.connection = connection
+                self.subscription = Lock(nil)
             }
 
             deinit {
-                if let subscription {
-                    let state = self.state
-                    // swift-linter:disable:next discarded task
-                    // REASON: a deinit cannot await, so the clean-up of a cursor that is gone runs in a task of its own; nothing is left to await or cancel it.
-                    Task { await state.unsubscribe(subscription) }
+                if let subscription = subscription.withLock({ $0 }) {
+                    state.unsubscribe(subscription)
                 }
             }
         }
@@ -37,18 +35,13 @@
     extension Async.Stream.Replay.Cursor {
         @usableFromInline
         func next() async -> Element? {
-            if subscription == nil {
-                let fresh = await state.subscribe()
-                if subscription == nil {
-                    subscription = fresh
-                } else {
-                    await state.unsubscribe(fresh)
-                }
+            let current = subscription.withLock { subscription in
+                if let subscription { return subscription }
+                let fresh = state.subscribe()
+                subscription = fresh
+                return fresh
             }
-            guard let subscription else {
-                preconditionFailure("the cursor subscribed above")
-            }
-            return await subscription.next()
+            return await current.next()
         }
     }
 #endif

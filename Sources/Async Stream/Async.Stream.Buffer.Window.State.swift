@@ -1,5 +1,6 @@
 #if Clock
     public import Async
+    internal import Async_Semaphore
     internal import Buffer
     import Buffer_Linear
     internal import Buffer_Ring
@@ -12,7 +13,7 @@
     extension Async.Stream.Buffer.Window {
 
         @usableFromInline
-        actor State {
+        final class State: Sendable {
             @usableFromInline
             let pull: Async.Stream<Element>.Pull
 
@@ -23,16 +24,9 @@
             let duration: Swift.Duration
 
             @usableFromInline
-            var queue: Queue<Element> = .init()
-
-            @usableFromInline
-            var elementCount: Int = 0
-
-            @usableFromInline
-            var upstreamDone: Bool = false
-
-            @usableFromInline
             let clock: Clock.`Any`<Swift.Duration>
+
+            let progress: Async.Semaphore.Exclusive<Progress>
 
             @usableFromInline
             init(
@@ -47,6 +41,7 @@
                 )
                 self.count = max(1, count)
                 self.duration = duration
+                self.progress = .init(Progress())
             }
         }
     }
@@ -54,69 +49,47 @@
     extension Async.Stream.Buffer.Window.State {
         @usableFromInline
         func next() async -> [Element]? {
-            let resolvedClock = clock
-            if upstreamDone && queue.isEmpty {
+            do throws(Async.Semaphore.Error) {
+                return try await progress.access { progress in
+                    if progress.upstreamDone && progress.queue.isEmpty {
+                        return nil
+                    }
+                    var deadline = clock.now.advanced(by: duration)
+                    while true {
+                        if progress.elementCount >= count {
+                            return progress.take(count)
+                        }
+                        if progress.upstreamDone {
+                            let result = progress.drain()
+                            return result.isEmpty ? nil : result
+                        }
+                        let now = clock.now
+                        if now.duration(to: deadline) <= .zero {
+                            let result = progress.drain()
+                            if result.isEmpty {
+                                deadline = now.advanced(by: duration)
+                                continue
+                            }
+                            return result
+                        }
+
+                        switch await pull.next(until: deadline, clock: clock) {
+                        case .element(let element):
+                            progress.queue.enqueue(element)
+                            progress.elementCount += 1
+
+                        case .timerExpired:
+                            if !progress.queue.isEmpty {
+                                return progress.drain()
+                            }
+
+                        case .upstreamComplete:
+                            progress.upstreamDone = true
+                        }
+                    }
+                }
+            } catch {
                 return nil
-            }
-
-            var deadline = resolvedClock.now.advanced(by: duration)
-
-            while true {
-
-                if elementCount >= count {
-                    var result: [Element] = []
-                    for _ in 0..<count {
-                        guard let element = queue.dequeue() else { break }
-                        result.append(element)
-                    }
-                    elementCount -= result.count
-                    return result
-                }
-
-                if upstreamDone {
-                    if !queue.isEmpty {
-                        var result: [Element] = []
-                        queue.drain { result.append($0) }
-                        elementCount = 0
-                        return result
-                    }
-                    return nil
-                }
-
-                let now = resolvedClock.now
-                let remaining = now.duration(to: deadline)
-                if remaining <= .zero {
-
-                    var result: [Element] = []
-                    queue.drain { result.append($0) }
-                    elementCount = 0
-                    if result.isEmpty {
-                        deadline = now.advanced(by: duration)
-                        continue
-                    }
-                    return result
-                }
-
-                let result = await pull.next(until: deadline, clock: resolvedClock)
-
-                switch result {
-                case .element(let element):
-                    queue.enqueue(element)
-                    elementCount += 1
-
-                case .timerExpired:
-                    if !queue.isEmpty {
-                        var result: [Element] = []
-                        queue.drain { result.append($0) }
-                        elementCount = 0
-                        return result
-                    }
-
-                case .upstreamComplete:
-                    // swift-linter:disable:next state split across await
-                    // REASON: `upstreamDone` only goes from false to true, and upstream completion sets it whatever another call did meanwhile.
-                    upstreamDone = true
-                }
             }
         }
     }

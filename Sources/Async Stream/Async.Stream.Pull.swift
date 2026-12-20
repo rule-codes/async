@@ -5,35 +5,26 @@
 
     extension Async.Stream {
         @usableFromInline
-        actor Pull {
+        final class Pull: Sendable {
             @usableFromInline
             let box: Async.Stream<Element>.Iterator.Box<Async.Stream<Element>.Iterator>
 
-            var task: Task<Void, Never>?
-
-            var ready: Element??
-
-            var waiter: CheckedContinuation<Outcome, Never>?
-
-            var timer: Task<Void, Never>?
-
-            var generation: Int = 0
-
-            var cancelled: Bool = false
+            // SAFETY: a cancellation handler ends the waiting next synchronously, so an actor cannot hold the waiter; the waiter, the ready element, the pull and timer tasks and the generation change together, which an atomic cannot do.
+            let storage: Lock<Storage>
 
             @usableFromInline
             init(box: Async.Stream<Element>.Iterator.Box<Async.Stream<Element>.Iterator>) {
                 self.box = box
+                self.storage = Lock(Storage())
             }
 
             deinit {
-                task?.cancel()
-                timer?.cancel()
+                storage.withLock { storage in
+                    storage.task?.cancel()
+                    storage.timer?.cancel()
+                }
             }
         }
-    }
-
-    extension Async.Stream.Pull {
     }
 
     extension Async.Stream.Pull {
@@ -42,45 +33,36 @@
             until deadline: Clock.`Any`<Swift.Duration>.Instant?,
             clock: Clock.`Any`<Swift.Duration>
         ) async -> Outcome {
-            if let outcome = takeReady() {
-                return outcome
-            }
-            if cancelled || Task.isCancelled {
-                cancel(generation: generation)
-                return .upstreamComplete
-            }
-
-            startPullIfNeeded()
-            generation += 1
-            let current = generation
-
-            return await withTaskCancellationHandler {
-                await withCheckedContinuation { (continuation: CheckedContinuation<Outcome, Never>) in
-                    register(continuation, generation: current, deadline: deadline, clock: clock)
+            let step = storage.withLock { storage -> Step in
+                if let outcome = storage.takeReady() {
+                    return .done(outcome)
                 }
-            } onCancel: {
-                // swift-linter:disable:next discarded task
-                // REASON: the cancellation handler is synchronous and nonisolated, so its wake-up hops onto the actor in a task; that task holds nothing and ends after one call.
-                Task { await self.cancel(generation: current) }
+                if storage.cancelled || Task.isCancelled {
+                    storage.cancel(generation: storage.generation)
+                    return .done(.upstreamComplete)
+                }
+                if storage.task == nil, storage.ready == nil {
+                    let box = self.box
+                    storage.task = Task { [weak self] in
+                        let element = await box.next()
+                        self?.deliver(element)
+                    }
+                }
+                storage.generation += 1
+                return .wait(generation: storage.generation)
             }
-        }
+            switch step {
+            case .done(let outcome):
+                return outcome
 
-        func takeReady() -> Outcome? {
-            guard let result = ready else { return nil }
-            ready = nil
-            guard let element = result else {
-                ready = .some(nil)
-                return .upstreamComplete
-            }
-            return .element(element)
-        }
-
-        func startPullIfNeeded() {
-            guard task == nil, ready == nil else { return }
-            let box = self.box
-            task = Task { [weak self] in
-                let element = await box.next()
-                await self?.deliver(element)
+            case .wait(let current):
+                return await withTaskCancellationHandler {
+                    await withCheckedContinuation { (continuation: CheckedContinuation<Outcome, Never>) in
+                        register(continuation, generation: current, deadline: deadline, clock: clock)
+                    }
+                } onCancel: {
+                    cancel(generation: current)
+                }
             }
         }
 
@@ -90,52 +72,51 @@
             deadline: Clock.`Any`<Swift.Duration>.Instant?,
             clock: Clock.`Any`<Swift.Duration>
         ) {
-            if cancelled {
-                continuation.resume(returning: .upstreamComplete)
-                return
-            }
-            if let outcome = takeReady() {
-                continuation.resume(returning: outcome)
-                return
-            }
-            waiter = continuation
-            if let deadline {
-                timer = Task { [weak self] in
-                    do {
-                        try await clock.sleep(until: deadline)
-                    } catch {}
-                    await self?.expire(generation: current)
+            storage.withLock { storage in
+                if storage.cancelled {
+                    continuation.resume(returning: .upstreamComplete)
+                    return
+                }
+                if let outcome = storage.takeReady() {
+                    continuation.resume(returning: outcome)
+                    return
+                }
+                storage.waiter = continuation
+                if let deadline {
+                    storage.timer = Task { [weak self] in
+                        do {
+                            try await clock.sleep(until: deadline)
+                        } catch {}
+                        self?.expire(generation: current)
+                    }
                 }
             }
         }
 
         func deliver(_ element: Element?) {
-            task = nil
-            ready = .some(element)
-            if let continuation = waiter, let outcome = takeReady() {
-                waiter = nil
-                timer?.cancel()
-                timer = nil
-                continuation.resume(returning: outcome)
+            storage.withLock { storage in
+                storage.task = nil
+                storage.ready = .some(element)
+                if let waiter = storage.waiter, let outcome = storage.takeReady() {
+                    storage.waiter = nil
+                    storage.timer?.cancel()
+                    storage.timer = nil
+                    waiter.resume(returning: outcome)
+                }
             }
         }
 
         func expire(generation current: Int) {
-            guard current == generation, let continuation = waiter else { return }
-            waiter = nil
-            timer = nil
-            continuation.resume(returning: .timerExpired)
+            storage.withLock { storage in
+                guard current == storage.generation, let waiter = storage.waiter else { return }
+                storage.waiter = nil
+                storage.timer = nil
+                waiter.resume(returning: .timerExpired)
+            }
         }
 
         func cancel(generation current: Int) {
-            cancelled = true
-            task?.cancel()
-            task = nil
-            timer?.cancel()
-            timer = nil
-            guard current == generation, let continuation = waiter else { return }
-            waiter = nil
-            continuation.resume(returning: .upstreamComplete)
+            storage.withLock { $0.cancel(generation: current) }
         }
     }
 #endif

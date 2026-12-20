@@ -11,118 +11,75 @@
     extension Async.Stream.Combine {
 
         @usableFromInline
-        actor State<A: Sendable, B: Sendable> {
-            @usableFromInline
-            var latestA: A?
+        final class State<A: Sendable, B: Sendable>: Sendable {
+            // SAFETY: the producers update synchronously and a cancellation handler wakes the waiting receive synchronously, so an actor cannot hold the latest values; the values, the queue, the waiter and the flags change together, which an atomic cannot do.
+            let storage: Lock<Storage>
 
             @usableFromInline
-            var latestB: B?
-
-            @usableFromInline
-            var queue: Queue<(A, B)> = .init()
-
-            @usableFromInline
-            var continuation: CheckedContinuation<(A, B)?, Never>?
-
-            @usableFromInline
-            var aComplete = false
-
-            @usableFromInline
-            var bComplete = false
-
-            @usableFromInline
-            var cancelled = false
-
-            @usableFromInline
-            init() {}
+            init() {
+                self.storage = Lock(Storage())
+            }
         }
     }
 
     extension Async.Stream.Combine.State {
         @usableFromInline
         func updateA(_ value: sending A) {
-            latestA = value
-            emitIfPossible()
+            storage.withLock { storage in
+                storage.latestA = value
+                storage.emit()
+            }
         }
 
         @usableFromInline
         func updateB(_ value: sending B) {
-            latestB = value
-            emitIfPossible()
-        }
-
-        @usableFromInline
-        func emitIfPossible() {
-            guard let a = latestA, let b = latestB else { return }
-
-            if let cont = continuation {
-                continuation = nil
-                cont.resume(returning: (a, b))
-            } else {
-                queue.enqueue((a, b))
+            storage.withLock { storage in
+                storage.latestB = value
+                storage.emit()
             }
         }
 
         @usableFromInline
         func completeA() {
-            aComplete = true
-            checkComplete()
+            storage.withLock { storage in
+                storage.aComplete = true
+                storage.finish()
+            }
         }
 
         @usableFromInline
         func completeB() {
-            bComplete = true
-            checkComplete()
-        }
-
-        @usableFromInline
-        func checkComplete() {
-            if aComplete && bComplete, let cont = continuation {
-                continuation = nil
-                cont.resume(returning: nil)
+            storage.withLock { storage in
+                storage.bComplete = true
+                storage.finish()
             }
         }
 
         @usableFromInline
         func receive() async -> (A, B)? {
-            if !queue.isEmpty {
-                guard let element = queue.dequeue() else {
-                    preconditionFailure("a non-empty queue dequeues an element")
-                }
-                return element
-            }
-
-            if cancelled || (aComplete && bComplete) {
-                return nil
-            }
-
-            return await withTaskCancellationHandler {
-                await withCheckedContinuation { (cont: CheckedContinuation<(A, B)?, Never>) in
-                    registerContinuation(cont)
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { (continuation: CheckedContinuation<(A, B)?, Never>) in
+                    storage.withLock { storage in
+                        if let element = storage.queue.dequeue() {
+                            continuation.resume(returning: element)
+                        } else if storage.isFinished || Task.isCancelled {
+                            if Task.isCancelled { storage.cancelled = true }
+                            continuation.resume(returning: nil)
+                        } else {
+                            storage.continuation = continuation
+                        }
+                    }
                 }
             } onCancel: {
-                // swift-linter:disable:next discarded task
-                // REASON: the cancellation handler is synchronous and nonisolated, so its wake-up hops onto the actor in a task; that task holds nothing and ends after one call.
-                Task { await self.cancelPendingReceive() }
+                cancel()
             }
         }
 
         @usableFromInline
-        func registerContinuation(_ cont: CheckedContinuation<(A, B)?, Never>) {
-            if Task.isCancelled {
-                cancelled = true
-                cont.resume(returning: nil)
-                return
-            }
-            continuation = cont
-        }
-
-        @usableFromInline
-        func cancelPendingReceive() {
-            cancelled = true
-            if let cont = continuation {
-                continuation = nil
-                cont.resume(returning: nil)
+        func cancel() {
+            storage.withLock { storage in
+                storage.cancelled = true
+                storage.finish()
             }
         }
     }

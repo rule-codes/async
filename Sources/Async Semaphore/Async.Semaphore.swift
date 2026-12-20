@@ -362,9 +362,7 @@
         extension Async.Semaphore {
 
             nonisolated(nonsending)
-                // swift-linter:disable:next compound identifier
-                // REASON: the name follows the standard library's scoped-access form `withLock`, as `Mutex.withLock` does; the permit is held only for the closure.
-                public func withPermit<T: Sendable, E: Swift::Error>(
+                public func permit<T: Sendable, E: Swift::Error>(
                     _ body: sending @escaping () async throws(E) -> sending T
                 ) async throws(Either<Async.Semaphore.Error, E>) -> sending T
             {

@@ -16,7 +16,7 @@
 
         extension Async.Broadcast.Subscription {
 
-            public struct Iterator {
+            public struct Iterator: Sendable {
                 let broadcast: Async.Broadcast<Element>
                 let id: UInt64
                 let publication: Async.Publication<Async.Broadcast<Element>.Wait>

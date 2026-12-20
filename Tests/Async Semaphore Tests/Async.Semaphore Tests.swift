@@ -104,12 +104,11 @@
             try await semaphore.wait()
 
             let resumed = Counter()
-            let task = Task {
+            let task = Task.immediate {
                 try await semaphore.wait()
                 resumed.increment()
             }
-
-            await Async.Test.settle { semaphore.metrics.waiters >= 1 }
+            #expect(semaphore.metrics.waiters == 1)
 
             semaphore.signal()
             try await task.value
@@ -122,7 +121,7 @@
         func `WithPermit acquires and releases`() async throws {
             let semaphore = Async.Semaphore(capacity: 1)
 
-            try await semaphore.withPermit {
+            try await semaphore.permit {
                 #expect(semaphore.metrics.outstanding == 1)
             }
 
@@ -159,7 +158,7 @@
 
             await withTaskGroup(of: Void.self) { group in
                 for _ in 0..<3 {
-                    group.addTask {
+                    group.addImmediateTask {
                         do {
                             try await semaphore.wait()
                         } catch {
@@ -167,8 +166,7 @@
                         }
                     }
                 }
-
-                await Async.Test.settle { semaphore.metrics.waiters >= 3 }
+                #expect(semaphore.metrics.waiters == 3)
 
                 semaphore.shutdown()
             }
@@ -202,11 +200,10 @@
             let semaphore = Async.Semaphore(capacity: 1)
             try await semaphore.wait()
 
-            let task = Task {
+            let task = Task.immediate {
                 try await semaphore.wait()
             }
-
-            await Async.Test.settle { semaphore.metrics.waiters >= 1 }
+            #expect(semaphore.metrics.waiters == 1)
 
             task.cancel()
 
@@ -288,7 +285,7 @@
             await withTaskGroup(of: Void.self) { group in
 
                 for i in 0..<3 {
-                    group.addTask {
+                    group.addImmediateTask {
                         do {
                             try await semaphore.wait()
                             order.append(i)
@@ -297,8 +294,7 @@
 
                         }
                     }
-
-                    await Async.Test.settle { semaphore.metrics.waiters >= i + 1 }
+                    #expect(semaphore.metrics.waiters == i + 1)
                 }
 
                 semaphore.signal()
@@ -346,7 +342,7 @@
             let semaphore = Async.Semaphore(capacity: 1)
 
             let task = Task {
-                try await semaphore.withPermit {
+                try await semaphore.permit {
                     try await Task.sleep(for: .milliseconds(100))
                 }
             }

@@ -22,21 +22,17 @@
                 let state = Async.Stream<Element>.Merge.State()
 
                 let task1 = Task {
-                    await state.run { state in
-                        for await element in a {
-                            state.send(element)
-                        }
-                        state.complete()
+                    for await element in a {
+                        state.send(element)
                     }
+                    state.complete()
                 }
 
                 let task2 = Task {
-                    await state.run { state in
-                        for await element in b {
-                            state.send(element)
-                        }
-                        state.complete()
+                    for await element in b {
+                        state.send(element)
                     }
+                    state.complete()
                 }
 
                 let cursor = Async.Stream<Element>.Merge.Cursor(

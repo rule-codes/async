@@ -11,128 +11,99 @@
 
     extension Async.Stream.Map.Flat.Latest {
         @usableFromInline
-        actor State<U: Sendable> {
-            @usableFromInline
-            var innerTask: Task<Void, Never>?
+        final class State<U: Sendable>: Sendable {
+            // SAFETY: the inner task delivers synchronously, and a cancellation handler and the cursor's deinit cancel synchronously, so an actor cannot hold the queue; the queue, the waiter, the inner task and its generation change together, which an atomic cannot do.
+            let storage: Lock<Storage>
 
             @usableFromInline
-            var generation: Int = 0
-
-            @usableFromInline
-            var queue: Queue<U> = .init()
-
-            @usableFromInline
-            var continuation: CheckedContinuation<U?, Never>?
-
-            @usableFromInline
-            var outerDone: Bool = false
-
-            @usableFromInline
-            var innerActive: Bool = false
-
-            @usableFromInline
-            var cancelled: Bool = false
-
-            @usableFromInline
-            init() {}
+            init() {
+                self.storage = Lock(Storage())
+            }
         }
     }
 
     extension Async.Stream.Map.Flat.Latest.State {
         @usableFromInline
         func switchInner(to stream: Async.Stream<U>) {
-            guard !cancelled else { return }
-
-            innerTask?.cancel()
-            generation += 1
-            innerActive = true
-
-            let current = generation
-            innerTask = Task { [self] in
-                for await element in stream {
-                    receiveInner(element, generation: current)
+            storage.withLock { storage in
+                guard !storage.cancelled else { return }
+                storage.innerTask?.cancel()
+                storage.generation += 1
+                storage.innerActive = true
+                let current = storage.generation
+                storage.innerTask = Task { [self] in
+                    for await element in stream {
+                        receiveInner(element, generation: current)
+                    }
+                    finishInner(generation: current)
                 }
-                finishInner(generation: current)
             }
         }
 
         @usableFromInline
         func receiveInner(_ element: sending U, generation current: Int) {
-            guard !cancelled, current == generation else { return }
-
-            if let cont = continuation {
-                continuation = nil
-                cont.resume(returning: element)
-            } else {
-                queue.enqueue(element)
+            storage.withLock { storage in
+                guard !storage.cancelled, current == storage.generation else { return }
+                if let continuation = storage.continuation {
+                    storage.continuation = nil
+                    continuation.resume(returning: element)
+                } else {
+                    storage.queue.enqueue(element)
+                }
             }
         }
 
         @usableFromInline
         func finishInner(generation current: Int) {
-            guard current == generation else { return }
-            innerActive = false
-            resumeIfFinished()
+            storage.withLock { storage in
+                guard current == storage.generation else { return }
+                storage.innerActive = false
+                storage.resumeIfFinished()
+            }
         }
 
         @usableFromInline
         func finishOuter() {
-            outerDone = true
-            resumeIfFinished()
-        }
-
-        @usableFromInline
-        func resumeIfFinished() {
-            if outerDone && !innerActive, let cont = continuation {
-                continuation = nil
-                cont.resume(returning: nil)
+            storage.withLock { storage in
+                storage.outerDone = true
+                storage.resumeIfFinished()
             }
         }
 
         @usableFromInline
         func next() async -> U? {
-            if !queue.isEmpty {
-                guard let element = queue.dequeue() else {
-                    preconditionFailure("a non-empty queue dequeues an element")
-                }
-                return element
-            }
-
-            if cancelled || (outerDone && !innerActive) {
-                return nil
-            }
-
-            return await withTaskCancellationHandler {
-                await withCheckedContinuation { (cont: CheckedContinuation<U?, Never>) in
-                    registerContinuation(cont)
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { (continuation: CheckedContinuation<U?, Never>) in
+                    let cancelled = storage.withLock { storage in
+                        if let element = storage.queue.dequeue() {
+                            continuation.resume(returning: element)
+                        } else if storage.isFinished {
+                            continuation.resume(returning: nil)
+                        } else if Task.isCancelled {
+                            return true
+                        } else {
+                            storage.continuation = continuation
+                        }
+                        return false
+                    }
+                    if cancelled {
+                        cancel()
+                        continuation.resume(returning: nil)
+                    }
                 }
             } onCancel: {
-                // swift-linter:disable:next discarded task
-                // REASON: the cancellation handler is synchronous and nonisolated, so its wake-up hops onto the actor in a task; that task holds nothing and ends after one call.
-                Task { await self.cancel() }
-            }
-        }
-
-        @usableFromInline
-        func registerContinuation(_ cont: CheckedContinuation<U?, Never>) {
-            if Task.isCancelled {
                 cancel()
-                cont.resume(returning: nil)
-                return
             }
-            continuation = cont
         }
 
         @usableFromInline
         func cancel() {
-            cancelled = true
-            innerTask?.cancel()
-            innerTask = nil
-            if let cont = continuation {
-                continuation = nil
-                cont.resume(returning: nil)
+            storage.withLock { storage in
+                storage.cancelled = true
+                storage.innerTask?.cancel()
+                storage.innerTask = nil
+                storage.resumeIfFinished()
             }
         }
     }
-
 #endif
