@@ -83,6 +83,7 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
 }
 
 private final class Counts: Sendable {
+    // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
     private let storage = Mutex([Swift::Int]())
 }
 

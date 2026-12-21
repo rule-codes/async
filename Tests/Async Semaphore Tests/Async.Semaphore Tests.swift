@@ -14,35 +14,31 @@
     }
 
     private final class Counter: Sendable {
-        private let _value: Mutex<Int>
-        private let _peak: Mutex<Int>
+        private let _value: Atomic<Int>
+        private let _peak: Atomic<Int>
 
         init(_ initial: Int = 0) {
-            self._value = Mutex(initial)
-            self._peak = Mutex(initial)
+            self._value = Atomic(initial)
+            self._peak = Atomic(initial)
         }
     }
 
     extension Counter {
-        var value: Int { _value.withLock { $0 } }
-        var peak: Int { _peak.withLock { $0 } }
+        var value: Int { _value.load(ordering: .sequentiallyConsistent) }
+        var peak: Int { _peak.load(ordering: .sequentiallyConsistent) }
 
         func increment() {
-            let current = _value.withLock { val -> Int in
-                val += 1
-                return val
-            }
-            _peak.withLock { p in
-                if current > p { p = current }
-            }
+            let current = _value.add(1, ordering: .sequentiallyConsistent).newValue
+            _peak.max(current, ordering: .sequentiallyConsistent)
         }
 
         func decrement() {
-            _value.withLock { $0 -= 1 }
+            _value.subtract(1, ordering: .sequentiallyConsistent)
         }
     }
 
     private final class Collector<T: Sendable>: Sendable {
+        // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
         private let _values: Mutex<[T]>
 
         init() { self._values = Mutex([]) }
@@ -78,6 +74,7 @@
 
         @Test(.timeLimit(.minutes(1)))
         func `Signalling the semaphore releases a permit`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
             try await semaphore.wait()
             semaphore.signal()
@@ -100,6 +97,7 @@
 
         @Test(.timeLimit(.minutes(1)))
         func `Signal resumes suspended waiter`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
             try await semaphore.wait()
 
@@ -119,6 +117,7 @@
 
         @Test(.timeLimit(.minutes(1)))
         func `WithPermit acquires and releases`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
 
             try await semaphore.permit {
@@ -151,6 +150,7 @@
     extension Async.Semaphore.Test.`Semaphore operations preserve boundary behavior` {
         @Test(.timeLimit(.minutes(1)))
         func `Shutdown wakes all waiters`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
             try await semaphore.wait()
 
@@ -176,6 +176,7 @@
 
         @Test(.timeLimit(.minutes(1)))
         func `Wait after shutdown throws immediately`() async {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
             semaphore.shutdown()
 
@@ -189,6 +190,7 @@
 
         @Test(.timeLimit(.minutes(1)))
         func `Repeated semaphore shutdown preserves its closed state`() {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
             semaphore.shutdown()
             semaphore.shutdown()
@@ -197,6 +199,7 @@
 
         @Test(.timeLimit(.minutes(1)))
         func `Cancellation wakes waiter with error`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
             try await semaphore.wait()
 
@@ -217,6 +220,7 @@
 
         @Test(.timeLimit(.minutes(1)))
         func `Semaphore waiting reports a timeout`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
             try await semaphore.wait()
 
@@ -235,6 +239,7 @@
             async throws
         {
             for _ in 0..<30 {
+                // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
                 let semaphore = Async.Semaphore(capacity: 1)
                 try await semaphore.wait()
 
@@ -259,6 +264,7 @@
             async throws
         {
             for _ in 0..<30 {
+                // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
                 let semaphore = Async.Semaphore(capacity: 1)
                 try await semaphore.wait()
 
@@ -277,6 +283,7 @@
     extension Async.Semaphore.Test.`Semaphore operations compose with their dependencies` {
         @Test(.timeLimit(.minutes(1)))
         func `FIFO ordering under contention`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
             try await semaphore.wait()
 
@@ -339,6 +346,7 @@
 
         @Test(.timeLimit(.minutes(1)))
         func `WithPermit holds permit for body duration`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
 
             let task = Task {
