@@ -25,13 +25,18 @@ let package = Package(
         .library(name: "Async Broadcast", targets: ["Async Broadcast"]),
         .library(name: "Async Stream", targets: ["Async Stream"]),
         .library(name: "Async Fanout", targets: ["Async Fanout"]),
+        .library(name: "Async Backlog", targets: ["Async Backlog"]),
     ],
     traits: [
         .trait(name: "Clock", description: "Async Stream: asynchronous streams, over Clock and Sendability; turns on Dictionary and Semaphore", enabledTraits: ["Dictionary", "Semaphore"]),
         .trait(name: "Dictionary", description: "Async Broadcast: a value sent to every subscriber, over Dictionary; turns on Deque", enabledTraits: ["Deque"]),
         .trait(name: "Deque", description: "Async Channel: values handed from one task to another, over Deque; turns on Waiter", enabledTraits: ["Waiter"]),
         .trait(name: "Waiter", description: "Async Waiter: queues of suspended waiters, over Queue"),
-        .trait(name: "Semaphore", description: "Async Semaphore: a counting semaphore, over Either; turns on Waiter", enabledTraits: ["Waiter"]),
+        .trait(
+            name: "Semaphore",
+            description: "Async Semaphore: a counting semaphore, over Either, and Async Backlog, which runs added work at most a bound at once; turns on Waiter",
+            enabledTraits: ["Waiter"]
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear", "Ring", "Sharing"]),
@@ -287,6 +292,23 @@ let package = Package(
                 .target(name: "Async Stream"),
             ],
             path: "Tests/Async Stream Tests"
+        ),
+        .target(
+            name: "Async Backlog",
+            dependencies: [
+                .target(name: "Async"),
+                .target(name: "Async Semaphore"),
+                .product(name: "Cardinal", package: "cardinal"),
+            ],
+            path: "Sources/Async Backlog"
+        ),
+        .testTarget(
+            name: "Async Backlog Tests",
+            dependencies: [
+                .target(name: "Async"),
+                .target(name: "Async Backlog"),
+            ],
+            path: "Tests/Async Backlog Tests"
         ),
         .target(
             name: "Async Fanout",
