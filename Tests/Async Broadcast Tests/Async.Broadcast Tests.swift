@@ -164,6 +164,35 @@
                 }
 
                 @Test(.timeLimit(.minutes(1)))
+                func `A next in a task that is cancelled already throws and leaves the subscription usable`() async throws {
+                    let broadcast = Async.Broadcast<Int>()
+                    let subscription = broadcast.subscribe()
+
+                    let task = Task {
+                        while !Task.isCancelled { await Async.Test.interleave() }
+                        var iterator = subscription.makeAsyncIterator()
+                        return try await iterator.next()
+                    }
+                    task.cancel()
+                    await #expect(throws: Async.Broadcast<Int>.Error.cancelled) { try await task.value }
+
+                    broadcast.send(1)
+                    var iterator = subscription.makeAsyncIterator()
+                    #expect(try await iterator.next() == 1)
+                }
+
+                @Test(.timeLimit(.minutes(1)))
+                func `A subscription cancelled before it is read ends at once`() async throws {
+                    let broadcast = Async.Broadcast<Int>()
+                    let subscription = broadcast.subscribe()
+                    subscription.cancel()
+                    broadcast.send(1)
+
+                    var iterator = subscription.makeAsyncIterator()
+                    #expect(try await iterator.next() == nil)
+                }
+
+                @Test(.timeLimit(.minutes(1)))
                 func `Elements delivered in order`() async throws {
 
                     let broadcast = Async.Broadcast<Int>(bufferCapacity: 100)

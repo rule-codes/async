@@ -36,6 +36,18 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
     }
 
     @Test(.timeLimit(.minutes(1)))
+    func `Work that does not suspend and work that does give the same results`() async {
+        let fanout = Async.Fanout(jobs: 2)
+        let direct = await fanout.map([1, 2, 3]) { (item: Int) -> Int in item * 2 }
+        let suspending = await fanout.map([1, 2, 3]) { (item: Int) async -> Int in
+            await Async.Test.interleave()
+            return item * 2
+        }
+        #expect(direct == [2, 4, 6])
+        #expect(suspending == direct)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
     func `Every item is measured, and none twice, when the bound is below the population`() async {
         let items = Array(0..<200)
 

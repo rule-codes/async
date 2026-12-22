@@ -21,7 +21,7 @@
         }
 
         private func replay(sharing bufferSize: Cardinal) -> (stream: Self, state: Async.Stream<Element>.Replay.State) {
-            let state = Async.Stream<Element>.Replay.State(bufferSize: Int(clamping: bufferSize))
+            let state = Async.Stream<Element>.Replay.State(bufferSize: bufferSize)
 
             let forwardingTask = Task { [self] in
                 for await element in self {

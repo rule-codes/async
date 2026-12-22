@@ -24,7 +24,7 @@
 
         public func count(_ count: Cardinal) -> Async.Stream<[Element]> {
             Async.Stream<[Element]> { [base] in
-                let state = Async.Stream<Element>.Buffer.Count.State(stream: base, count: Int(clamping: count))
+                let state = Async.Stream<Element>.Buffer.Count.State(stream: base, count: count)
                 return Async.Stream<[Element]>.Iterator {
                     await state.next()
                 }

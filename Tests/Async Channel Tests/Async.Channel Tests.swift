@@ -191,6 +191,19 @@
         }
 
         @Test(arguments: [0, 1, 4] as [Cardinal])
+        func `a next that waits ends when it is cancelled`(capacity: Cardinal) async {
+            let ends = Numbers.ends(capacity: capacity)
+            let slot = Ownership.Slot(ends.receiver)
+            let waiting = Task.immediate {
+                var receiver = slot.take(__unchecked: ())
+                return await failure(&receiver)
+            }
+            waiting.cancel()
+            #expect(await waiting.value == .cancelled)
+            ends.sender.finish()
+        }
+
+        @Test(arguments: [0, 1, 4] as [Cardinal])
         func `a cancelled next loses no value`(capacity: Cardinal) async {
             let ends = Numbers.ends(capacity: capacity)
             let sending = task(ends.sender) { sender in

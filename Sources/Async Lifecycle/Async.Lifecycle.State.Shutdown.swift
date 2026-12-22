@@ -15,10 +15,6 @@ extension Async.Lifecycle.State {
         mutating _read {
             yield unsafe Shutdown(&self)
         }
-        mutating _modify {
-            var view = unsafe Shutdown(&self)
-            yield &view
-        }
     }
 }
 

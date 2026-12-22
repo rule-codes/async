@@ -61,10 +61,7 @@
                                         return (.finished, nil)
                                     }
 
-                                    precondition(
-                                        subscriber.continuation == nil,
-                                        "Broadcast: concurrent next() calls on same subscription"
-                                    )
+                                    precondition(subscriber.continuation == nil)
                                     subscriber.wait.token &+= 1
                                     let token = subscriber.wait.token
                                     subscriber.continuation = continuation

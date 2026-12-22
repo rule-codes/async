@@ -392,4 +392,24 @@
             #expect(metrics.cancellations == 1)
         }
     }
+
+    extension Async.Semaphore.Test.`Semaphore operations preserve boundary behavior` {
+        @Test(.timeLimit(.minutes(1)))
+        func `Cancellation ends a wait that has a timeout before the timeout does`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+            let semaphore = Async.Semaphore(capacity: 1)
+            try await semaphore.wait()
+
+            let task = Task.immediate {
+                try await semaphore.wait(timeout: .seconds(3_600))
+            }
+            #expect(semaphore.metrics.waiters == 1)
+            task.cancel()
+
+            await #expect(throws: Async.Semaphore.Error.cancelled) { try await task.value }
+            #expect(semaphore.metrics.waiters == 0)
+            #expect(semaphore.metrics.cancellations == 1)
+            #expect(semaphore.metrics.timeouts == 0)
+        }
+    }
 #endif

@@ -48,11 +48,7 @@
                     let deadline = clock.now.advanced(by: duration)
                     while true {
                         if clock.now.duration(to: deadline) <= .zero {
-                            let result = progress.drain()
-                            if result.isEmpty && progress.upstreamDone {
-                                return nil
-                            }
-                            return result
+                            return progress.drain()
                         }
 
                         switch await pull.next(until: deadline, clock: clock) {

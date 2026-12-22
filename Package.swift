@@ -181,7 +181,11 @@ let package = Package(
             dependencies: [
                 .target(name: "Async Test Support"),
                 .target(name: "Async"),
+                .target(name: "Async Continuation"),
                 .target(name: "Async Semaphore"),
+                .target(name: "Async Waiter"),
+                .product(name: "Lock", package: "lock"),
+                .product(name: "Queue", package: "queue"),
             ],
             path: "Tests/Async Semaphore Tests"
         ),
@@ -277,6 +281,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Async Test Support"),
                 .target(name: "Async"),
+                .target(name: "Async Broadcast"),
                 .target(name: "Async Promise"),
                 .product(name: "Clock Concurrency", package: "clock", condition: .when(traits: ["Clock"])),
                 .target(name: "Async Stream"),

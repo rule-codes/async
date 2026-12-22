@@ -395,4 +395,33 @@
             }
         }
     }
+
+    extension `Async.Stream Tests`.`Async streams preserve values across composed operations`
+        .`Stream operations preserve boundary behavior`
+    {
+
+        @Test(.timeLimit(.minutes(1)))
+        func `FlatMapLatest ends a suspended consumer when its task is cancelled`() async {
+            let (raw, outer) = AsyncStream<Int>.makeStream()
+            let iterator = Async.Stream(raw).map.flat.latest { Async.Stream.from([$0]) }.makeAsyncIterator()
+
+            let consumer = Task.immediate { await iterator.next() }
+            consumer.cancel()
+
+            #expect(await withDeadline { await consumer.value } == .some(nil))
+            outer.finish()
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `Buffer time ends a suspended consumer long before its window when its task is cancelled`() async {
+            let (raw, upstream) = AsyncStream<Int>.makeStream()
+            let iterator = Async.Stream(raw).buffer.time(.seconds(3_600)).makeAsyncIterator()
+
+            let consumer = Task.immediate { await iterator.next() }
+            consumer.cancel()
+
+            #expect(await withDeadline { await consumer.value } == .some(nil))
+            upstream.finish()
+        }
+    }
 #endif

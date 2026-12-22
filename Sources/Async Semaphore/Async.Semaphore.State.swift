@@ -1,5 +1,6 @@
 #if Semaphore
     public import Async_Lifecycle
+    internal import Async_Precedence
     public import Async
     public import Async_Waiter
     internal import Buffer_Ring
@@ -35,6 +36,25 @@
                 self.lifecycle = .open
                 self.metrics = Metrics()
             }
+        }
+    }
+
+    extension Async.Semaphore.State {
+
+        mutating func outcome(of reason: Async.Waiter.Flag.Reason?) -> Async.Semaphore.Outcome {
+            let outcome: Async.Semaphore.Outcome = Async.Precedence.resolve(
+                [lifecycle.isOpen ? [] : .shutDown, reason == .cancelled ? .cancelled : [], reason == .timedOut ? .timedOut : []],
+                success: .success(()),
+                onShutdown: .failure(.shutdown),
+                onCancelled: .failure(.cancelled),
+                onTimeout: .failure(.timeout)
+            )
+            switch outcome {
+            case .failure(.cancelled): metrics.cancellations += 1
+            case .failure(.timeout): metrics.timeouts += 1
+            default: break
+            }
+            return outcome
         }
     }
 

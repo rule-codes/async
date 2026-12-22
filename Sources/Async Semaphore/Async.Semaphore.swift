@@ -20,7 +20,7 @@
             let _shutdownGate: Async.Gate
 
             public init(capacity: Cardinal) {
-                precondition(capacity >= .one, "Semaphore requires capacity >= 1")
+                precondition(capacity >= .one)
                 self._state = Lock(State(capacity: Int(clamping: capacity)))
                 self._shutdownGate = Async.Gate()
             }
@@ -151,25 +151,7 @@
                         _state.withLock { state in
 
                             if flag.isFlagged {
-                                let outcome: Outcome = Async.Precedence.resolve(
-                                    [!state.lifecycle.isOpen ? .shutDown : [], flag.cancelled ? .cancelled : [], flag.timedOut ? .timedOut : []],
-                                    success: .success(()),
-                                    onShutdown: .failure(.shutdown),
-                                    onCancelled: .failure(.cancelled),
-                                    onTimeout: .failure(.timeout)
-                                )
-
-                                switch outcome {
-                                case .failure(.cancelled):
-                                    state.metrics.cancellations += 1
-
-                                case .failure(.timeout):
-                                    state.metrics.timeouts += 1
-
-                                default:
-                                    break
-                                }
-                                continuation.resume(returning: outcome)
+                                continuation.resume(returning: state.outcome(of: flag.reason))
                                 return
                             }
 
@@ -237,25 +219,7 @@
                         _state.withLock { state in
 
                             if flag.isFlagged {
-                                let outcome: Outcome = Async.Precedence.resolve(
-                                    [!state.lifecycle.isOpen ? .shutDown : [], flag.cancelled ? .cancelled : [], flag.timedOut ? .timedOut : []],
-                                    success: .success(()),
-                                    onShutdown: .failure(.shutdown),
-                                    onCancelled: .failure(.cancelled),
-                                    onTimeout: .failure(.timeout)
-                                )
-
-                                switch outcome {
-                                case .failure(.cancelled):
-                                    state.metrics.cancellations += 1
-
-                                case .failure(.timeout):
-                                    state.metrics.timeouts += 1
-
-                                default:
-                                    break
-                                }
-                                continuation.resume(returning: outcome)
+                                continuation.resume(returning: state.outcome(of: flag.reason))
                                 return
                             }
 
@@ -308,8 +272,6 @@
 
                 var pending: Async.Waiter.Queue.Drain<Async.Waiter.Resumption> = _state.withLock {
                     state in
-                    let currentLifecycle = state.lifecycle
-
                     var flagged = Async.Waiter.Queue.Drain<
                         Async.Waiter.Queue.Flagged<Outcome, Void>
                     >()
@@ -321,29 +283,7 @@
                     while let flaggedEntry = flagged.dequeue() {
                         reapedCount += 1
 
-                        let resumption = flaggedEntry.resumption { reason in
-
-                            let outcome: Outcome = Async.Precedence.resolve(
-                                [currentLifecycle != .open ? .shutDown : [], reason == .cancelled ? .cancelled : [], reason == .timedOut ? .timedOut : []],
-                                success: .success(()),
-                                onShutdown: .failure(.shutdown),
-                                onCancelled: .failure(.cancelled),
-                                onTimeout: .failure(.timeout)
-                            )
-
-                            switch outcome {
-                            case .failure(.cancelled):
-                                state.metrics.cancellations += 1
-
-                            case .failure(.timeout):
-                                state.metrics.timeouts += 1
-
-                            default:
-                                break
-                            }
-                            return outcome
-                        }
-
+                        let resumption = flaggedEntry.resumption { state.outcome(of: $0) }
                         resumptions.enqueue(resumption)
                     }
 

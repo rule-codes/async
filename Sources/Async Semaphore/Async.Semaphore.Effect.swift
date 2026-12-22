@@ -39,35 +39,11 @@
                 >()
                 let eligible = state.waiters.pop(flagged: &flagged)
 
-                let currentLifecycle = state.lifecycle
                 var flaggedCount = 0
                 var skipped = Async.Waiter.Queue.Drain<Async.Waiter.Resumption>()
                 flagged.drain { flaggedEntry in
                     flaggedCount += 1
-
-                    let resumption = flaggedEntry.resumption { reason in
-                        let outcome: Outcome = Async.Precedence.resolve(
-                            [currentLifecycle != .open ? .shutDown : [], reason == .cancelled ? .cancelled : [], reason == .timedOut ? .timedOut : []],
-                            success: .success(()),
-                            onShutdown: .failure(.shutdown),
-                            onCancelled: .failure(.cancelled),
-                            onTimeout: .failure(.timeout)
-                        )
-
-                        switch outcome {
-                        case .failure(.cancelled):
-                            state.metrics.cancellations += 1
-
-                        case .failure(.timeout):
-                            state.metrics.timeouts += 1
-
-                        default:
-                            break
-                        }
-                        return outcome
-                    }
-
-                    skipped.enqueue(resumption)
+                    skipped.enqueue(flaggedEntry.resumption { state.outcome(of: $0) })
                 }
                 state.metrics.waiters -= flaggedCount
 

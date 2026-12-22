@@ -25,10 +25,7 @@
                 private let onLoss: (@Sendable (Loss) -> Void)?
 
                 public init(bufferCapacity: Cardinal = 64, onLoss: (@Sendable (Loss) -> Void)? = nil) {
-                    precondition(
-                        bufferCapacity > .zero,
-                        "Broadcast buffer capacity must be greater than zero"
-                    )
+                    precondition(bufferCapacity > .zero)
                     self.buffer = Buffer(limit: .init(bufferCapacity))
                     self._state = Lock(State())
                     self.onLoss = onLoss

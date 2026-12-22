@@ -1,11 +1,11 @@
 #if Waiter
     import Buffer
     import Buffer_Linear
-    public import Buffer_Ring
+    import Buffer_Ring
     import Buffer_Sharing
     import Memory
     public import Queue
-    public import Storage
+    import Storage
     import Store
     public import Tagged
 
@@ -15,9 +15,6 @@
     }
 
     extension Async.Waiter.Queue {
-
-        public typealias Bounded<Outcome: Sendable, Metadata: ~Copyable & Sendable> =
-            Queue::Queue<Async.Waiter.Entry<Outcome, Metadata>>.Bounded
 
         public typealias Unbounded<Outcome: Sendable, Metadata: ~Copyable & Sendable> =
             Queue::Queue<Async.Waiter.Entry<Outcome, Metadata>>

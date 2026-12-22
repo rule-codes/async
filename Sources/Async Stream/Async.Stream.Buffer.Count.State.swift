@@ -2,7 +2,7 @@
     public import Async
     public import Buffer
     public import Buffer_Ring
-    internal import Cardinal
+    public import Cardinal
     public import Memory
     public import Ownership
     public import Storage
@@ -21,14 +21,9 @@
             var ring: Buffer::Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Element>>.Ring.Bounded
 
             @usableFromInline
-            init(stream: Async.Stream<Element>, count: Int) {
+            init(stream: Async.Stream<Element>, count: Cardinal) {
 
-                let typedCount: Index<Element>.Count
-                do throws(Cardinal.Error) {
-                    typedCount = try Index<Element>.Count(max(1, count))
-                } catch {
-                    preconditionFailure("a count of at least one is a valid count: \(error)")
-                }
+                let typedCount = Index<Element>.Count(Swift::max(.one, count))
                 self.box = Async.Stream<Element>.Iterator.Box(stream.makeAsyncIterator())
                 self.count = typedCount
                 self.ring = Buffer::Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Element>>

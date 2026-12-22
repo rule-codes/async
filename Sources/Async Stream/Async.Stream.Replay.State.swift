@@ -2,7 +2,7 @@
     public import Async
     internal import Buffer
     internal import Buffer_Ring
-    internal import Cardinal
+    public import Cardinal
     internal import Memory
     internal import Storage
 
@@ -14,13 +14,8 @@
             let storage: Lock<Storage>
 
             @usableFromInline
-            init(bufferSize: Int) {
-                let capacity: Index<Element>.Count
-                do throws(Cardinal.Error) {
-                    capacity = try Index<Element>.Count(max(1, bufferSize))
-                } catch {
-                    preconditionFailure("a capacity of at least one is a valid count: \(error)")
-                }
+            init(bufferSize: Cardinal) {
+                let capacity = Index<Element>.Count(Swift::max(.one, bufferSize))
                 self.storage = Lock(Storage(ring: .init(minimumCapacity: capacity)))
             }
         }
