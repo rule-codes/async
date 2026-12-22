@@ -1,23 +1,174 @@
 # async
 
-Use this package when you are building a concurrency type yourself and need one of its small parts: a lock (`Async.Mutex<Value>`), a one-shot value that many waiters await (`Async.Promise<Value>`, `Async.Gate`), a single-slot hand-off (`Async.Publication<Value>`), a shutdown state (`Async.Lifecycle.State`), an outcome tie-break (`Async.Precedence`) or a deferred async computation (`Async.Callback<Value>`). 
+Use this package when you are building a concurrency type yourself and need one of its small parts: a lock (Async.Mutex<Value>), a one-shot value that many waiters await (Async.Promise<Value>, Async.Gate), a cancellation source with handlers (Async.Cancellation.Source), a single-slot hand-off (Async.Publication<Value>), a backpressure...
 
-Use `Async Channel`, behind the trait `Deque`, to hand values from one task to another. `Async.Channel.ends(capacity:)` gives a sender and a receiver; `unbounded()` gives a pair without a limit. Neither end can be copied: `another()` makes a second sender. For bytes, use the package stream.
+Class: atom.
 
-## Laws
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
 
-- `Async.Mutex<Value>` is not reentrant. Under Embedded Swift, or where none of Darwin, Synchronization or Kernel_Thread is available, it is a plain box with no locking: `withLockIfAvailable` always runs its body. Use it there only from one thread.
-- `Async.Promise<Value>`: the first `fulfill` wins; later calls return `false` and leave the value unchanged. Every waiter receives the value. Waiters registered before fulfillment are resumed by the fulfilling caller, in registration order, after the lock is released, so `wait` callbacks run on that caller; a `wait` after fulfillment runs its callback at once on its own caller. `value()` ignores task cancellation: a cancelled awaiter keeps waiting and receives the value.
-- `Async.Publication<Value>`: the latest `publish` overwrites any untaken value; `take()` empties the slot, so of concurrent `take()` calls exactly one receives the value.
-- `Async.Lifecycle.State`: `shutdown.begin()` succeeds only from `open` and `shutdown.complete()` only from `closing`; otherwise they return `false` and leave the state unchanged, so `closing` cannot be skipped.
-- `Async.Precedence.resolve`: shutdown beats cancelled beats timeout beats success, and only the chosen outcome is evaluated.
-- `Async.Callback<Value>` runs nothing until called, runs again on every call (nothing is cached), and runs in the caller's isolation, through `map` and `flatMap` too. `flatMap` with `init(value:)` satisfies left and right identity. The function given to `init(wrapping:)` must call its completion exactly once: twice traps, never suspends the caller forever.
-- `Async.Continuation<T>` built from a `CheckedContinuation` must be resumed exactly once; built from a callback, each `resume(returning:)` calls the callback again.
+## Install
 
-### Async Channel
+- `.package(url: "https://github.com/rule-codes/async", branch: "main")`
+- `.product(name: "Async Callback", package: "async")`
+- `.product(name: "Async Continuation", package: "async")`
+- `.product(name: "Async Lifecycle", package: "async")`
+- `.product(name: "Async Precedence", package: "async")`
+- `.product(name: "Async Promise", package: "async")`
+- `.product(name: "Async Publication", package: "async")`
+- `.product(name: "Async", package: "async")`
+- `.product(name: "Async Waiter", package: "async")`
+- `.product(name: "Async Semaphore", package: "async")`
+- `.product(name: "Async Channel", package: "async")`
+- `.product(name: "Async Broadcast", package: "async")`
+- `.product(name: "Async Stream", package: "async")`
+- `.product(name: "Async Fanout", package: "async")`
 
-- A channel holds at most `capacity` values. With capacity 0 a send goes through only when a receiver takes the value. `send` waits for a place; `offer` never waits.
-- A value that does not go through comes back in `Sent.refused`, with the reason.
-- The end is `nil`, and it stays. It comes when every sender has called `finish()`. A sender that is dropped without it is a cut, which `next()` throws after the last value, and throws again.
-- A receiver that is dropped refuses every sender that waits and every later value.
-- A cancelled `next()` throws and loses no value. A cancelled `send` gives its value back, unless the value went through first.
+## Products
+
+- `Async Callback` (library)
+- `Async Continuation` (library)
+- `Async Lifecycle` (library)
+- `Async Precedence` (library)
+- `Async Promise` (library)
+- `Async Publication` (library)
+- `Async` (library)
+- `Async Waiter` (library)
+- `Async Semaphore` (library)
+- `Async Channel` (library)
+- `Async Broadcast` (library)
+- `Async Stream` (library)
+- `Async Fanout` (library)
+
+## Traits
+
+- `Clock`
+- `Dictionary`
+- `Deque`
+- `Waiter`
+- `Semaphore`
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### Async
+
+- `Async` (enum)
+
+### Async_Broadcast
+
+- `Async.Broadcast` (class)
+- `Async.Broadcast.Error` (enum)
+- `Async.Broadcast.Loss` (struct)
+- `Async.Broadcast.Loss.Reason` (enum)
+- `Async.Broadcast.Next` (enum)
+- `Async.Broadcast.Subscription` (struct)
+- `Async.Broadcast.Subscription.Iterator` (struct)
+
+### Async_Callback
+
+- `Async.Callback` (struct)
+
+### Async_Channel
+
+- `Async.Channel` (enum)
+- `Async.Channel.Ends` (struct)
+- `Async.Channel.Interruption` (enum)
+- `Async.Channel.Receiver` (struct)
+- `Async.Channel.Refusal` (enum)
+- `Async.Channel.Sender` (struct)
+- `Async.Channel.Sent` (enum)
+
+### Async_Continuation
+
+- `Async.Continuation` (struct)
+- `Async.Continuation.Unsafe` (struct)
+
+### Async_Fanout
+
+- `Async.Fanout` (struct)
+
+### Async_Lifecycle
+
+- `Async.Lifecycle` (enum)
+- `Async.Lifecycle.Error` (enum)
+- `Async.Lifecycle.State` (enum)
+- `Async.Lifecycle.State.Shutdown` (struct)
+
+### Async_Precedence
+
+- `Async.Precedence` (enum)
+- `Async.Precedence.Condition` (struct)
+
+### Async_Promise
+
+- `Async.Gate` (typealias)
+- `Async.Promise` (class)
+
+### Async_Publication
+
+- `Async.Publication` (class)
+
+### Async_Semaphore
+
+- `Async.Semaphore` (class)
+- `Async.Semaphore.Error` (typealias)
+- `Async.Semaphore.Metrics` (struct)
+
+### Async_Stream
+
+- `Async.Stream` (struct)
+- `Async.Stream.AsyncIterator` (typealias)
+- `Async.Stream.Buffer` (struct)
+- `Async.Stream.Buffer.Count` (enum)
+- `Async.Stream.Buffer.Time` (enum)
+- `Async.Stream.Buffer.Window` (enum)
+- `Async.Stream.Combine` (struct)
+- `Async.Stream.Concat` (struct)
+- `Async.Stream.Connectable` (struct)
+- `Async.Stream.Debounce` (enum)
+- `Async.Stream.Distinct` (struct)
+- `Async.Stream.Drop` (struct)
+- `Async.Stream.Interval` (enum)
+- `Async.Stream.Iterator` (struct)
+- `Async.Stream.Iterator.Box` (typealias)
+- `Async.Stream.Last` (enum)
+- `Async.Stream.Latest` (struct)
+- `Async.Stream.Map` (struct)
+- `Async.Stream.Map.Flat` (struct)
+- `Async.Stream.Map.Flat.Latest` (enum)
+- `Async.Stream.Merge` (struct)
+- `Async.Stream.Prefix` (struct)
+- `Async.Stream.Repeat` (enum)
+- `Async.Stream.Repeat.Interval` (enum)
+- `Async.Stream.Replay` (enum)
+- `Async.Stream.Sample` (struct)
+- `Async.Stream.Scan` (enum)
+- `Async.Stream.Share` (enum)
+- `Async.Stream.Throttle` (enum)
+- `Async.Stream.Timer` (enum)
+- `Async.Stream.Timer.Value` (enum)
+- `Async.Stream.Transducer` (struct)
+- `Async.Stream.Unfold` (enum)
+- `Async.Stream.Zip` (struct)
+
+### Async_Waiter
+
+- `Async.Waiter` (enum)
+- `Async.Waiter.Entry` (struct)
+- `Async.Waiter.Flag` (class)
+- `Async.Waiter.Flag.Reason` (enum)
+- `Async.Waiter.Queue` (enum)
+- `Async.Waiter.Queue.Bounded` (typealias)
+- `Async.Waiter.Queue.Drain` (typealias)
+- `Async.Waiter.Queue.Flagged` (struct)
+- `Async.Waiter.Queue.Flagged.Split` (struct)
+- `Async.Waiter.Queue.Metadata` (typealias)
+- `Async.Waiter.Queue.Unbounded` (typealias)
+- `Async.Waiter.Resumption` (struct)
