@@ -29,6 +29,11 @@
                 state.metrics.releases += 1
                 state.metrics.outstanding -= 1
 
+                guard !state.waiters.isEmpty else {
+                    state.available += 1
+                    return .none
+                }
+
                 var flagged = Async.Waiter.Queue.Drain<
                     Async.Waiter.Queue.Flagged<Outcome, Void>
                 >()

@@ -41,7 +41,10 @@ extension Async.Fanout {
                 group.addTask { (offset: offset, value: work(item)) }
                 next += 1
             }
-            return results.compactMap { $0 }
+            var values: [Result] = []
+            values.reserveCapacity(items.count)
+            for case let value? in results { values.append(value) }
+            return values
         }
     }
 }
@@ -75,7 +78,10 @@ extension Async.Fanout {
                 group.addTask { (offset: offset, value: await work(item)) }
                 next += 1
             }
-            return results.compactMap { $0 }
+            var values: [Result] = []
+            values.reserveCapacity(items.count)
+            for case let value? in results { values.append(value) }
+            return values
         }
     }
 }

@@ -30,11 +30,11 @@
     extension Async.Semaphore {
 
         public func shutdown() {
-            let resumptions: Async.Waiter.Queue.Drain<Async.Waiter.Resumption> = _state.withLock {
+            let resumptions: Async.Waiter.Queue.Drain<Async.Waiter.Resumption>? = _state.withLock {
                 state in
 
                 guard state.lifecycle.shutdown.begin() else {
-                    return Async.Waiter.Queue.Drain<Async.Waiter.Resumption>()
+                    return nil
                 }
 
                 var pending = Async.Waiter.Queue.Drain<Async.Waiter.Resumption>()
@@ -48,8 +48,9 @@
                 return pending
             }
 
-            var toResume = resumptions
-            toResume.drain { $0.resume() }
+            if var toResume = consume resumptions {
+                toResume.drain { $0.resume() }
+            }
 
             _ = _shutdownGate.open()
         }

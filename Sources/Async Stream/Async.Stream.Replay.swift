@@ -10,12 +10,17 @@
     extension Async.Stream {
 
         public func replay(bufferSize: Cardinal) -> Self {
-            replay(instrumented: bufferSize).stream
+            replay(sharing: bufferSize).stream
         }
 
         package func replay(
             instrumented bufferSize: Cardinal
         ) -> (stream: Self, subscriptionCount: @Sendable () async -> Int) {
+            let (stream, state) = replay(sharing: bufferSize)
+            return (stream, { state.subscriptionCount })
+        }
+
+        private func replay(sharing bufferSize: Cardinal) -> (stream: Self, state: Async.Stream<Element>.Replay.State) {
             let state = Async.Stream<Element>.Replay.State(bufferSize: Int(clamping: bufferSize))
 
             let forwardingTask = Task { [self] in
@@ -33,7 +38,7 @@
                     await wrapper.next()
                 }
             }
-            return (stream, { state.subscriptionCount })
+            return (stream, state)
         }
     }
 #endif

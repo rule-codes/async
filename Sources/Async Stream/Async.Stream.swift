@@ -41,6 +41,7 @@
     }
 
     extension Async.Stream {
+        @inlinable
         public static var empty: Self {
             Self { Iterator { nil } }
         }
@@ -60,7 +61,7 @@
         }
 
         public static func just(_ value: Element) -> Self {
-            from([value])
+            repeating(value, count: .one)
         }
 
         public static func from<S: Swift::Sequence & Sendable>(_ sequence: S) -> Self
