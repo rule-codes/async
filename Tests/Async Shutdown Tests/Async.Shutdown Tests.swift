@@ -104,6 +104,27 @@ struct `Async.Shutdown Tests` {
         }
     }
 
+    @Test func `shielded work sees no request of the scopes around it, and one of a scope inside it`() async throws {
+        let outer = Async.Shutdown()
+        try await outer.scope {
+            outer.request()
+            try await Async.Shutdown.shielding {
+                #expect(!Async.Shutdown.isRequested)
+                let inner = Async.Shutdown()
+                try await inner.scope {
+                    async let isSeen = Async.Shutdown.isRequested
+                    #expect(await !isSeen)
+                    inner.request()
+                    try await Async.Shutdown.wait()
+                }
+            }
+            #expect(Async.Shutdown.isRequested)
+        }
+        await #expect(throws: Failure.stated) {
+            try await Async.Shutdown.shielding { () async throws(Failure) in throw Failure.stated }
+        }
+    }
+
     @Test func `a request to the outer scope reaches the inner one, and one to the inner scope stays there`() async throws {
         let outer = Async.Shutdown()
         let inner = Async.Shutdown()

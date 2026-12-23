@@ -47,6 +47,29 @@
         }
 
         nonisolated(nonsending)
+            public static func shielding<Success, Failure: Swift.Error>(
+                _ operation: nonisolated(nonsending) () async throws(Failure) -> Success
+            ) async throws(Failure) -> Success
+        {
+            try await scoped(to: nil, operation)
+        }
+
+        nonisolated(nonsending)
+            private static func scoped<Success, Failure: Swift.Error>(
+                to shutdown: Async.Shutdown?,
+                _ operation: nonisolated(nonsending) () async throws(Failure) -> Success
+            ) async throws(Failure) -> Success
+        {
+            try await $current.withValue(shutdown) { () async -> Result<Success, Failure> in
+                do throws(Failure) {
+                    return .success(try await operation())
+                } catch {
+                    return .failure(error)
+                }
+            }.get()
+        }
+
+        nonisolated(nonsending)
             public static func cancelling<Success: Sendable, Failure: Swift.Error>(
                 _ operation: @escaping @Sendable () async throws(Failure) -> Success
             ) async throws(Failure) -> Success
@@ -99,13 +122,7 @@
             let inner = Async.Shutdown()
             inner.follow(self)
             if let outer = Self.current { inner.follow(outer) }
-            return try await Self.$current.withValue(inner) { () async -> Result<Success, Failure> in
-                do throws(Failure) {
-                    return .success(try await operation())
-                } catch {
-                    return .failure(error)
-                }
-            }.get()
+            return try await Self.scoped(to: inner, operation)
         }
     }
 
