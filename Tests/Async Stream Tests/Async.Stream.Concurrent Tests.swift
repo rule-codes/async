@@ -6,7 +6,7 @@
     import Synchronization
     import Testing
 
-    private final class Meeting: Clock.Nonsending, Sendable {
+    private final class Meeting: Clock.`Protocol`, Sendable {
         let arrived = Atomic(0)
         let both = Async.Gate()
         let base = Swift::ContinuousClock()

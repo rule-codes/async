@@ -79,7 +79,7 @@
 
         public func debounce(
             _ duration: Swift.Duration,
-            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
+            clock: some Clock.`Protocol`<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self {
             Self { [self] in
                 let state = Async.Stream<Element>.Debounce.State(
@@ -192,7 +192,7 @@
             _ value: Element,
             every interval: Swift.Duration,
             count: Cardinal? = nil,
-            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
+            clock: some Clock.`Protocol`<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self {
             Self {
                 let state = Async.Stream<Element>.Repeat.Interval.State(
@@ -232,7 +232,7 @@
 
         public func throttle(
             _ duration: Swift.Duration,
-            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
+            clock: some Clock.`Protocol`<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self {
             Self { [self] in
                 let state = Async.Stream<Element>.Throttle.State(
@@ -251,7 +251,7 @@
 
         public static func timer(
             after delay: Swift.Duration,
-            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
+            clock: some Clock.`Protocol`<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self where Element == Void {
             Self {
                 let state = Async.Stream<Void>.Timer.State(delay: delay, clock: Clock.`Any`(clock))
@@ -267,7 +267,7 @@
         public static func timer(
             after delay: Swift.Duration,
             value: Element,
-            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
+            clock: some Clock.`Protocol`<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self {
             Self {
                 let state = Async.Stream<Element>.Timer.Value.State(
@@ -316,7 +316,7 @@
 
         public func delay(
             _ duration: Swift.Duration,
-            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
+            clock: some Clock.`Protocol`<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self {
             let clock = Clock.`Any`(clock)
             return Self { [self] in
@@ -338,7 +338,7 @@
 
         public func timeout(
             _ duration: Swift.Duration,
-            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
+            clock: some Clock.`Protocol`<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self {
             let clock = Clock.`Any`(clock)
             return Self { [self] in

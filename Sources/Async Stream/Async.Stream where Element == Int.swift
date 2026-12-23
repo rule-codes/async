@@ -6,7 +6,7 @@
 
         public static func interval(
             _ duration: Swift.Duration,
-            clock: some Clock.Nonsending<Swift.Duration> = Swift::ContinuousClock()
+            clock: some Clock.`Protocol`<Swift.Duration> = Swift::ContinuousClock()
         ) -> Self {
             Self {
                 let state = Async.Stream<Int>.Interval.State(
