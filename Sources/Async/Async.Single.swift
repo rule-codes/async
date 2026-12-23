@@ -1,5 +1,5 @@
 import Synchronization
-import _Concurrency
+public import _Concurrency
 
 extension Async {
 
