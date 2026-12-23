@@ -7,15 +7,24 @@
 
                 let line: Line
 
+                var isShared = false
+
                 init(_ line: Line) { self.line = line }
 
-                deinit { line.abandon() }
+                deinit {
+                    if !isShared { line.abandon() }
+                }
             }
         }
 
         extension Async.Channel.Receiver where Element: ~Copyable {
 
             public mutating func poll() -> sending Element? { line.poll() }
+
+            public consuming func share() -> Shared {
+                isShared = true
+                return Shared(line)
+            }
         }
 
         extension Async.Channel.Receiver: Iterator.Async.`Protocol` where Element: ~Copyable {

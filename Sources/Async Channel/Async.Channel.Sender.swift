@@ -30,6 +30,17 @@
                 line.offer(element)
             }
 
+            public func push(_ element: consuming sending Element) -> sending Async.Channel<Element, Failure>.Pushed {
+                line.push(element)
+            }
+
+            @discardableResult
+            public func watch(
+                _ call: @escaping @Sendable (Async.Channel<Element, Failure>.Room) -> Void
+            ) -> Async.Channel<Element, Failure>.Watch {
+                line.watch(call)
+            }
+
             public consuming func finish() { end = .finished }
 
             public consuming func fail(_ failure: Failure) { end = .failed(failure) }

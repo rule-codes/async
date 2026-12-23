@@ -15,33 +15,45 @@
                 // SAFETY: offer is synchronous, a dropped end leaves in its deinit, and a cancellation handler takes a waiting task out, so an actor cannot hold the channel; the values and the waiting tasks change together, which an atomic cannot do.
                 let state: Lock<State>
 
-                init(capacity: Cardinal?) { state = Lock(State(capacity: capacity)) }
+                let size: (@Sendable (borrowing Element) -> Cardinal)?
+
+                init(limit: Limit, size: (@Sendable (borrowing Element) -> Cardinal)? = nil) {
+                    self.size = size
+                    self.state = Lock(State(limit: limit, isMeasured: size != nil))
+                }
             }
         }
 
         extension Async.Channel.Line where Element: ~Copyable {
 
+            func measure(_ element: borrowing Element) -> UInt {
+                guard let size else { return 1 }
+                return UInt(size(element))
+            }
+
             func join() { state.withLock { $0.senders += 1 } }
 
             func leave(_ end: Async.Channel<Element, Failure>.End) {
-                let receiver = state.withLock { $0.leave(end) }
-                receiver?.resume(returning: .look)
+                let wakes = state.withLock { $0.leave(end) }
+                wakes.run()
             }
 
             func abandon() {
                 var left = state.withLock { $0.abandon() }
                 left.waiting.drain { $0.continuation.resume(returning: .closed) }
+                for watch in left.watches { watch.fire(.closed) }
             }
         }
 
         extension Async.Channel.Line where Element: ~Copyable {
 
             func offer(_ element: consuming sending Element) -> sending Async.Channel<Element, Failure>.Sent {
+                let size = measure(element)
                 var element: Element? = consume element
-                let answer = unsafe state.unchecked { $0.admit(&element) }
+                let answer = unsafe state.unchecked { $0.admit(&element, size: size) }
                 switch consume answer {
-                case .admitted(let receiver):
-                    receiver?.resume(returning: .look)
+                case .admitted(let wakes):
+                    wakes.run()
                     return .sent
 
                 case .refused(let refusal):
@@ -50,6 +62,29 @@
                     nonisolated(unsafe) let held = element
                     return unsafe .refused(held, refusal)
                 }
+            }
+
+            func push(_ element: consuming sending Element) -> sending Async.Channel<Element, Failure>.Pushed {
+                let size = measure(element)
+                var element: Element? = consume element
+                var wakes = Wakes()
+                let room = unsafe state.unchecked { $0.force(&element, size: size, &wakes) }
+                wakes.run()
+                guard let room else {
+                    guard let element = element.take() else { return .full }
+                    // SAFETY: the element came in as sending, and the line did not keep it.
+                    nonisolated(unsafe) let held = element
+                    return unsafe .closed(held)
+                }
+                return room ? .ready : .full
+            }
+
+            func watch(
+                _ call: @escaping @Sendable (Async.Channel<Element, Failure>.Room) -> Void
+            ) -> Async.Channel<Element, Failure>.Watch {
+                let watch = Async.Channel<Element, Failure>.Watch(call)
+                if let room = state.withLock({ $0.watch(watch) }) { watch.fire(room) }
+                return watch
             }
 
             func send(_ element: consuming sending Element) async -> sending Async.Channel<Element, Failure>.Sent {
@@ -63,17 +98,24 @@
 
             func wait(_ slot: Ownership.Slot<Element>) async -> sending Async.Channel<Element, Failure>.Sent {
                 let flag = Async.Waiter.Flag()
+                var size: UInt = 1
+                if self.size != nil {
+                    let element = slot.take(__unchecked: ())
+                    size = measure(element)
+                    slot.store(__unchecked: element)
+                }
+                let parcel = Parcel(slot: slot, size: size)
                 let refusal = await withTaskCancellationHandler {
                     await withCheckedContinuation { (continuation: CheckedContinuation<Async.Channel<Element, Failure>.Refusal?, Never>) in
                         let answer = state.withLock { state in
-                            state.wait(Async.Waiter.Entry(continuation: Async.Continuation(continuation), flag: flag, metadata: slot))
+                            state.wait(Async.Waiter.Entry(continuation: Async.Continuation(continuation), flag: flag, metadata: parcel))
                         }
                         switch consume answer {
                         case .waits: break
                         case .refused(let refusal): continuation.resume(returning: refusal)
 
-                        case .admitted(let receiver):
-                            receiver?.resume(returning: .look)
+                        case .admitted(let wakes):
+                            wakes.run()
                             continuation.resume(returning: nil)
                         }
                     }
@@ -92,8 +134,8 @@
             func poll() -> sending Element? {
                 let step = state.withLock { $0.take() }
                 switch consume step {
-                case .element(let element, let sender):
-                    sender?.resume(returning: nil)
+                case .element(let element, let wakes):
+                    wakes.run()
                     return element
 
                 case .end: return nil
@@ -106,32 +148,93 @@
                 while true {
                     let step = state.withLock { $0.take() }
                     switch consume step {
-                    case .element(let element, let sender):
-                        sender?.resume(returning: nil)
+                    case .element(let element, let wakes):
+                        wakes.run()
                         return element
 
-                    case .end(.finished): return nil
-                    case .end(.cut): throw .cut
-                    case .end(.failed(let failure)): throw .failed(failure)
+                    case .end(let end):
+                        try close(end)
+                        return nil
+
                     case .wait: if await wait() == .cancelled { throw .cancelled }
                     }
+                }
+            }
+
+            func close(
+                _ end: Async.Channel<Element, Failure>.End
+            ) throws(Async.Channel<Element, Failure>.Interruption) {
+                switch end {
+                case .finished: return
+                case .cut: throw .cut
+                case .failed(let failure): throw .failed(failure)
                 }
             }
 
             func wait() async -> Wake {
                 await withTaskCancellationHandler {
                     await unsafe withUnsafeContinuation { (continuation: UnsafeContinuation<Wake, Never>) in
+                        var wakes = Wakes()
                         let wake = state.withLock { state -> Wake? in
                             if Task.isCancelled { return .cancelled }
                             if state.isReady { return .look }
                             state.receiver = unsafe Async.Continuation.Unsafe(continuation)
+                            state.signal(&wakes)
                             return nil
                         }
+                        wakes.run()
                         if let wake { unsafe continuation.resume(returning: wake) }
                     }
                 } onCancel: {
                     let receiver = state.withLock { $0.receiver.take() }
                     receiver?.resume(returning: .cancelled)
+                }
+            }
+
+            func share() async throws(Async.Channel<Element, Failure>.Interruption) -> sending Element? {
+                guard !Task.isCancelled else { throw .cancelled }
+                let step = state.withLock { $0.take() }
+                switch consume step {
+                case .element(let element, let wakes):
+                    wakes.run()
+                    return element
+
+                case .end(let end):
+                    try close(end)
+                    return nil
+
+                case .wait: break
+                }
+                let slot = Ownership.Slot<Element>()
+                switch await deliver(into: slot) {
+                case .element: return slot.take(__unchecked: ())
+                case .cancelled: throw .cancelled
+
+                case .end(let end):
+                    try close(end)
+                    return nil
+                }
+            }
+
+            func deliver(into slot: Ownership.Slot<Element>) async -> Delivery {
+                let flag = Async.Waiter.Flag()
+                return await withTaskCancellationHandler {
+                    await withCheckedContinuation { (continuation: CheckedContinuation<Delivery, Never>) in
+                        let answer = state.withLock { state in
+                            state.ask(Async.Waiter.Entry(continuation: Async.Continuation(continuation), flag: flag, metadata: slot))
+                        }
+                        switch consume answer {
+                        case .done(let delivery, let wakes):
+                            wakes.run()
+                            continuation.resume(returning: delivery)
+
+                        case .waits(let wakes): wakes.run()
+                        }
+                    }
+                } onCancel: {
+                    flag.cancel()
+                    var withdrawn = state.withLock { $0.withdrawn() }
+                    withdrawn.drain { $0.entry.continuation.resume(returning: .cancelled) }
                 }
             }
         }

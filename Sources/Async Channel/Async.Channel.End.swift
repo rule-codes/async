@@ -3,7 +3,7 @@
 
         extension Async.Channel where Element: ~Copyable {
 
-            enum End {
+            enum End: Sendable {
 
                 case finished
 

@@ -1,13 +1,11 @@
 #if Deque
     #if !hasFeature(Embedded)
 
-        import Async_Waiter
-
         extension Async.Channel.Line where Element: ~Copyable {
 
             enum Step: ~Copyable {
 
-                case element(Element, sender: Async.Continuation<Async.Channel<Element, Failure>.Refusal?>?)
+                case element(Element, Wakes)
 
                 case end(Async.Channel<Element, Failure>.End)
 
