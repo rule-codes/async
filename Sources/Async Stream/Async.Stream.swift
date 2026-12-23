@@ -377,7 +377,7 @@
     extension Async.Stream {
 
         @discardableResult
-        public func forward(to broadcast: Async.Broadcast<Element>) -> Task<Void, Never> {
+        public func forward(to broadcast: Async.Broadcast<Element, Never>) -> Task<Void, Never> {
             Task {
                 for await element in self {
                     broadcast.send(element)
@@ -389,7 +389,7 @@
 
     extension Async.Stream {
 
-        public init(from broadcast: Async.Broadcast<Element>) {
+        public init(from broadcast: Async.Broadcast<Element, Never>) {
             self.init {
                 let subscription = broadcast.subscribe()
                 let box = Async.Stream<Element>.Iterator.Box(subscription.makeAsyncIterator())
@@ -402,7 +402,7 @@
 
     extension Async.Stream {
 
-        public init(from subscription: Async.Broadcast<Element>.Subscription) {
+        public init(from subscription: Async.Broadcast<Element, Never>.Subscription) {
             self.init {
                 let box = Async.Stream<Element>.Iterator.Box(subscription.makeAsyncIterator())
                 return Iterator {

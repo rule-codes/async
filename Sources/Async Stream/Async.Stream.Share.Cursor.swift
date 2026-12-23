@@ -8,9 +8,9 @@
         @usableFromInline
         final class Cursor: Sendable {
             @usableFromInline
-            let subscription: Async.Broadcast<Element>.Subscription
+            let subscription: Async.Broadcast<Element, Never>.Subscription
 
-            let iterator: Async.Semaphore.Exclusive<Async.Broadcast<Element>.Subscription.AsyncIterator>
+            let iterator: Async.Semaphore.Exclusive<Async.Broadcast<Element, Never>.Subscription.AsyncIterator>
 
             @usableFromInline
             let keepAlive: Async.Stream<Element>.Share.State
@@ -34,7 +34,7 @@
         func next() async -> Element? {
             do throws(Async.Semaphore.Error) {
                 return try await iterator.access { iterator in
-                    do throws(Async.Broadcast<Element>.Error) {
+                    do throws(Async.Broadcast<Element, Never>.Interruption) {
                         return try await iterator.next()
                     } catch {
                         return nil

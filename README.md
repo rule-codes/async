@@ -68,7 +68,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ### Async_Broadcast
 
 - `Async.Broadcast` (class)
-- `Async.Broadcast.Error` (enum)
+- `Async.Broadcast.Bound` (enum)
+- `Async.Broadcast.Interruption` (enum)
 - `Async.Broadcast.Loss` (struct)
 - `Async.Broadcast.Loss.Reason` (enum)
 - `Async.Broadcast.Next` (enum)

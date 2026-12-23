@@ -17,55 +17,56 @@
         extension Async.Broadcast.Subscription {
 
             public struct Iterator: Sendable {
-                let broadcast: Async.Broadcast<Element>
-                let id: UInt64
-                let publication: Async.Publication<Async.Broadcast<Element>.Wait>
+                let membership: Async.Broadcast<Element, Failure>.Membership
+                let publication: Async.Publication<Async.Broadcast<Element, Failure>.Wait>
             }
         }
 
         extension Async.Broadcast.Subscription.Iterator: AsyncIteratorProtocol {
 
             nonisolated(nonsending)
-                public mutating func next() async throws(Async.Broadcast<Element>.Error) -> Element?
+                public mutating func next() async throws(Async.Broadcast<Element, Failure>.Interruption) -> Element?
             {
 
-                let broadcast = self.broadcast
-                let id = self.id
+                let broadcast = membership.broadcast
+                let id = membership.id
 
                 let publication = self.publication
                 _ = publication.take()
 
-                let result: Async.Broadcast<Element>.Next.Outcome = await withTaskCancellationHandler {
+                let result: Async.Broadcast<Element, Failure>.Next.Outcome = await withTaskCancellationHandler {
                     await withCheckedContinuation { continuation in
 
-                        let (immediateResult, installedWait): (Async.Broadcast<Element>.Next.Outcome?, Async.Broadcast<Element>.Wait?) =
+                        let (immediateResult, installedWait): (Async.Broadcast<Element, Failure>.Next.Outcome?, Async.Broadcast<Element, Failure>.Wait?) =
                             broadcast._state.withLock { state in
+                                let first = state.first
                                 let resolved = state.subscribers.modify(forKey: id) {
                                     subscriber -> (
-                                        Async.Broadcast<Element>.Next.Outcome?,
-                                        Async.Broadcast<Element>.Wait?
+                                        Async.Broadcast<Element, Failure>.Next.Outcome?,
+                                        Async.Broadcast<Element, Failure>.Wait?
                                     ) in
 
                                     let cursor = subscriber.cursor
-                                    var buffered: Element? = nil
                                     if cursor < state.next.index {
-                                        let first = state.next.index - UInt64(Int(clamping: state.buffer.count))
-                                        buffered = state.buffer[Index<(index: UInt64, element: Element)>(_unchecked: Ordinal(UInt(cursor - first)))].element
-                                    }
-                                    if let element = buffered {
                                         subscriber.cursor += 1
-                                        return (.element(element), nil)
+                                        return (.element(state.buffer[Async.Broadcast<Element, Failure>.State.slot(cursor - first)].element), nil)
                                     }
 
-                                    if state.is == .finished {
-                                        return (.finished, nil)
+                                    if let end = state.end {
+                                        return (end.outcome, nil)
                                     }
 
                                     precondition(subscriber.continuation == nil)
                                     subscriber.wait.token &+= 1
                                     let token = subscriber.wait.token
                                     subscriber.continuation = continuation
-                                    return (nil, Async.Broadcast<Element>.Wait(token: token))
+                                    return (nil, Async.Broadcast<Element, Failure>.Wait(token: token))
+                                }
+
+                                switch resolved?.0 {
+                                case .element: state.read()
+                                case .finished, .failed: _ = state.leave(id)
+                                case .cancelled, nil: break
                                 }
 
                                 return resolved ?? (.finished, nil)
@@ -106,6 +107,7 @@
                 switch result {
                 case .element(let e): return e
                 case .finished: return nil
+                case .failed(let failure): throw .failed(failure)
                 case .cancelled: throw .cancelled
                 }
             }

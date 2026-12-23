@@ -26,7 +26,7 @@
 
                 @Test(.timeLimit(.minutes(1)))
                 func `Single subscriber receives all elements`() async throws {
-                    let broadcast = Async.Broadcast<Int>()
+                    let broadcast = Async.Broadcast<Int, Never>()
                     let subscription = broadcast.subscribe()
 
                     broadcast.send(1)
@@ -44,7 +44,7 @@
 
                 @Test(.timeLimit(.minutes(1)))
                 func `Multiple subscribers each receive all elements`() async throws {
-                    let broadcast = Async.Broadcast<Int>()
+                    let broadcast = Async.Broadcast<Int, Never>()
                     let sub1 = broadcast.subscribe()
                     let sub2 = broadcast.subscribe()
 
@@ -77,7 +77,7 @@
 
                 @Test(.timeLimit(.minutes(1)))
                 func `Late subscriber only sees new elements`() async throws {
-                    let broadcast = Async.Broadcast<Int>()
+                    let broadcast = Async.Broadcast<Int, Never>()
 
                     broadcast.send(1)
 
@@ -97,7 +97,7 @@
 
                 @Test
                 func `The finished query reflects broadcast state`() {
-                    let broadcast = Async.Broadcast<Int>()
+                    let broadcast = Async.Broadcast<Int, Never>()
                     #expect(broadcast.isFinished == false)
                     broadcast.finish()
                     #expect(broadcast.isFinished == true)
@@ -105,7 +105,7 @@
 
                 @Test(.timeLimit(.minutes(1)))
                 func `Subscriber suspends until element available`() async throws {
-                    let broadcast = Async.Broadcast<Int>()
+                    let broadcast = Async.Broadcast<Int, Never>()
                     let subscription = broadcast.subscribe()
                     let started = Async.Gate()
 
@@ -125,7 +125,7 @@
 
                 @Test(.timeLimit(.minutes(1)))
                 func `Subscriber resumes with nil on finish`() async throws {
-                    let broadcast = Async.Broadcast<Int>()
+                    let broadcast = Async.Broadcast<Int, Never>()
                     let subscription = broadcast.subscribe()
                     let started = Async.Gate()
 
@@ -145,7 +145,7 @@
 
                 @Test(.timeLimit(.minutes(1)))
                 func `Cancel subscription stops iteration`() async throws {
-                    let broadcast = Async.Broadcast<Int>()
+                    let broadcast = Async.Broadcast<Int, Never>()
                     let subscription = broadcast.subscribe()
                     let started = Async.Gate()
 
@@ -165,7 +165,7 @@
 
                 @Test(.timeLimit(.minutes(1)))
                 func `A next in a task that is cancelled already throws and leaves the subscription usable`() async throws {
-                    let broadcast = Async.Broadcast<Int>()
+                    let broadcast = Async.Broadcast<Int, Never>()
                     let subscription = broadcast.subscribe()
 
                     let task = Task {
@@ -174,7 +174,7 @@
                         return try await iterator.next()
                     }
                     task.cancel()
-                    await #expect(throws: Async.Broadcast<Int>.Error.cancelled) { try await task.value }
+                    await #expect(throws: Async.Broadcast<Int, Never>.Interruption.cancelled) { try await task.value }
 
                     broadcast.send(1)
                     var iterator = subscription.makeAsyncIterator()
@@ -183,7 +183,7 @@
 
                 @Test(.timeLimit(.minutes(1)))
                 func `A subscription cancelled before it is read ends at once`() async throws {
-                    let broadcast = Async.Broadcast<Int>()
+                    let broadcast = Async.Broadcast<Int, Never>()
                     let subscription = broadcast.subscribe()
                     subscription.cancel()
                     broadcast.send(1)
@@ -195,7 +195,7 @@
                 @Test(.timeLimit(.minutes(1)))
                 func `Elements delivered in order`() async throws {
 
-                    let broadcast = Async.Broadcast<Int>(bufferCapacity: 100)
+                    let broadcast = Async.Broadcast<Int, Never>(bound: .newest(100))
                     let subscription = broadcast.subscribe()
 
                     for i in (1...100) {
@@ -213,7 +213,7 @@
 
                 @Test(.timeLimit(.minutes(1)))
                 func `Send after finish is ignored`() async throws {
-                    let broadcast = Async.Broadcast<Int>()
+                    let broadcast = Async.Broadcast<Int, Never>()
                     let subscription = broadcast.subscribe()
 
                     broadcast.send(1)
@@ -230,7 +230,7 @@
 
                 @Test(.timeLimit(.minutes(1)))
                 func `Task cancellation throws cancelled error`() async {
-                    let broadcast = Async.Broadcast<Int>()
+                    let broadcast = Async.Broadcast<Int, Never>()
                     let subscription = broadcast.subscribe()
                     let started = Async.Gate()
 
@@ -247,7 +247,7 @@
                     do {
                         _ = try await receiveTask.value
                         Issue.record("Expected cancellation error")
-                    } catch let error as Async.Broadcast<Int>.Error {
+                    } catch let error as Async.Broadcast<Int, Never>.Interruption {
                         #expect(error == .cancelled)
                     } catch {
                         Issue.record("Unexpected error type: \(error)")
@@ -270,7 +270,7 @@
                     for round in 0..<20 {
                         let elementCount = 50
 
-                        let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(elementCount)))
+                        let broadcast = Async.Broadcast<Int, Never>(bound: .newest(Cardinal(UInt(elementCount))))
                         let subscriberCount = 5
 
                         let subscriptions = (0..<subscriberCount).map { _ in
@@ -314,7 +314,7 @@
 
                     for round in 0..<30 {
                         let elementCount = 20
-                        let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(elementCount)))
+                        let broadcast = Async.Broadcast<Int, Never>(bound: .newest(Cardinal(UInt(elementCount))))
                         let subscriberCount = 10
 
                         let subscriptions = (0..<subscriberCount).map { _ in
@@ -333,7 +333,7 @@
                                         }
                                         received.append(value)
                                         if value == 0 { drained[index].open() }
-                                    } catch let error as Async.Broadcast<Int>.Error {
+                                    } catch let error as Async.Broadcast<Int, Never>.Interruption {
                                         #expect(
                                             error == .cancelled,
                                             "Round \(round), subscriber \(index): Expected .cancelled, got \(error)"
@@ -396,7 +396,7 @@
                 func `Finish racing with pending subscribers - all resume with nil`() async throws {
 
                     for round in 0..<30 {
-                        let broadcast = Async.Broadcast<Int>()
+                        let broadcast = Async.Broadcast<Int, Never>()
                         let subscriberCount = 15
                         let preBufferedCount = 5
 
@@ -438,7 +438,7 @@
 
                     let subscriberCount = 20
                     let elementCount = 500
-                    let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(elementCount)))
+                    let broadcast = Async.Broadcast<Int, Never>(bound: .newest(Cardinal(UInt(elementCount))))
 
                     typealias Results = Async.Channel<(id: Int, elements: [Int], terminatedViaCancellation: Bool), Never>
                     let results = Results.ends(capacity: Cardinal(UInt(subscriberCount)))
@@ -466,7 +466,7 @@
                                     }
                                     received.append(value)
                                     await Async.Test.interleave()
-                                } catch let error as Async.Broadcast<Int>.Error {
+                                } catch let error as Async.Broadcast<Int, Never>.Interruption {
 
                                     #expect(
                                         error == .cancelled,
@@ -585,7 +585,7 @@
                 func `Buffer trimming with slow subscriber`() async throws {
 
                     let bufferCapacity: Cardinal = 20
-                    let broadcast = Async.Broadcast<Int>(bufferCapacity: bufferCapacity)
+                    let broadcast = Async.Broadcast<Int, Never>(bound: .newest(bufferCapacity))
                     let elementCount = 100
 
                     let fastSub = broadcast.subscribe()
@@ -649,7 +649,7 @@
                 @Test(.timeLimit(.minutes(1)))
                 func `Sequential next usage is correct`() async throws {
 
-                    let broadcast = Async.Broadcast<Int>()
+                    let broadcast = Async.Broadcast<Int, Never>()
                     let subscription = broadcast.subscribe()
 
                     for i in (0..<10) {
@@ -676,7 +676,7 @@
                 {
 
                     let bufferLimit = 4
-                    let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(bufferLimit)))
+                    let broadcast = Async.Broadcast<Int, Never>(bound: .newest(Cardinal(UInt(bufferLimit))))
 
                     let stalled = broadcast.subscribe()
 
@@ -700,7 +700,7 @@
                 {
                     let bufferLimit = 4
                     let recorder = LossRecorder()
-                    let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(bufferLimit))) { loss in
+                    let broadcast = Async.Broadcast<Int, Never>(bound: .newest(Cardinal(UInt(bufferLimit)))) { loss in
                         recorder.record(loss)
                     }
 
@@ -741,7 +741,7 @@
                 func `Loss does not fire when no subscriber lags`() async throws {
                     let recorder = LossRecorder()
 
-                    let broadcast = Async.Broadcast<Int>(bufferCapacity: 100) { loss in
+                    let broadcast = Async.Broadcast<Int, Never>(bound: .newest(100)) { loss in
                         recorder.record(loss)
                     }
                     let subscription = broadcast.subscribe()
@@ -769,7 +769,7 @@
                 {
                     let bufferLimit = 4
                     let recorder = LossRecorder()
-                    let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(bufferLimit))) { loss in
+                    let broadcast = Async.Broadcast<Int, Never>(bound: .newest(Cardinal(UInt(bufferLimit)))) { loss in
                         recorder.record(loss)
                     }
 
@@ -802,7 +802,7 @@
                 func `Loss accounts for multiple lagging subscribers individually`() async throws {
                     let bufferLimit = 4
                     let recorder = LossRecorder()
-                    let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(bufferLimit))) { loss in
+                    let broadcast = Async.Broadcast<Int, Never>(bound: .newest(Cardinal(UInt(bufferLimit)))) { loss in
                         recorder.record(loss)
                     }
 
@@ -847,7 +847,7 @@
                 {
 
                     let bufferLimit = 4
-                    let broadcast = Async.Broadcast<Int>(bufferCapacity: Cardinal(UInt(bufferLimit)))
+                    let broadcast = Async.Broadcast<Int, Never>(bound: .newest(Cardinal(UInt(bufferLimit))))
                     let stalled = broadcast.subscribe()
 
                     let elementCount = 20
@@ -861,15 +861,85 @@
 
                     #expect(received == Array((elementCount - bufferLimit)..<elementCount))
 
-                    #expect(Async.Broadcast<Int>.Loss.Reason.capacityLimit == .capacityLimit)
+                    #expect(Async.Broadcast<Int, Never>.Loss.Reason.capacityLimit == .capacityLimit)
+                }
+            }
+        }
+
+        extension `Async.Broadcast Tests` {
+            @Suite
+            struct `A broadcast replays its newest elements to a late subscriber` {
+                @Test(.timeLimit(.minutes(1)), arguments: [0, 1, 3, 10] as [Cardinal])
+                func `A late subscriber starts with the newest elements and goes on`(_ replay: Cardinal) async throws {
+                    let broadcast = Async.Broadcast<Int, Never>(replay: replay)
+                    for element in 0..<5 { broadcast.send(element) }
+                    let between = broadcast.subscribe()
+                    broadcast.send(5)
+                    broadcast.finish()
+                    let after = broadcast.subscribe()
+
+                    let count = Int(clamping: replay)
+                    #expect(try await between.reduce(into: []) { $0.append($1) } == Array(max(0, 5 - count)..<6))
+                    #expect(try await after.reduce(into: []) { $0.append($1) } == Array(max(0, 6 - count)..<6))
+                }
+
+                @Test(.timeLimit(.minutes(1)))
+                func `A subscriber after a failure gets the replay and then the failure`() async throws {
+                    let broadcast = Async.Broadcast<Int, Refusal>(replay: 2)
+                    for element in 0..<5 { broadcast.send(element) }
+                    broadcast.fail(Refusal(code: 1))
+                    let subscription = broadcast.subscribe()
+                    var iterator = subscription.makeAsyncIterator()
+                    #expect(try await iterator.next() == 3)
+                    #expect(try await iterator.next() == 4)
+                    await #expect(throws: Async.Broadcast<Int, Refusal>.Interruption.failed(Refusal(code: 1))) { try await subscription.first { _ in true } }
+                }
+
+                @Test(.timeLimit(.minutes(1)))
+                func `A bound smaller than the replay is the most a late subscriber starts with, and is no loss`() async throws {
+                    // SAFETY: a deinit or a loss is told synchronously from any thread, so an actor cannot hold it.
+                    let losses = Lock(0)
+                    let broadcast = Async.Broadcast<Int, Never>(replay: 10) { _ in losses.withLock { $0 += 1 } }
+                    for element in 0..<10 { broadcast.send(element) }
+                    let small = broadcast.subscribe(bound: .newest(2))
+                    broadcast.finish()
+                    #expect(try await small.reduce(into: []) { $0.append($1) } == [8, 9])
+                    #expect(losses.withLock { $0 } == 0)
+                }
+
+                @Test(.timeLimit(.minutes(1)))
+                func `A current value is read at once and comes first to every subscriber`() async throws {
+                    let broadcast = Async.Broadcast<Int, Never>(current: 1)
+                    #expect(broadcast.current == 1)
+                    let first = broadcast.subscribe()
+                    broadcast.send(2)
+                    #expect(broadcast.current == 2)
+                    let second = broadcast.subscribe()
+                    broadcast.finish()
+                    #expect(broadcast.current == 2)
+
+                    #expect(try await first.reduce(into: []) { $0.append($1) } == [1, 2])
+                    #expect(try await second.reduce(into: []) { $0.append($1) } == [2])
+                }
+
+                @Test
+                func `There is no current value before the first element or without replay`() {
+                    let empty = Async.Broadcast<Int, Never>(replay: 1)
+                    #expect(empty.current == nil)
+
+                    let without = Async.Broadcast<Int, Never>()
+                    let subscription = without.subscribe()
+                    without.send(1)
+                    #expect(without.current == nil)
+                    subscription.cancel()
                 }
             }
         }
 
         private final class LossRecorder: @unchecked Sendable {
-            private(set) var events: [Async.Broadcast<Int>.Loss] = []
+            private(set) var events: [Async.Broadcast<Int, Never>.Loss] = []
 
-            func record(_ event: Async.Broadcast<Int>.Loss) {
+            func record(_ event: Async.Broadcast<Int, Never>.Loss) {
                 events.append(event)
             }
         }

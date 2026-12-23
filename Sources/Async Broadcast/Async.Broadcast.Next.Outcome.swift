@@ -9,6 +9,8 @@
 
                 case finished
 
+                case failed(Failure)
+
                 case cancelled
             }
         }

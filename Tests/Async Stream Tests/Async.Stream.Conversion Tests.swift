@@ -97,7 +97,7 @@
 
         @Test(.timeLimit(.minutes(1)))
         func `A forwarded stream reaches each stream made from the broadcast, and ends it`() async {
-            let broadcast = Async.Broadcast<Int>()
+            let broadcast = Async.Broadcast<Int, Never>()
             let first = Async.Stream(from: broadcast).makeAsyncIterator()
             let second = Async.Stream(from: broadcast.subscribe())
 

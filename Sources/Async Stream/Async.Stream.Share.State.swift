@@ -7,13 +7,13 @@
         @usableFromInline
         final class State: Sendable {
             @usableFromInline
-            let broadcast: Async.Broadcast<Element>
+            let broadcast: Async.Broadcast<Element, Never>
 
             private let forwardingTask: Task<Void, Never>
 
             @usableFromInline
             init(upstream: Async.Stream<Element>) {
-                let broadcast = Async.Broadcast<Element>()
+                let broadcast = Async.Broadcast<Element, Never>()
                 self.broadcast = broadcast
                 self.forwardingTask = Task {
                     for await element in upstream {

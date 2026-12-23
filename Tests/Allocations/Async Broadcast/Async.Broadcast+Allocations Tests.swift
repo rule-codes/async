@@ -8,14 +8,14 @@
 
     extension Allocations {
 
-        static let filled: Async.Broadcast<Int> = {
-            let broadcast = Async.Broadcast<Int>()
+        static let filled: Async.Broadcast<Int, Never> = {
+            let broadcast = Async.Broadcast<Int, Never>()
             for element in 0..<128 { broadcast.send(element) }
             return broadcast
         }()
 
-        static let used: Async.Broadcast<Int> = {
-            let broadcast = Async.Broadcast<Int>()
+        static let used: Async.Broadcast<Int, Never> = {
+            let broadcast = Async.Broadcast<Int, Never>()
             let subscriptions = (0..<128).map { _ in broadcast.subscribe() }
             for subscription in subscriptions { subscription.cancel() }
             return broadcast
@@ -23,9 +23,9 @@
 
         // CEILING: A new broadcast holds two buffers: its ring of elements and its table of subscribers.
         @Test
-        func `Async.Broadcast.init(bufferCapacity:onLoss:) holds its two buffers`() {
-            Self.record("Async.Broadcast.init(bufferCapacity:onLoss:)", expected: 2) {
-                Benchmark.consume(Async.Broadcast<Int>())
+        func `Async.Broadcast.init(replay:bound:onLoss:) holds its two buffers`() {
+            Self.record("Async.Broadcast.init(replay:bound:onLoss:)", expected: 2) {
+                Benchmark.consume(Async.Broadcast<Int, Never>())
             }
         }
 
@@ -36,10 +36,27 @@
             }
         }
 
+        // CEILING: A broadcast that starts with a value holds the same two buffers, and the value stands in the first.
         @Test
-        func `Async.Broadcast.subscribe() into a table with room makes no allocation`() {
-            Self.record("Async.Broadcast.subscribe()", expected: 0) {
+        func `Async.Broadcast.init(current:bound:onLoss:) holds its two buffers`() {
+            Self.record("Async.Broadcast.init(current:bound:onLoss:)", expected: 2) {
+                Benchmark.consume(Async.Broadcast<Int, Never>(current: 1))
+            }
+        }
+
+        // CEILING: A subscription is an object whose end takes the subscriber out, so that one nobody reads any more holds no elements.
+        @Test
+        func `Async.Broadcast.subscribe() into a table with room makes the subscription only`() {
+            Self.record("Async.Broadcast.subscribe()", expected: 1) {
                 Benchmark.consume(Self.used.subscribe())
+            }
+        }
+
+        // CEILING: A subscription is an object whose end takes the subscriber out, so that one nobody reads any more holds no elements.
+        @Test
+        func `Async.Broadcast.subscribe(bound:) into a table with room makes the subscription only`() {
+            Self.record("Async.Broadcast.subscribe(bound:)", expected: 1) {
+                Benchmark.consume(Self.used.subscribe(bound: .unbounded))
             }
         }
     }

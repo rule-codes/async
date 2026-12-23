@@ -12,7 +12,7 @@
 
         static let source = Async.Stream<Int>.empty
 
-        static let sink = Async.Broadcast<Int>()
+        static let sink = Async.Broadcast<Int, Never>()
 
         @Test
         func `Async.Stream.never keeps its context`() {

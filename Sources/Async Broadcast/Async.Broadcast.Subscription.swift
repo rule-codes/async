@@ -1,22 +1,10 @@
 #if Dictionary
     #if !hasFeature(Embedded)
 
-        import Dictionary
-        import Dictionary_Ordered
-        import Hash_Table_Indexed
-        import Buffer
-        import Buffer_Linear
-        import Buffer_Ring
-        import Memory
-        import Buffer_Sharing
-        import Storage
-        import Store
-
         extension Async.Broadcast {
 
             public struct Subscription: Sendable {
-                let broadcast: Async.Broadcast<Element>
-                let id: UInt64
+                let membership: Membership
             }
         }
 
@@ -24,25 +12,15 @@
 
             public func makeAsyncIterator() -> Iterator {
                 Iterator(
-                    broadcast: broadcast,
-                    id: id,
-                    publication: Async.Publication<Async.Broadcast<Element>.Wait>()
+                    membership: membership,
+                    publication: Async.Publication<Async.Broadcast<Element, Failure>.Wait>()
                 )
             }
         }
 
         extension Async.Broadcast.Subscription {
 
-            public func cancel() {
-                let continuationToCancel: CheckedContinuation<Async.Broadcast<Element>.Next.Outcome, Never>? = broadcast
-                    ._state.withLock { state in
-                        guard let subscriber = state.subscribers.remove(forKey: id) else {
-                            return nil
-                        }
-                        return subscriber.continuation
-                    }
-                continuationToCancel?.resume(returning: .finished)
-            }
+            public func cancel() { membership.broadcast.leave(membership.id) }
         }
 
     #endif
