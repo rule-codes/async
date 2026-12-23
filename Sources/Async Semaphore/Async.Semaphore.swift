@@ -2,7 +2,6 @@
     public import Async_Lifecycle
     internal import Lock
     public import Async
-    public import Async_Promise
     internal import Async_Waiter
     internal import Buffer_Ring
     internal import Memory
@@ -16,13 +15,9 @@
             @usableFromInline
             let _state: Lock<State>
 
-            @usableFromInline
-            let _shutdownGate: Async.Gate
-
             public init(capacity: Cardinal) {
                 precondition(capacity >= .one)
                 self._state = Lock(State(capacity: Int(clamping: capacity)))
-                self._shutdownGate = Async.Gate()
             }
         }
     }
@@ -51,8 +46,6 @@
             if var toResume = consume resumptions {
                 toResume.drain { $0.resume() }
             }
-
-            _ = _shutdownGate.open()
         }
 
         public var isShutdown: Bool {

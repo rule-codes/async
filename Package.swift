@@ -171,7 +171,6 @@ let package = Package(
                 .product(name: "Lock", package: "lock"),
                 .target(name: "Async Precedence"),
                 .target(name: "Async"),
-                .target(name: "Async Promise"),
                 .target(name: "Async Waiter"),
                 .product(name: "Buffer Ring", package: "buffer"),
                 .product(name: "Either", package: "either"),
