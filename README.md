@@ -23,6 +23,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "Async Stream", package: "async")`
 - `.product(name: "Async Fanout", package: "async")`
 - `.product(name: "Async Backlog", package: "async")`
+- `.product(name: "Async Shutdown", package: "async")`
 
 ## Products
 
@@ -40,6 +41,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Async Stream` (library)
 - `Async Fanout` (library)
 - `Async Backlog` (library)
+- `Async Shutdown` (library)
 
 ## Traits
 
@@ -122,6 +124,12 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Async.Semaphore` (class)
 - `Async.Semaphore.Error` (typealias)
 - `Async.Semaphore.Metrics` (struct)
+
+### Async_Shutdown
+
+- `Async.Shutdown` (class)
+- `Async.Shutdown.Sequence` (struct)
+- `Async.Shutdown.Sequence.Iterator` (struct)
 
 ### Async_Stream
 

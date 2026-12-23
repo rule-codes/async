@@ -26,6 +26,7 @@ let package = Package(
         .library(name: "Async Stream", targets: ["Async Stream"]),
         .library(name: "Async Fanout", targets: ["Async Fanout"]),
         .library(name: "Async Backlog", targets: ["Async Backlog"]),
+        .library(name: "Async Shutdown", targets: ["Async Shutdown"]),
     ],
     traits: [
         .trait(name: "Clock", description: "Async Stream: asynchronous streams, over Clock and Sendability; turns on Dictionary and Semaphore", enabledTraits: ["Dictionary", "Semaphore"]),
@@ -308,6 +309,24 @@ let package = Package(
                 .target(name: "Async Backlog"),
             ],
             path: "Tests/Async Backlog Tests"
+        ),
+        .target(
+            name: "Async Shutdown",
+            dependencies: [
+                .target(name: "Async"),
+                .product(name: "Lock", package: "lock"),
+                .product(name: "Ownership", package: "ownership"),
+            ],
+            path: "Sources/Async Shutdown"
+        ),
+        .testTarget(
+            name: "Async Shutdown Tests",
+            dependencies: [
+                .target(name: "Async Test Support"),
+                .target(name: "Async"),
+                .target(name: "Async Shutdown"),
+            ],
+            path: "Tests/Async Shutdown Tests"
         ),
         .target(
             name: "Async Fanout",
