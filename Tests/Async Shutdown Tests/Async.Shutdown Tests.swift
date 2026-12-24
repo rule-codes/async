@@ -1,4 +1,5 @@
 import Async
+import Async_Promise
 import Async_Shutdown
 import Async_Test_Support
 import Synchronization
@@ -26,6 +27,15 @@ struct `Async.Shutdown Tests` {
         mutating func next() async throws -> Int? {
             await `Async.Shutdown Tests`.cancelled()
             throw CancellationError()
+        }
+    }
+
+    struct Late: AsyncSequence, AsyncIteratorProtocol {
+        let answers: AsyncStream<Int>
+        func makeAsyncIterator() -> Self { self }
+        mutating func next() async -> Int? {
+            await `Async.Shutdown Tests`.cancelled()
+            return await Task { [answers] in await answers.first { _ in true } }.value
         }
     }
 
@@ -299,6 +309,43 @@ struct `Async.Shutdown Tests` {
             second.request()
             let counted = try await count
             #expect(counted == 0)
+        }
+    }
+
+    @Test func `a sequence ends at the request without waiting for a base that answers late`() async throws {
+        let (answers, answer) = AsyncStream.makeStream(of: Int.self)
+        let shutdown = Async.Shutdown()
+        await shutdown.scope {
+            async let ended = {
+                var iterator = Async.Shutdown.Sequence(Late(answers: answers)).makeAsyncIterator()
+                let first = await iterator.next()
+                let second = await iterator.next()
+                return first == nil && second == nil
+            }()
+            await Async.Test.interleave(10)
+            shutdown.request()
+            #expect(await ended)
+        }
+        answer.yield(1)
+    }
+
+    @Test func `an operation that ends while its handler runs returns after the handler`() async {
+        for _ in 0..<20 {
+            let shutdown = Async.Shutdown()
+            let count = Count()
+            let isRunning = Async.Gate()
+            await shutdown.scope {
+                let request = Task.detached { shutdown.request() }
+                await Async.Shutdown.handling {
+                    await isRunning.wait()
+                } onRequest: {
+                    isRunning.open()
+                    for _ in 0..<100_000 where count.now > 0 {}
+                    count.add()
+                }
+                #expect(count.now == 1)
+                #expect(await request.value)
+            }
         }
     }
 

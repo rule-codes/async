@@ -41,8 +41,17 @@
         {
             guard let current else { return try await operation() }
             let number = current.issue()
-            current.add(handler, as: number)
-            defer { current.withdraw(number) }
+            // SAFETY: a request runs the handler synchronously on any thread; the end of the operation runs it where the request took it and has not come to it, or waits here until it is done.
+            let hasRun = Lock(false)
+            let once: @Sendable () -> Void = {
+                hasRun.withLock { hasRun in
+                    guard !hasRun else { return }
+                    hasRun = true
+                    handler()
+                }
+            }
+            current.add(once, as: number)
+            defer { if current.withdraw(number) == nil { once() } }
             return try await operation()
         }
 

@@ -1,11 +1,12 @@
 #if !hasFeature(Embedded)
+    internal import Async_Promise
     internal import Ownership
 
     extension Async.Shutdown.Sequence {
 
         public struct Iterator: AsyncIteratorProtocol {
 
-            // SAFETY: next(isolation:) awaits the one task that takes the element before it returns, and it is mutating, so one task at a time touches the base iterator.
+            // SAFETY: next(isolation:) is mutating and starts one task that touches the base iterator; it returns after that task answered, or ends the sequence and never touches the base again.
             let base: Ownership.Mutable<Base.AsyncIterator>.Unchecked
             var isEnded = false
 
@@ -28,16 +29,30 @@
                 isEnded = true
                 return nil
             }
-            let base = base
-            do throws(Base.Failure) {
-                let element = try await Async.Shutdown.cancelling { () async throws(Base.Failure) -> Base.Element? in
-                    try await base.mutable.value.next(isolation: nil)
+            let answer = Async.Promise<Result<Base.Element?, Base.Failure>>()
+            let task = Task { [base] in
+                do throws(Base.Failure) {
+                    answer.fulfill(.success(try await base.mutable.value.next(isolation: nil)))
+                } catch {
+                    answer.fulfill(.failure(error))
                 }
+            }
+            let result = await Async.Shutdown.handling {
+                await withTaskCancellationHandler {
+                    await answer.value()
+                } onCancel: {
+                    task.cancel()
+                }
+            } onRequest: {
+                answer.fulfill(.success(nil))
+                task.cancel()
+            }
+            do throws(Base.Failure) {
+                let element = try result.get()
                 isEnded = element == nil
                 return element
             } catch {
                 isEnded = true
-                if error is CancellationError, Async.Shutdown.isRequested, !Task.isCancelled { return nil }
                 throw error
             }
         }
