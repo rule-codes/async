@@ -131,6 +131,10 @@
 
         extension Async.Channel.Line where Element: ~Copyable {
 
+            var isReady: Bool { state.withLock { $0.isReady } }
+
+            var isAwaited: Bool { state.withLock { $0.isAwaited } }
+
             func poll() -> sending Element? {
                 let step = state.withLock { $0.take() }
                 switch consume step {

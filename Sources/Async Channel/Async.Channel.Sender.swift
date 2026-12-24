@@ -20,6 +20,8 @@
 
         extension Async.Channel.Sender where Element: ~Copyable {
 
+            public var isAwaited: Bool { line.isAwaited }
+
             public func another() -> Self { Self(line) }
 
             public func send(_ element: consuming sending Element) async -> sending Async.Channel<Element, Failure>.Sent {

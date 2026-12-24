@@ -77,6 +77,63 @@
             #expect(await second.value == .success(2))
         }
 
+        @Test func `a receiver is ready while an element is held and once the channel has ended`() {
+            var ends = Numbers.unbounded()
+            #expect([ends.receiver.isReady] == [false])
+            _ = ends.sender.offer(1)
+            #expect([ends.receiver.isReady] == [true])
+            #expect(ends.receiver.poll() == 1)
+            #expect([ends.receiver.isReady] == [false])
+            let shared = ends.receiver.share()
+            _ = ends.sender.offer(2)
+            _ = ends.sender.offer(3)
+            #expect(shared.poll() == 2)
+            #expect(shared.isReady)
+            ends.sender.finish()
+            #expect(shared.poll() == 3)
+            #expect(shared.isReady)
+        }
+
+        @Test func `a receiver is ready while a sender waits with an element`() async {
+            let ends = Numbers.ends(capacity: 0)
+            let shared = ends.receiver.share()
+            let sending = task(ends.sender) { sender in
+                _ = await sender.send(4)
+                sender.finish()
+            }
+            while !shared.isReady { await Async.Test.interleave() }
+            #expect(shared.poll() == 4)
+            await sending.value
+        }
+
+        @Test func `a sender is awaited while a receiver waits, until an element or a cancellation comes`() async {
+            let ends = Numbers.unbounded()
+            let shared = ends.receiver.share()
+            #expect([ends.sender.isAwaited] == [false])
+            let first = one(shared)
+            while !ends.sender.isAwaited { await Async.Test.interleave() }
+            #expect(!shared.isReady)
+            _ = ends.sender.offer(1)
+            #expect([ends.sender.isAwaited] == [false])
+            #expect(await first.value == .success(1))
+            let second = one(shared)
+            while !ends.sender.isAwaited { await Async.Test.interleave() }
+            second.cancel()
+            #expect(await second.value == .failure(.cancelled))
+            #expect([ends.sender.isAwaited] == [false])
+        }
+
+        @Test func `a sender is awaited while the single receiver waits`() async {
+            let ends = Numbers.unbounded()
+            let receiving = task(ends.receiver) { receiver in
+                var receiver = receiver
+                do throws(Numbers.Interruption) { return try await receiver.next() } catch { return nil }
+            }
+            while !ends.sender.isAwaited { await Async.Test.interleave() }
+            _ = ends.sender.offer(6)
+            #expect(await receiving.value == 6)
+        }
+
         @Test func `cancelling a waiting receiver does not end the channel`() async {
             let ends = Numbers.unbounded()
             let shared = ends.receiver.share()

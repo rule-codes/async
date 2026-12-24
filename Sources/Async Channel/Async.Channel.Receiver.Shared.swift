@@ -15,6 +15,8 @@
 
         extension Async.Channel.Receiver.Shared where Element: ~Copyable {
 
+            public var isReady: Bool { line.isReady }
+
             public func poll() -> sending Element? { line.poll() }
         }
 
