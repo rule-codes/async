@@ -20,7 +20,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "Async Semaphore", package: "async")`
 - `.product(name: "Async Channel", package: "async")`
 - `.product(name: "Async Broadcast", package: "async")`
-- `.product(name: "Async Stream", package: "async")`
 - `.product(name: "Async Fanout", package: "async")`
 - `.product(name: "Async Backlog", package: "async")`
 - `.product(name: "Async Shutdown", package: "async")`
@@ -38,14 +37,12 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Async Semaphore` (library)
 - `Async Channel` (library)
 - `Async Broadcast` (library)
-- `Async Stream` (library)
 - `Async Fanout` (library)
 - `Async Backlog` (library)
 - `Async Shutdown` (library)
 
 ## Traits
 
-- `Clock`
 - `Dictionary`
 - `Deque`
 - `Waiter`
@@ -131,43 +128,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Async.Shutdown` (class)
 - `Async.Shutdown.Sequence` (struct)
 - `Async.Shutdown.Sequence.Iterator` (struct)
-
-### Async_Stream
-
-- `Async.Stream` (struct)
-- `Async.Stream.AsyncIterator` (typealias)
-- `Async.Stream.Buffer` (struct)
-- `Async.Stream.Buffer.Count` (enum)
-- `Async.Stream.Buffer.Time` (enum)
-- `Async.Stream.Buffer.Window` (enum)
-- `Async.Stream.Combine` (struct)
-- `Async.Stream.Concat` (struct)
-- `Async.Stream.Connectable` (struct)
-- `Async.Stream.Debounce` (enum)
-- `Async.Stream.Distinct` (struct)
-- `Async.Stream.Drop` (struct)
-- `Async.Stream.Interval` (enum)
-- `Async.Stream.Iterator` (struct)
-- `Async.Stream.Iterator.Box` (typealias)
-- `Async.Stream.Last` (enum)
-- `Async.Stream.Latest` (struct)
-- `Async.Stream.Map` (struct)
-- `Async.Stream.Map.Flat` (struct)
-- `Async.Stream.Map.Flat.Latest` (enum)
-- `Async.Stream.Merge` (struct)
-- `Async.Stream.Prefix` (struct)
-- `Async.Stream.Repeat` (enum)
-- `Async.Stream.Repeat.Interval` (enum)
-- `Async.Stream.Replay` (enum)
-- `Async.Stream.Sample` (struct)
-- `Async.Stream.Scan` (enum)
-- `Async.Stream.Share` (enum)
-- `Async.Stream.Throttle` (enum)
-- `Async.Stream.Timer` (enum)
-- `Async.Stream.Timer.Value` (enum)
-- `Async.Stream.Transducer` (struct)
-- `Async.Stream.Unfold` (enum)
-- `Async.Stream.Zip` (struct)
 
 ### Async_Waiter
 
