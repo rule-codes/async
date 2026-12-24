@@ -16,8 +16,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "Async Promise", package: "async")`
 - `.product(name: "Async Publication", package: "async")`
 - `.product(name: "Async", package: "async")`
-- `.product(name: "Async Waiter", package: "async")`
-- `.product(name: "Async Semaphore", package: "async")`
+- `.product(name: "Async Waiter", package: "async")`, which needs `traits: ["Waiter"]` on the `.package` line
+- `.product(name: "Async Semaphore", package: "async")`, which needs `traits: ["Semaphore"]` on the `.package` line
 - `.product(name: "Async Channel", package: "async")`
 - `.product(name: "Async Broadcast", package: "async")`
 - `.product(name: "Async Fanout", package: "async")`
@@ -61,6 +61,12 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ### Async
 
 - `Async` (enum)
+- `Async.Bell` (class)
+- `Async.Single` (class)
+
+### Async_Backlog
+
+- `Async.Backlog` (class)
 
 ### Async_Broadcast
 
@@ -82,10 +88,15 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Async.Channel` (enum)
 - `Async.Channel.Ends` (struct)
 - `Async.Channel.Interruption` (enum)
+- `Async.Channel.Marks` (struct)
+- `Async.Channel.Pushed` (enum)
 - `Async.Channel.Receiver` (struct)
+- `Async.Channel.Receiver.Shared` (class)
 - `Async.Channel.Refusal` (enum)
+- `Async.Channel.Room` (enum)
 - `Async.Channel.Sender` (struct)
 - `Async.Channel.Sent` (enum)
+- `Async.Channel.Watch` (class)
 
 ### Async_Continuation
 
@@ -136,7 +147,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Async.Waiter.Flag` (class)
 - `Async.Waiter.Flag.Reason` (enum)
 - `Async.Waiter.Queue` (enum)
-- `Async.Waiter.Queue.Bounded` (typealias)
 - `Async.Waiter.Queue.Drain` (typealias)
 - `Async.Waiter.Queue.Flagged` (struct)
 - `Async.Waiter.Queue.Flagged.Split` (struct)
