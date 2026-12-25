@@ -1,5 +1,6 @@
 import Async_Publication
 import Async_Test_Support
+import Synchronization
 import Testing
 
 enum Publication {
@@ -178,6 +179,8 @@ extension Publication.Test.`Publication operations preserve values during repeat
 
         let (stream, continuation) = AsyncStream<Int>.makeStream(bufferingPolicy: .unbounded)
 
+        let published = Atomic<Bool>(false)
+
         await withTaskGroup(of: Void.self) { group in
 
             group.addTask {
@@ -185,10 +188,13 @@ extension Publication.Test.`Publication operations preserve values during repeat
                     publication.publish(i)
                     await Async.Test.interleave()
                 }
+                published.store(true, ordering: .releasing)
             }
 
             group.addTask { [continuation] in
-                for _ in range {
+                var finished = false
+                while !finished {
+                    finished = published.load(ordering: .acquiring)
                     if let value = publication.take() {
                         continuation.yield(value)
                     }
