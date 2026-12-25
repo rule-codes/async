@@ -78,6 +78,26 @@
             await waiting.value
         }
 
+        @Test func `every waiting send that finds room resumes`() async throws {
+            let ends = Numbers.ends(marks: .init(low: 1, high: 4))
+            var receiver = ends.receiver
+            let sender = ends.sender
+            for value in 0..<5 { _ = sender.push(value) }
+            let waiting = (5..<7).map { value in
+                Task { [sender = sender.another()] in
+                    _ = await sender.send(value)
+                }
+            }
+            sender.finish()
+            await Async.Test.interleave(100)
+            var received: [Int] = []
+            for _ in 0..<7 {
+                if let value = try await receiver.next() { received.append(value) }
+            }
+            for send in waiting { await send.value }
+            #expect(received.sorted() == Array(0..<7))
+        }
+
         @Test func `a size for each value measures what is held`() {
             let ends = Numbers.ends(marks: .init(low: 4, high: 10)) { Cardinal(UInt($0)) }
             var receiver = ends.receiver

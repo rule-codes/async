@@ -1,5 +1,6 @@
 #if !hasFeature(Embedded)
     public import Async
+    import Async_Promise
     internal import Synchronization
 
     extension Async {
@@ -32,10 +33,10 @@
         }
 
         @discardableResult
-        public func add<Success: Sendable>(
+        public func add<Success: Sendable, Failure: Swift::Error>(
             name: Swift::String? = nil,
             priority: TaskPriority? = nil,
-            _ work: @escaping @Sendable () async throws -> Success
+            _ work: @escaping @Sendable () async throws(Failure) -> Success
         ) -> Task<Success, any Swift::Error> {
             place { number, before in
                 let task = Task(name: name, priority: priority) {
@@ -59,6 +60,137 @@
             for cancel in cancellations {
                 cancel()
             }
+        }
+    }
+
+    extension Async.Order {
+
+        @discardableResult
+        public func add<Isolation: Actor, Success: Sendable>(
+            name: Swift::String? = nil,
+            priority: TaskPriority? = nil,
+            on actor: Isolation,
+            _ work: @escaping @Sendable (isolated Isolation) async -> Success
+        ) -> Task<Success, Never> {
+            place { number, before in
+                let gate = Async.Gate()
+                let task = Task(name: name, priority: priority) {
+                    await before?()
+                    defer { self.leave(number) }
+                    return await self.run(work, on: actor, opening: gate, passing: number)
+                }
+                return (task, Self.started(task, gate))
+            }
+        }
+
+        @discardableResult
+        public func add<Isolation: Actor, Success: Sendable, Failure: Swift::Error>(
+            name: Swift::String? = nil,
+            priority: TaskPriority? = nil,
+            on actor: Isolation,
+            _ work: @escaping @Sendable (isolated Isolation) async throws(Failure) -> Success
+        ) -> Task<Success, any Swift::Error> {
+            place { number, before in
+                let gate = Async.Gate()
+                let task = Task(name: name, priority: priority) {
+                    await before?()
+                    defer { self.leave(number) }
+                    return try await self.run(work, on: actor, opening: gate, passing: number)
+                }
+                return (task, Self.started(task, gate))
+            }
+        }
+
+        @discardableResult
+        public func add<Success: Sendable>(
+            name: Swift::String? = nil,
+            priority: TaskPriority? = nil,
+            on actor: MainActor,
+            _ work: @escaping @MainActor () async -> Success
+        ) -> Task<Success, Never> {
+            place { number, before in
+                let gate = Async.Gate()
+                let task = Task(name: name, priority: priority) { @MainActor in
+                    await before?()
+                    defer { self.leave(number) }
+                    return await self.run(work, opening: gate, passing: number)
+                }
+                return (task, Self.started(task, gate))
+            }
+        }
+
+        @discardableResult
+        public func add<Success: Sendable, Failure: Swift::Error>(
+            name: Swift::String? = nil,
+            priority: TaskPriority? = nil,
+            on actor: MainActor,
+            _ work: @escaping @MainActor () async throws(Failure) -> Success
+        ) -> Task<Success, any Swift::Error> {
+            place { number, before in
+                let gate = Async.Gate()
+                let task = Task(name: name, priority: priority) { @MainActor in
+                    await before?()
+                    defer { self.leave(number) }
+                    return try await self.run(work, opening: gate, passing: number)
+                }
+                return (task, Self.started(task, gate))
+            }
+        }
+
+        @discardableResult
+        public func add<Success: Sendable>(
+            name: Swift::String? = nil,
+            priority: TaskPriority? = nil,
+            holding actor: MainActor,
+            _ work: @escaping @MainActor () async -> Success
+        ) -> Task<Success, Never> {
+            place { number, before in
+                let task = Task(name: name, priority: priority) { @MainActor in
+                    await before?()
+                    defer { self.finish(number) }
+                    return await work()
+                }
+                return (task, Self.ended(task))
+            }
+        }
+
+        @discardableResult
+        public func add<Success: Sendable, Failure: Swift::Error>(
+            name: Swift::String? = nil,
+            priority: TaskPriority? = nil,
+            holding actor: MainActor,
+            _ work: @escaping @MainActor () async throws(Failure) -> Success
+        ) -> Task<Success, any Swift::Error> {
+            place { number, before in
+                let task = Task(name: name, priority: priority) { @MainActor in
+                    await before?()
+                    defer { self.finish(number) }
+                    return try await work()
+                }
+                return (task, Self.ended(task))
+            }
+        }
+
+        func run<Isolation: Actor, Success: Sendable, Failure: Swift::Error>(
+            _ work: @Sendable (isolated Isolation) async throws(Failure) -> Success,
+            on actor: isolated Isolation,
+            opening gate: Async.Gate,
+            passing number: Swift::Int
+        ) async throws(Failure) -> Success {
+            gate.open()
+            pass(number)
+            return try await work(actor)
+        }
+
+        @MainActor
+        func run<Success: Sendable, Failure: Swift::Error>(
+            _ work: @MainActor () async throws(Failure) -> Success,
+            opening gate: Async.Gate,
+            passing number: Swift::Int
+        ) async throws(Failure) -> Success {
+            gate.open()
+            pass(number)
+            return try await work()
         }
     }
 #endif

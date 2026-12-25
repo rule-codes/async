@@ -59,5 +59,14 @@
                 Benchmark.consume(Self.used.subscribe(bound: .unbounded))
             }
         }
+
+        // CEILING: An iterator holds the place of its waiting call in an object that the cancellation of that call reaches too.
+        @Test
+        func `Async.Broadcast.Subscription.makeAsyncIterator() holds the place of its wait`() {
+            let subscription = Self.used.subscribe()
+            Self.record("Async.Broadcast.Subscription.makeAsyncIterator()", expected: 1) {
+                Benchmark.consume(subscription.makeAsyncIterator())
+            }
+        }
     }
 #endif

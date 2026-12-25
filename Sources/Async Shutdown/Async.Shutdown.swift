@@ -60,7 +60,8 @@
                 _ operation: nonisolated(nonsending) () async throws(Failure) -> Success
             ) async throws(Failure) -> Success
         {
-            try await scoped(to: nil, operation)
+            guard current != nil else { return try await operation() }
+            return try await scoped(to: nil, operation)
         }
 
         nonisolated(nonsending)

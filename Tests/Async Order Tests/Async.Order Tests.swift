@@ -47,7 +47,7 @@ struct `Async.Order Tests` {
 
     static func jitter(_ number: Int) async {
         for _ in 0..<(number * 7 % 5) {
-            await Task.yield()
+            await Task {}.value
         }
     }
 
@@ -55,7 +55,7 @@ struct `Async.Order Tests` {
         (0..<64).map { number in
             Task(priority: number.isMultiple(of: 2) ? .high : .low) {
                 while !Task.isCancelled {
-                    await Task.yield()
+                    await Task {}.value
                 }
             }
         }
@@ -187,7 +187,9 @@ struct `Async.Order Tests` {
         await #expect(throws: Failure.self) { try await first.value }
         #expect(await second.value == 2)
         await #expect(throws: Failure.self) { try await third.value }
+        let fifth = order.add(holding: .shared) { () throws -> Int in throw Failure.refused }
         await #expect(throws: Failure.self) { try await fourth.value }
+        await #expect(throws: Failure.self) { try await fifth.value }
     }
 
     @Test
@@ -285,6 +287,7 @@ struct `Async.Order Tests` {
     @Test
     func `with nothing left to wait for, main actor work starts there at once`() async {
         let order = Async.Order()
+        // SAFETY: the works and tasks it is shared with append to it synchronously; an actor would add a suspension and change the order under test.
         let log = Mutex([Int]())
         let started = order.add(on: .shared) { log.withLock { $0.append(0) } }
         let after = Task { @MainActor in log.withLock { $0.append(1) } }
