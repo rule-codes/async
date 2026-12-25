@@ -190,6 +190,10 @@ struct `Async.Order Tests` {
         let fifth = order.add(holding: .shared) { () throws -> Int in throw Failure.refused }
         await #expect(throws: Failure.self) { try await fourth.value }
         await #expect(throws: Failure.self) { try await fifth.value }
+        let sixth = Async.Order().add(on: .shared) { () throws -> Int in throw Failure.refused }
+        let seventh = Async.Order().add(holding: .shared) { () throws -> Int in throw Failure.refused }
+        await #expect(throws: Failure.self) { try await sixth.value }
+        await #expect(throws: Failure.self) { try await seventh.value }
     }
 
     @Test
@@ -298,6 +302,24 @@ struct `Async.Order Tests` {
         await held.value
         await later.value
         #expect(log.withLock(\.self) == [0, 1, 2, 3])
+    }
+
+    @MainActor
+    @Test(arguments: [false, true])
+    func `main actor work that waits for its place takes no turn there ahead of other work`(holding: Bool) async {
+        let order = Async.Order()
+        // SAFETY: the works and tasks it is shared with append to it synchronously; an actor would add a suspension and change the order under test.
+        let log = Mutex([Int]())
+        for number in 0..<2 {
+            if holding {
+                order.add(holding: .shared) { log.withLock { $0.append(number) } }
+            } else {
+                order.add(on: .shared) { log.withLock { $0.append(number) } }
+            }
+        }
+        await Task { @MainActor in log.withLock { $0.append(2) } }.value
+        await order.add {}.value
+        #expect(log.withLock(\.self) == [0, 2, 1])
     }
 
     @Test

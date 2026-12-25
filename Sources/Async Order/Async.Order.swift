@@ -110,9 +110,12 @@
         ) -> Task<Success, Never> {
             place { number, before in
                 let gate = Async.Gate()
-                let task = Task(name: name, priority: priority) { @MainActor in
-                    await before?()
-                    defer { self.leave(number) }
+                guard let before else {
+                    let task = Task(name: name, priority: priority) { @MainActor in await self.run(work, opening: gate, passing: number) }
+                    return (task, Self.started(task, gate))
+                }
+                let task = Task(name: name, priority: priority) {
+                    await before()
                     return await self.run(work, opening: gate, passing: number)
                 }
                 return (task, Self.started(task, gate))
@@ -128,9 +131,12 @@
         ) -> Task<Success, any Swift::Error> {
             place { number, before in
                 let gate = Async.Gate()
-                let task = Task(name: name, priority: priority) { @MainActor in
-                    await before?()
-                    defer { self.leave(number) }
+                guard let before else {
+                    let task = Task(name: name, priority: priority) { @MainActor in try await self.run(work, opening: gate, passing: number) }
+                    return (task, Self.started(task, gate))
+                }
+                let task = Task(name: name, priority: priority) {
+                    await before()
                     return try await self.run(work, opening: gate, passing: number)
                 }
                 return (task, Self.started(task, gate))
@@ -145,10 +151,13 @@
             _ work: @escaping @MainActor () async -> Success
         ) -> Task<Success, Never> {
             place { number, before in
-                let task = Task(name: name, priority: priority) { @MainActor in
-                    await before?()
-                    defer { self.finish(number) }
-                    return await work()
+                guard let before else {
+                    let task = Task(name: name, priority: priority) { @MainActor in await self.run(work, finishing: number) }
+                    return (task, Self.ended(task))
+                }
+                let task = Task(name: name, priority: priority) {
+                    await before()
+                    return await self.run(work, finishing: number)
                 }
                 return (task, Self.ended(task))
             }
@@ -162,10 +171,13 @@
             _ work: @escaping @MainActor () async throws(Failure) -> Success
         ) -> Task<Success, any Swift::Error> {
             place { number, before in
-                let task = Task(name: name, priority: priority) { @MainActor in
-                    await before?()
-                    defer { self.finish(number) }
-                    return try await work()
+                guard let before else {
+                    let task = Task(name: name, priority: priority) { @MainActor in try await self.run(work, finishing: number) }
+                    return (task, Self.ended(task))
+                }
+                let task = Task(name: name, priority: priority) {
+                    await before()
+                    return try await self.run(work, finishing: number)
                 }
                 return (task, Self.ended(task))
             }
@@ -190,6 +202,16 @@
         ) async throws(Failure) -> Success {
             gate.open()
             pass(number)
+            defer { leave(number) }
+            return try await work()
+        }
+
+        @MainActor
+        func run<Success: Sendable, Failure: Swift::Error>(
+            _ work: @MainActor () async throws(Failure) -> Success,
+            finishing number: Swift::Int
+        ) async throws(Failure) -> Success {
+            defer { finish(number) }
             return try await work()
         }
     }
