@@ -1,5 +1,6 @@
 import Async
 import Async_Promise
+import Synchronization
 import Testing
 
 @testable import Async_Order
@@ -278,5 +279,37 @@ struct `Async.Order Tests` {
         #expect(await raised.value() == .high)
         gate.open()
         await high.value
+    }
+
+    @MainActor
+    @Test
+    func `with nothing left to wait for, main actor work starts there at once`() async {
+        let order = Async.Order()
+        let log = Mutex([Int]())
+        let started = order.add(on: .shared) { log.withLock { $0.append(0) } }
+        let after = Task { @MainActor in log.withLock { $0.append(1) } }
+        await started.value
+        await after.value
+        let held = order.add(holding: .shared) { log.withLock { $0.append(2) } }
+        let later = Task { @MainActor in log.withLock { $0.append(3) } }
+        await held.value
+        await later.value
+        #expect(log.withLock(\.self) == [0, 1, 2, 3])
+    }
+
+    @Test
+    func `work that holds the order on the main actor ends before the next work starts`() async {
+        let order = Async.Order()
+        let log = Log()
+        for number in 0..<100 {
+            order.add(holding: .shared) {
+                await log.start(number)
+                await Self.jitter(number)
+                await log.end(number)
+            }
+        }
+        await order.add {}.value
+        #expect(await log.ended == Array(0..<100))
+        #expect(await log.most == 1)
     }
 }

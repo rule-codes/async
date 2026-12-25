@@ -24,7 +24,7 @@
             place { number, before in
                 let task = Task(name: name, priority: priority) {
                     await before?()
-                    defer { self.leave(number) }
+                    defer { self.finish(number) }
                     return await work()
                 }
                 return (task, Self.ended(task))
@@ -40,7 +40,7 @@
             place { number, before in
                 let task = Task(name: name, priority: priority) {
                     await before?()
-                    defer { self.leave(number) }
+                    defer { self.finish(number) }
                     return try await work()
                 }
                 return (task, Self.ended(task))

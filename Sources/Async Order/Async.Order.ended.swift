@@ -20,14 +20,23 @@
             }
         }
 
-        func leave(_ number: Swift::Int) {
-            let finished = state.withLock { state -> (@Sendable () async -> Void)? in
-                state.cancellations[number] = nil
-                guard state.cancellations.isEmpty else { return nil }
+        func pass(_ number: Swift::Int) {
+            let passed = state.withLock { state -> (@Sendable () async -> Void)? in
+                guard number == state.count else { return nil }
                 defer { state.newest = nil }
                 return state.newest
             }
-            _ = consume finished
+            _ = consume passed
+        }
+
+        func leave(_ number: Swift::Int) {
+            let cancellation = state.withLock { $0.cancellations.removeValue(forKey: number) }
+            _ = consume cancellation
+        }
+
+        func finish(_ number: Swift::Int) {
+            pass(number)
+            leave(number)
         }
 
         static func ended<Success: Sendable, Failure: Swift::Error>(
