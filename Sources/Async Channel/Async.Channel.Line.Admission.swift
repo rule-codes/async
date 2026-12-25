@@ -3,7 +3,8 @@
 
         extension Async.Channel.Line where Element: ~Copyable {
 
-            enum Admission: ~Copyable {
+            @usableFromInline
+            enum Admission: ~Copyable, Sendable {
 
                 case admitted(Wakes)
 

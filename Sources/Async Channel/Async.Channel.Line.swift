@@ -1,22 +1,26 @@
 #if Deque
     #if !hasFeature(Embedded)
 
-        import Async_Waiter
-        import Buffer_Ring
-        import Lock
-        import Memory
-        import Ownership
-        import Queue
-        import Storage
+        public import Async_Waiter
+        public import Buffer_Ring
+        public import Lock
+        public import Memory
+        public import Ownership
+        public import Queue
+        public import Storage
 
         extension Async.Channel where Element: ~Copyable {
 
+            @usableFromInline
             final class Line: Sendable {
                 // SAFETY: offer is synchronous, a dropped end leaves in its deinit, and a cancellation handler takes a waiting task out, so an actor cannot hold the channel; the values and the waiting tasks change together, which an atomic cannot do.
+                @usableFromInline
                 let state: Lock<State>
 
+                @usableFromInline
                 let size: (@Sendable (borrowing Element) -> Cardinal)?
 
+                @inlinable
                 init(limit: Limit, size: (@Sendable (borrowing Element) -> Cardinal)? = nil) {
                     self.size = size
                     self.state = Lock(State(limit: limit, isMeasured: size != nil))
@@ -26,18 +30,22 @@
 
         extension Async.Channel.Line where Element: ~Copyable {
 
+            @inlinable
             func measure(_ element: borrowing Element) -> UInt {
                 guard let size else { return 1 }
                 return UInt(size(element))
             }
 
+            @inlinable
             func join() { state.withLock { $0.senders += 1 } }
 
+            @inlinable
             func leave(_ end: Async.Channel<Element, Failure>.End) {
                 let wakes = state.withLock { $0.leave(end) }
                 wakes.run()
             }
 
+            @inlinable
             func abandon() {
                 var left = state.withLock { $0.abandon() }
                 left.waiting.drain { $0.continuation.resume(returning: .closed) }
@@ -47,6 +55,7 @@
 
         extension Async.Channel.Line where Element: ~Copyable {
 
+            @inlinable
             func offer(_ element: consuming sending Element) -> sending Async.Channel<Element, Failure>.Sent {
                 let size = measure(element)
                 var element: Element? = consume element
@@ -64,6 +73,7 @@
                 }
             }
 
+            @inlinable
             func push(_ element: consuming sending Element) -> sending Async.Channel<Element, Failure>.Pushed {
                 let size = measure(element)
                 var element: Element? = consume element
@@ -79,6 +89,7 @@
                 return room ? .ready : .full
             }
 
+            @inlinable
             func watch(
                 _ call: @escaping @Sendable (Async.Channel<Element, Failure>.Room) -> Void
             ) -> Async.Channel<Element, Failure>.Watch {
@@ -87,6 +98,7 @@
                 return watch
             }
 
+            @inlinable
             func send(_ element: consuming sending Element) async -> sending Async.Channel<Element, Failure>.Sent {
                 guard !Task.isCancelled else { return .refused(element, .cancelled) }
                 switch offer(element) {
@@ -96,6 +108,7 @@
                 }
             }
 
+            @inlinable
             func wait(_ slot: Ownership.Slot<Element>) async -> sending Async.Channel<Element, Failure>.Sent {
                 let flag = Async.Waiter.Flag()
                 var size: UInt = 1
@@ -131,10 +144,13 @@
 
         extension Async.Channel.Line where Element: ~Copyable {
 
+            @usableFromInline
             var isReady: Bool { state.withLock { $0.isReady } }
 
+            @usableFromInline
             var isAwaited: Bool { state.withLock { $0.isAwaited } }
 
+            @inlinable
             func poll() -> sending Element? {
                 let step = state.withLock { $0.take() }
                 switch consume step {
@@ -147,6 +163,7 @@
                 }
             }
 
+            @inlinable
             func receive() async throws(Async.Channel<Element, Failure>.Interruption) -> sending Element? {
                 guard !Task.isCancelled else { throw .cancelled }
                 while true {
@@ -165,6 +182,7 @@
                 }
             }
 
+            @inlinable
             func close(
                 _ end: Async.Channel<Element, Failure>.End
             ) throws(Async.Channel<Element, Failure>.Interruption) {
@@ -175,6 +193,7 @@
                 }
             }
 
+            @inlinable
             func wait() async -> Wake {
                 await withTaskCancellationHandler {
                     await unsafe withUnsafeContinuation { (continuation: UnsafeContinuation<Wake, Never>) in
@@ -195,6 +214,7 @@
                 }
             }
 
+            @inlinable
             func share() async throws(Async.Channel<Element, Failure>.Interruption) -> sending Element? {
                 guard !Task.isCancelled else { throw .cancelled }
                 let step = state.withLock { $0.take() }
@@ -220,6 +240,7 @@
                 }
             }
 
+            @inlinable
             func deliver(into slot: Ownership.Slot<Element>) async -> Delivery {
                 let flag = Async.Waiter.Flag()
                 return await withTaskCancellationHandler {

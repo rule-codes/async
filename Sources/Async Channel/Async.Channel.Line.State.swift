@@ -1,47 +1,63 @@
 #if Deque
     #if !hasFeature(Embedded)
 
-        import Async_Waiter
-        import Buffer
-        import Buffer_Ring
-        import Deque
-        import Memory
-        import Ownership
-        import Queue
-        import Storage
+        public import Async_Waiter
+        public import Buffer
+        public import Buffer_Ring
+        public import Deque
+        public import Memory
+        public import Ownership
+        public import Queue
+        public import Storage
 
         extension Async.Channel.Line where Element: ~Copyable {
 
+            @usableFromInline
             struct State: ~Copyable {
 
+                @usableFromInline
                 let limit: Limit
 
+                @usableFromInline
                 let isMeasured: Bool
 
+                @usableFromInline
                 var kept: Deque<Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Element>>.Ring> = Deque()
 
+                @usableFromInline
                 var sizes: Deque<Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<UInt>>.Ring>?
 
+                @usableFromInline
                 var held: UInt = 0
 
+                @usableFromInline
                 var isStopped = false
 
+                @usableFromInline
                 var waiting = Async.Waiter.Queue.Unbounded<Async.Channel<Element, Failure>.Refusal?, Parcel>()
 
+                @usableFromInline
                 var receiver: Async.Continuation<Wake>.Unsafe?
 
+                @usableFromInline
                 var askers: Async.Waiter.Queue.Unbounded<Delivery, Ownership.Slot<Element>>?
 
+                @usableFromInline
                 var watches: [Async.Channel<Element, Failure>.Watch] = []
 
+                @usableFromInline
                 var senders = 0
 
+                @usableFromInline
                 var worst = Async.Channel<Element, Failure>.End.finished
 
+                @usableFromInline
                 var end: Async.Channel<Element, Failure>.End?
 
+                @usableFromInline
                 var isAbandoned = false
 
+                @inlinable
                 init(limit: Limit, isMeasured: Bool) {
                     self.limit = limit
                     self.isMeasured = isMeasured
@@ -52,8 +68,10 @@
 
         extension Async.Channel.Line.State where Element: ~Copyable {
 
+            @usableFromInline
             typealias Line = Async.Channel<Element, Failure>.Line
 
+            @inlinable
             var isAwaited: Bool {
                 mutating get {
                     if receiver != nil { return true }
@@ -61,6 +79,7 @@
                 }
             }
 
+            @inlinable
             var hasPlace: Bool {
                 mutating get {
                     guard !isAwaited else { return true }
@@ -72,12 +91,15 @@
                 }
             }
 
+            @inlinable
             var hasRoom: Bool {
                 mutating get { hasPlace && waiting.isEmpty }
             }
 
+            @usableFromInline
             var isReady: Bool { !kept.isEmpty || !waiting.isEmpty || end != nil }
 
+            @inlinable
             mutating func admit(_ element: inout Element?, size: UInt) -> Line.Admission {
                 guard !isAbandoned else { return .refused(.closed) }
                 guard hasPlace else { return .refused(.full) }
@@ -86,12 +108,14 @@
                 return .admitted(wakes)
             }
 
+            @inlinable
             mutating func force(_ element: inout Element?, size: UInt, _ wakes: inout Line.Wakes) -> Bool? {
                 guard !isAbandoned else { return nil }
                 if let element = element.take() { keep(element, size: size, &wakes) }
                 return hasRoom
             }
 
+            @inlinable
             mutating func wait(
                 _ entry: consuming Async.Waiter.Entry<Async.Channel<Element, Failure>.Refusal?, Line.Parcel>
             ) -> Line.Waiting {
@@ -106,6 +130,7 @@
                 return .admitted(wakes)
             }
 
+            @inlinable
             mutating func keep(_ element: consuming Element, size: UInt, _ wakes: inout Line.Wakes) {
                 while let asker = askers?.dequeue() {
                     let continuation = asker.continuation
@@ -126,23 +151,27 @@
                 wakes.receiver = receiver.take()
             }
 
+            @inlinable
             mutating func release() {
                 held -= sizes?.take(from: .front) ?? 1
                 if case .marks(let marks) = limit, held < UInt(marks.low) || kept.isEmpty { isStopped = false }
             }
 
+            @inlinable
             mutating func cancelled() -> Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Async.Channel<Element, Failure>.Refusal?, Line.Parcel>> {
                 var flagged = Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Async.Channel<Element, Failure>.Refusal?, Line.Parcel>>()
                 waiting.reap(into: &flagged)
                 return flagged
             }
 
+            @inlinable
             mutating func withdrawn() -> Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Line.Delivery, Ownership.Slot<Element>>> {
                 var flagged = Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Line.Delivery, Ownership.Slot<Element>>>()
                 askers?.reap(into: &flagged)
                 return flagged
             }
 
+            @inlinable
             mutating func take() -> Line.Step {
                 if let element = kept.take(from: .front) {
                     release()
@@ -163,6 +192,7 @@
                 return .wait
             }
 
+            @inlinable
             mutating func ask(
                 _ entry: consuming Async.Waiter.Entry<Line.Delivery, Ownership.Slot<Element>>
             ) -> Line.Asking {
@@ -185,11 +215,13 @@
                 }
             }
 
+            @inlinable
             mutating func signal(_ wakes: inout Line.Wakes) {
                 guard !watches.isEmpty, hasRoom else { return }
                 notify(.free, &wakes)
             }
 
+            @inlinable
             mutating func notify(_ room: Async.Channel<Element, Failure>.Room, _ wakes: inout Line.Wakes) {
                 for watch in watches {
                     wakes.others.append { watch.fire(room) }
@@ -197,6 +229,7 @@
                 watches = []
             }
 
+            @inlinable
             mutating func watch(_ watch: Async.Channel<Element, Failure>.Watch) -> Async.Channel<Element, Failure>.Room? {
                 guard !isAbandoned, end == nil else { return .closed }
                 guard !hasRoom else { return .free }
@@ -205,6 +238,7 @@
                 return nil
             }
 
+            @inlinable
             mutating func leave(_ end: Async.Channel<Element, Failure>.End) -> Line.Wakes {
                 var wakes = Line.Wakes()
                 if case .finished = worst { worst = end }
@@ -222,6 +256,7 @@
                 return wakes
             }
 
+            @inlinable
             mutating func abandon() -> Line.Left {
                 isAbandoned = true
                 var left = Line.Left(kept: Deque(), waiting: .init(), watches: [])

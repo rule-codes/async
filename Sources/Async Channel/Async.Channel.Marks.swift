@@ -9,6 +9,7 @@
 
                 public let high: Cardinal
 
+                @inlinable
                 public init(low: Cardinal, high: Cardinal) {
                     precondition(low <= high)
                     self.low = low

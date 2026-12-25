@@ -5,10 +5,13 @@
 
             public final class Shared: Sendable {
 
+                @usableFromInline
                 let line: Async.Channel<Element, Failure>.Line
 
+                @inlinable
                 init(_ line: Async.Channel<Element, Failure>.Line) { self.line = line }
 
+                @inlinable
                 deinit { line.abandon() }
             }
         }
@@ -17,11 +20,13 @@
 
             public var isReady: Bool { line.isReady }
 
+            @inlinable
             public func poll() -> sending Element? { line.poll() }
         }
 
         extension Async.Channel.Receiver.Shared: Iterator.Async.`Protocol` where Element: ~Copyable {
 
+            @inlinable
             public func next() async throws(Async.Channel<Element, Failure>.Interruption) -> sending Element? {
                 try await line.share()
             }

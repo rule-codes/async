@@ -3,6 +3,7 @@
 
         extension Async.Channel.Line where Element: ~Copyable {
 
+            @usableFromInline
             enum Step: ~Copyable {
 
                 case element(Element, Wakes)

@@ -10,6 +10,7 @@
 
                 public var receiver: Receiver
 
+                @inlinable
                 init(_ line: Line) {
                     sender = Sender(line)
                     receiver = Receiver(line)
