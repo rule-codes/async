@@ -25,6 +25,7 @@ let package = Package(
         .library(name: "Async Broadcast", targets: ["Async Broadcast"]),
         .library(name: "Async Fanout", targets: ["Async Fanout"]),
         .library(name: "Async Backlog", targets: ["Async Backlog"]),
+        .library(name: "Async Order", targets: ["Async Order"]),
         .library(name: "Async Shutdown", targets: ["Async Shutdown"]),
     ],
     traits: [
@@ -265,6 +266,23 @@ let package = Package(
                 .target(name: "Async Backlog"),
             ],
             path: "Tests/Async Backlog Tests"
+        ),
+        .target(
+            name: "Async Order",
+            dependencies: [
+                .target(name: "Async"),
+                .target(name: "Async Promise"),
+            ],
+            path: "Sources/Async Order"
+        ),
+        .testTarget(
+            name: "Async Order Tests",
+            dependencies: [
+                .target(name: "Async"),
+                .target(name: "Async Order"),
+                .target(name: "Async Promise"),
+            ],
+            path: "Tests/Async Order Tests"
         ),
         .target(
             name: "Async Shutdown",

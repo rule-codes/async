@@ -1,0 +1,53 @@
+#if !hasFeature(Embedded)
+    import Async
+    import Async_Promise
+    import Synchronization
+
+    extension Async.Order {
+
+        func place<Success: Sendable, Failure: Swift::Error>(
+            _ make: (
+                _ number: Swift::Int,
+                _ before: (@Sendable () async -> Void)?
+            ) -> (task: Task<Success, Failure>, passed: @Sendable () async -> Void)
+        ) -> Task<Success, Failure> {
+            state.withLock { state in
+                state.count += 1
+                let (task, passed) = make(state.count, state.newest)
+                state.newest = passed
+                state.cancellations[state.count] = { task.cancel() }
+                return task
+            }
+        }
+
+        func leave(_ number: Swift::Int) {
+            let finished = state.withLock { state -> (@Sendable () async -> Void)? in
+                state.cancellations[number] = nil
+                guard state.cancellations.isEmpty else { return nil }
+                defer { state.newest = nil }
+                return state.newest
+            }
+            _ = consume finished
+        }
+
+        static func ended<Success: Sendable, Failure: Swift::Error>(
+            _ task: Task<Success, Failure>
+        ) -> @Sendable () async -> Void {
+            { _ = await task.result }
+        }
+
+        static func started<Success: Sendable, Failure: Swift::Error>(
+            _ task: Task<Success, Failure>,
+            _ gate: Async.Gate
+        ) -> @Sendable () async -> Void {
+            {
+                await withTaskPriorityEscalationHandler {
+                    task.escalatePriority(to: Task.currentPriority)
+                    await gate.wait()
+                } onPriorityEscalated: { _, raised in
+                    Task(priority: raised) { task.escalatePriority(to: raised) }
+                }
+            }
+        }
+    }
+#endif

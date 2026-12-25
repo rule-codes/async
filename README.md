@@ -22,6 +22,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "Async Broadcast", package: "async")`
 - `.product(name: "Async Fanout", package: "async")`
 - `.product(name: "Async Backlog", package: "async")`
+- `.product(name: "Async Order", package: "async")`
 - `.product(name: "Async Shutdown", package: "async")`
 
 ## Products
@@ -39,6 +40,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Async Broadcast` (library)
 - `Async Fanout` (library)
 - `Async Backlog` (library)
+- `Async Order` (library)
 - `Async Shutdown` (library)
 
 ## Traits
