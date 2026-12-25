@@ -25,6 +25,24 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "Async Order", package: "async")`
 - `.product(name: "Async Shutdown", package: "async")`
 
+SwiftPM knows a package by the last part of its address, so an app that takes this package, directly or through another, and also wants duemunk/async must take duemunk/async as a copy or fork under another name and give its `Async` module an alias with `moduleAliases`.
+
+Module `Async` here has the same name as the one of vapor/core; to use both, write:
+
+`.product(name: "Async", package: "core", moduleAliases: ["Async": "VaporAsync"])`
+
+Module `Either` here has the same name as the one of pointfreeco/swift-prelude; to use both, write:
+
+`.product(name: "Either", package: "swift-prelude", moduleAliases: ["Either": "PointFreeEither"])`
+
+Module `Storage` here has the same name as the one of supabase/supabase-swift; to use both, write:
+
+`.product(name: "Storage", package: "supabase-swift", moduleAliases: ["Storage": "SupabaseStorage"])`
+
+Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; to use both, write:
+
+`.product(name: "Tagged", package: "swift-tagged", moduleAliases: ["Tagged": "PointFreeTagged"])`
+
 ## Products
 
 - `Async Callback` (library)
@@ -115,6 +133,10 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Async.Lifecycle.Error` (enum)
 - `Async.Lifecycle.State` (enum)
 - `Async.Lifecycle.State.Shutdown` (struct)
+
+### Async_Order
+
+- `Async.Order` (class)
 
 ### Async_Precedence
 
