@@ -197,6 +197,20 @@ struct `Async.Order Tests` {
     }
 
     @Test
+    func `throwing work that holds the order waits for the work before it`() async throws {
+        let order = Async.Order()
+        let log = Log()
+        let held = Async.Gate()
+        order.add {
+            await held.wait()
+            await log.end(1)
+        }
+        let second = order.add(holding: .shared) { () throws -> [Int] in await log.ended }
+        held.open()
+        #expect(try await second.value == [1])
+    }
+
+    @Test
     func `cancel reaches every unfinished work, which keeps its place, and no later one`() async {
         let order = Async.Order()
         let store = Store()
