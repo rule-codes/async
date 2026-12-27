@@ -109,7 +109,7 @@
 
             mutating func queue(_ wait: Async.Broadcast<Element, Failure>.Wait, for id: UInt64) {
                 later.append((id, wait))
-                behind += 1
+                behind = later.count
             }
 
             mutating func advance(_ id: UInt64) {
