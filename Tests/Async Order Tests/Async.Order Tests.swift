@@ -318,7 +318,6 @@ struct `Async.Order Tests` {
         #expect(log.withLock(\.self) == [0, 1, 2, 3])
     }
 
-    @MainActor
     @Test
     func `the first main actor work that may fail gives its value`() async throws {
         let placed = Async.Order().add(on: .shared) { () throws -> Int in 1 }
@@ -327,6 +326,55 @@ struct `Async.Order Tests` {
         #expect(try await held.value == 2)
     }
 
+    static func isEmpty(_ order: Async.Order) -> Bool {
+        order.isIdle && order.state.withLock { $0.newest == nil }
+    }
+
+    @Test
+    func `an order keeps nothing of work that ended, however it was added`() async throws {
+        let order = Async.Order()
+        let store = Store()
+        await order.add {}.value
+        #expect(Self.isEmpty(order))
+        try await order.add { () throws in }.value
+        #expect(Self.isEmpty(order))
+        await order.add(on: store) { _ in }.value
+        #expect(Self.isEmpty(order))
+        try await order.add(on: store) { _ throws in }.value
+        #expect(Self.isEmpty(order))
+        await order.add(on: .shared) {}.value
+        #expect(Self.isEmpty(order))
+        try await order.add(on: .shared) { () throws in }.value
+        #expect(Self.isEmpty(order))
+        await order.add(holding: .shared) {}.value
+        #expect(Self.isEmpty(order))
+        try await order.add(holding: .shared) { () throws in }.value
+        #expect(Self.isEmpty(order))
+    }
+
+    @Test(arguments: 0..<3)
+    func `work that may fail waits for the work before it`(kind: Int) async throws {
+        let order = Async.Order()
+        let gate = Async.Gate()
+        let ended = Ended()
+        order.add {
+            await gate.wait()
+            ended.flag.store(true, ordering: .releasing)
+        }
+        let second: Task<Bool, any Swift.Error> =
+            switch kind {
+            case 0: order.add { () throws -> Bool in ended.flag.load(ordering: .acquiring) }
+            case 1: order.add(on: .shared) { () throws -> Bool in ended.flag.load(ordering: .acquiring) }
+            default: order.add(holding: .shared) { () throws -> Bool in ended.flag.load(ordering: .acquiring) }
+            }
+        for _ in 0..<100 { await Task.yield() }
+        gate.open()
+        #expect(try await second.value)
+    }
+
+    final class Ended: Sendable { let flag = Atomic(false) }
+
+    @MainActor
     @Test(arguments: [false, true])
     func `main actor work that waits for its place takes no turn there ahead of other work`(holding: Bool) async {
         let order = Async.Order()

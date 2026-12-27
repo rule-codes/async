@@ -38,6 +38,17 @@
         }
     }
 
+    private struct Held: Clock {
+        let end: AsyncStream<Never>
+
+        var now: ContinuousClock.Instant { ContinuousClock().now }
+        var minimumResolution: Duration { .zero }
+
+        func sleep(until deadline: ContinuousClock.Instant, tolerance: Duration?) async throws {
+            for await _ in end {}
+        }
+    }
+
     private final class Collector<T: Sendable>: Sendable {
         // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
         private let _values: Mutex<[T]>
@@ -493,6 +504,20 @@
             #expect(semaphore.metrics.outstanding == 1)
             semaphore.shutdown()
             #expect(await !semaphore.hold())
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `A wait times out once its clock has slept, and not before`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+            let semaphore = Async.Semaphore(capacity: 0)
+            let (stream, end) = AsyncStream.makeStream(of: Never.self)
+            let clock = Held(end: stream)
+            let waiting = Task.immediate { try await semaphore.wait(timeout: .seconds(1), clock: clock) }
+            await Async.Test.interleave(100)
+            #expect(semaphore.metrics.waiters == 1)
+            #expect(semaphore.metrics.timeouts == 0)
+            end.finish()
+            await #expect(throws: Async.Semaphore.Error.timeout) { try await waiting.value }
         }
     }
 #endif

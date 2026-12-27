@@ -92,6 +92,14 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
         #expect(await Async.Fanout(jobs: 4).map([Swift::Int](), work).isEmpty)
     }
 
+    @Test(.timeLimit(.minutes(1)))
+    func `Work that waits reports each item it completed`() async {
+        let counts = Counts()
+        let work: @Sendable (Swift::Int) async -> Swift::Int = { $0 * 2 }
+        #expect(await Async.Fanout(jobs: 2).map([1, 2, 3], work) { counts.record($0) } == [2, 4, 6])
+        #expect(counts.observed == [1, 2, 3])
+    }
+
     @Test
     func `The bound is at least one, whatever it is asked for`() {
         #expect(Async.Fanout(jobs: 0).jobs == 1)

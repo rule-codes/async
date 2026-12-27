@@ -280,5 +280,15 @@
             for task in tasks { await task.value }
             #expect(counts.allSatisfy { $0 == 4 })
         }
+
+        @Test func `a dropped receiver drops the held values at once, while a sender stays`() {
+            let drops = Count()
+            let ends = Async.Channel<Token, Never>.unbounded()
+            for _ in 0..<3 { _ = ends.sender.push(Token(drops: drops)) }
+            do { _ = consume ends.receiver }
+            #expect(drops.total.load(ordering: .relaxed) == 3)
+            let isAwaited = ends.sender.isAwaited
+            #expect(!isAwaited)
+        }
     }
 #endif

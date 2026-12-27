@@ -1,9 +1,10 @@
 import Async
 import Async_Promise
-import Async_Shutdown
 import Async_Test_Support
 import Synchronization
 import Testing
+
+@testable import Async_Shutdown
 
 @Suite
 struct `Async.Shutdown Tests` {
@@ -36,6 +37,16 @@ struct `Async.Shutdown Tests` {
         mutating func next() async -> Int? {
             await `Async.Shutdown Tests`.cancelled()
             return await Task { [answers] in await answers.first { _ in true } }.value
+        }
+    }
+
+    struct Heard: AsyncSequence, AsyncIteratorProtocol {
+        let gate: Async.Gate
+        func makeAsyncIterator() -> Self { self }
+        mutating func next() async -> Int? {
+            await `Async.Shutdown Tests`.cancelled()
+            gate.open()
+            return nil
         }
     }
 
@@ -274,7 +285,11 @@ struct `Async.Shutdown Tests` {
             shutdown.request()
             #expect(await sleeping)
             #expect(!Task.isCancelled)
-            #expect(await Async.Shutdown.cancelling { Task.isCancelled })
+            let isCancelled = await Async.Shutdown.cancelling {
+                await Self.cancelled()
+                return Task.isCancelled
+            }
+            #expect(isCancelled)
         }
         let task = Task {
             await Async.Shutdown.cancelling {
@@ -327,6 +342,29 @@ struct `Async.Shutdown Tests` {
             #expect(await ended)
         }
         answer.yield(1)
+    }
+
+    @Test func `a request cancels the work of the base that the sequence waits on`() async {
+        let shutdown = Async.Shutdown()
+        let gate = Async.Gate()
+        await shutdown.scope {
+            async let ended = {
+                var iterator = Async.Shutdown.Sequence(Heard(gate: gate)).makeAsyncIterator()
+                return await iterator.next() == nil
+            }()
+            await Async.Test.interleave(10)
+            shutdown.request()
+            #expect(await ended)
+        }
+        await gate.wait()
+    }
+
+    @Test func `a scope that ended leaves nothing in the shutdown it followed`() async {
+        let shutdown = Async.Shutdown()
+        await shutdown.scope {
+            #expect(shutdown.state.withLock { $0.handlers.count } == 1)
+        }
+        #expect(shutdown.state.withLock { $0.handlers.isEmpty })
     }
 
     @Test func `an operation that ends while its handler runs returns after the handler`() async {

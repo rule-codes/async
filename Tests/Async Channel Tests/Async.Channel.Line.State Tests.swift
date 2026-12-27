@@ -99,5 +99,18 @@
             wakes.run()
             #expect(ended.withLock { $0 } == [false, true])
         }
+
+        @Test func `a receiver that finds an element as it asks lets the next send through`() async {
+            let line = Line(limit: .count(1))
+            #expect(Self.refusal(line.offer(1)) == nil)
+            let waiting = Task.immediate { Self.refusal(await line.wait(Ownership.Slot(2), size: 1)) }
+            let asker = Line.Asker()
+            let delivery = await line.deliver(to: asker)
+            let isElement = if case .element = delivery { true } else { false }
+            #expect(isElement)
+            let element = asker.take()
+            #expect(element == 1)
+            #expect(await waiting.value == nil)
+        }
     }
 #endif

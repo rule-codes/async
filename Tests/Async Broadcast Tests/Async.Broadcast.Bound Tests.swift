@@ -112,6 +112,16 @@
             }
 
             @Test
+            func `One subscriber that has read every element leaves none held`() async throws {
+                let broadcast = Async.Broadcast<Token, Never>(bound: .unbounded)
+                let living = Tally()
+                var iterator = broadcast.subscribe().makeAsyncIterator()
+                for _ in 0..<10 { broadcast.send(Token(living)) }
+                for _ in 0..<10 { _ = try await iterator.next() }
+                #expect(living.value == 0)
+            }
+
+            @Test
             func `Only the bounded subscriber is reported to have lost elements`() async throws {
                 // SAFETY: a deinit or a loss is told synchronously from any thread, so an actor cannot hold it.
                 let losses = Lock<[Async.Broadcast<Int, Never>.Loss]>([])

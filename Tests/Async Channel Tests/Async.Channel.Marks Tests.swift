@@ -3,6 +3,7 @@
     import Async_Channel
     import Async_Test_Support
     import Iterator
+    import Ownership
     import Synchronization
     import Testing
 
@@ -220,6 +221,46 @@
             #expect(goesOn(ends.sender.push(9)) == false)
             #expect(await asking.value == 9)
             #expect(calls.counts == [1, 0])
+        }
+
+        @Test func `a watch hears that the channel closed when its last sender ends`() {
+            let calls = Calls()
+            let ends = Numbers.ends(capacity: 1)
+            let receiver = ends.receiver
+            _ = ends.sender.push(1)
+            ends.sender.watch { calls.record($0) }
+            ends.sender.finish()
+            #expect(calls.counts == [0, 1])
+            let isReady = receiver.isReady
+            #expect(isReady)
+        }
+
+        @Test func `a withdrawn watch is let go at the next watch`() {
+            let ends = Numbers.ends(capacity: 1)
+            _ = ends.sender.push(1)
+            weak var withdrawn: Numbers.Watch?
+            do {
+                let watch = ends.sender.watch { _ in }
+                withdrawn = watch
+                #expect(watch.withdraw())
+            }
+            #expect(withdrawn != nil)
+            ends.sender.watch { _ in }
+            #expect(withdrawn == nil)
+        }
+
+        @Test func `without a place, a watch is called when the single receiver waits`() async {
+            let ends = Numbers.ends(capacity: 0)
+            let calls = Calls()
+            ends.sender.watch { calls.record($0) }
+            let slot = Ownership.Slot(ends.receiver)
+            let waiting = Task.immediate { () -> Int? in
+                guard var receiver = slot.take() else { return nil }
+                do throws(Numbers.Interruption) { return try await receiver.next() } catch { return nil }
+            }
+            #expect(calls.counts == [1, 0])
+            #expect(goesOn(ends.sender.push(9)) == false)
+            #expect(await waiting.value == 9)
         }
     }
 #endif

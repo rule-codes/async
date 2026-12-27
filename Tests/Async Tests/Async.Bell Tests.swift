@@ -1,3 +1,4 @@
+import Synchronization
 import Testing
 
 @testable import Async
@@ -34,5 +35,30 @@ struct `Async.Bell Tests` {
         let waiting = Task.immediate { await bell.wait(.seconds(Int64.max), least: Duration(attoseconds: .max), clock: ContinuousClock()) }
         waiting.cancel()
         await waiting.value
+    }
+
+    @Test func `a ring that comes while a rung wait runs out ends with that wait`() async {
+        let bell = Async.Bell()
+        bell.ring()
+        await bell.wait(.seconds(1), least: .seconds(1), clock: Ringing(bell: bell, now: ContinuousClock().now))
+        #expect(!bell.state.withLock { $0.rung })
+    }
+
+    @Test func `a ring before the wait ends that wait and is spent`() async {
+        let bell = Async.Bell()
+        bell.ring()
+        await bell.rung()
+        #expect(!bell.state.withLock { $0.rung })
+    }
+}
+
+private struct Ringing: Clock {
+    let bell: Async.Bell
+    let now: ContinuousClock.Instant
+    var minimumResolution: Duration { .zero }
+
+    func sleep(until deadline: ContinuousClock.Instant, tolerance: Duration?) async throws {
+        bell.ring()
+        bell.ring()
     }
 }

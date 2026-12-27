@@ -591,10 +591,12 @@
                     let fastSub = broadcast.subscribe()
                     let slowSub = broadcast.subscribe()
 
+                    let taken = Taken()
                     let fastTask = Task {
                         var received: [Int] = []
                         for try await value in fastSub {
                             received.append(value)
+                            taken.count.store(received.count, ordering: .releasing)
                         }
                         return received
                     }
@@ -613,7 +615,7 @@
                     Task {
                         for i in 0..<elementCount {
                             broadcast.send(i)
-                            await Async.Test.interleave()
+                            while taken.count.load(ordering: .acquiring) <= i { await Async.Test.interleave() }
                         }
                         broadcast.finish()
                     }
@@ -935,6 +937,8 @@
                 }
             }
         }
+
+        private final class Taken: Sendable { let count = Atomic(0) }
 
         private final class LossRecorder: Sendable {
             // SAFETY: a deinit or a loss is told synchronously from any thread, so an actor cannot hold it.
