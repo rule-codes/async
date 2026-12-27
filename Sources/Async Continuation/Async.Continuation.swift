@@ -8,6 +8,11 @@
             public init(_ continuation: CheckedContinuation<T, Never>) {
                 self.storage = .checkedContinuation(continuation)
             }
+
+            @inlinable
+            public init(_ continuation: UnsafeContinuation<T, Never>) {
+                self.storage = unsafe .unsafeContinuation(continuation)
+            }
         }
     }
 #else
@@ -37,6 +42,9 @@
             switch storage {
             case .checkedContinuation(let continuation):
                 continuation.resume(returning: value)
+
+            case .unsafeContinuation(let continuation):
+                unsafe continuation.resume(returning: value)
 
             case .callback(let callback):
                 callback(value)

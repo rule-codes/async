@@ -1,7 +1,7 @@
 #if Deque
     import Async
     import Async_Waiter
-    import Ownership
+    import Synchronization
     import Testing
 
     @testable import Async_Channel
@@ -11,18 +11,16 @@
         @Test func `a receiver cancelled but not yet taken out is passed over, and the element is kept`() async {
             typealias Line = Async.Channel<Int, Never>.Line
             var state = Line.State(limit: .none, isMeasured: false)
-            let flag = Async.Waiter.Flag()
-            let slot = Ownership.Slot<Int>()
+            let asker = Line.Asker()
             let delivery = await withCheckedContinuation { (continuation: CheckedContinuation<Line.Delivery, Never>) in
-                let entry = Async.Waiter.Entry(continuation: Async.Continuation(continuation), flag: flag, metadata: slot)
-                switch state.ask(entry) {
+                switch state.ask(Line.Request(continuation: Async.Continuation(continuation), asker: asker)) {
                 case .done(let delivery, let wakes):
                     wakes.run()
                     continuation.resume(returning: delivery)
 
                 case .waits(let wakes): wakes.run()
                 }
-                flag.cancel()
+                asker.isCancelled.store(true, ordering: .relaxed)
                 var element: Int? = 7
                 switch state.admit(&element, size: 1) {
                 case .admitted(let wakes): wakes.run()

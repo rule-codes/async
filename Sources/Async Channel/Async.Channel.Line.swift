@@ -8,6 +8,7 @@
         public import Ownership
         public import Queue
         public import Storage
+        public import Synchronization
 
         extension Async.Channel where Element: ~Copyable {
 
@@ -229,9 +230,9 @@
 
                 case .wait: break
                 }
-                let slot = Ownership.Slot<Element>()
-                switch await deliver(into: slot) {
-                case .element: return slot.take(__unchecked: ())
+                let asker = Asker()
+                switch await deliver(to: asker) {
+                case .element: return asker.take()
                 case .cancelled: throw .cancelled
 
                 case .end(let end):
@@ -241,25 +242,24 @@
             }
 
             @inlinable
-            func deliver(into slot: Ownership.Slot<Element>) async -> Delivery {
-                let flag = Async.Waiter.Flag()
-                return await withTaskCancellationHandler {
-                    await withCheckedContinuation { (continuation: CheckedContinuation<Delivery, Never>) in
+            func deliver(to asker: Asker) async -> Delivery {
+                await withTaskCancellationHandler {
+                    await unsafe withUnsafeContinuation { (continuation: UnsafeContinuation<Delivery, Never>) in
                         let answer = state.withLock { state in
-                            state.ask(Async.Waiter.Entry(continuation: Async.Continuation(continuation), flag: flag, metadata: slot))
+                            state.ask(Request(continuation: unsafe Async.Continuation(continuation), asker: asker))
                         }
                         switch consume answer {
                         case .done(let delivery, let wakes):
                             wakes.run()
-                            continuation.resume(returning: delivery)
+                            unsafe continuation.resume(returning: delivery)
 
                         case .waits(let wakes): wakes.run()
                         }
                     }
                 } onCancel: {
-                    flag.cancel()
-                    var withdrawn = state.withLock { $0.withdrawn() }
-                    withdrawn.drain { $0.entry.continuation.resume(returning: .cancelled) }
+                    asker.isCancelled.store(true, ordering: .relaxed)
+                    let withdrawn = state.withLock { $0.withdrawn() }
+                    for continuation in withdrawn { continuation.resume(returning: .cancelled) }
                 }
             }
         }

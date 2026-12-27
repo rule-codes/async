@@ -40,7 +40,7 @@
                 var receiver: Async.Continuation<Wake>.Unsafe?
 
                 @usableFromInline
-                var askers: Async.Waiter.Queue.Unbounded<Delivery, Ownership.Slot<Element>>?
+                var askers: Async.Waiter.Queue.Drain<Request>?
 
                 @usableFromInline
                 var watches: [Async.Channel<Element, Failure>.Watch] = []
@@ -132,16 +132,15 @@
 
             @inlinable
             mutating func keep(_ element: consuming Element, size: UInt, _ wakes: inout Line.Wakes) {
-                while let asker = askers?.dequeue() {
-                    let continuation = asker.continuation
-                    guard !asker.flag.cancelled else {
-                        wakes.others.append { continuation.resume(returning: .cancelled) }
+                while let request = askers?.dequeue() {
+                    guard !request.isCancelled else {
+                        wakes.add(request.continuation, .cancelled)
                         continue
                     }
                     // SAFETY: the element was never shared; it goes to one receiver and is not touched here again.
                     nonisolated(unsafe) let handed = element
-                    unsafe asker.metadata.store(__unchecked: handed)
-                    wakes.others.append { continuation.resume(returning: .element) }
+                    unsafe request.asker.hand(handed)
+                    wakes.add(request.continuation, .element)
                     return
                 }
                 kept.push(element, to: .back)
@@ -165,10 +164,15 @@
             }
 
             @inlinable
-            mutating func withdrawn() -> Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Line.Delivery, Ownership.Slot<Element>>> {
-                var flagged = Async.Waiter.Queue.Drain<Async.Waiter.Queue.Flagged<Line.Delivery, Ownership.Slot<Element>>>()
-                askers?.reap(into: &flagged)
-                return flagged
+            mutating func withdrawn() -> [Async.Continuation<Line.Delivery>] {
+                guard var asked = askers.take() else { return [] }
+                var left: [Async.Continuation<Line.Delivery>] = []
+                var stay = Async.Waiter.Queue.Drain<Line.Request>()
+                while let request = asked.dequeue() {
+                    if request.isCancelled { left.append(request.continuation) } else { stay.enqueue(request) }
+                }
+                askers = consume stay
+                return left
             }
 
             @inlinable
@@ -193,22 +197,20 @@
             }
 
             @inlinable
-            mutating func ask(
-                _ entry: consuming Async.Waiter.Entry<Line.Delivery, Ownership.Slot<Element>>
-            ) -> Line.Asking {
-                guard !entry.flag.cancelled else { return .done(.cancelled, Line.Wakes()) }
+            mutating func ask(_ request: Line.Request) -> Line.Asking {
+                guard !request.isCancelled else { return .done(.cancelled, Line.Wakes()) }
                 switch take() {
                 case .element(let element, let wakes):
                     // SAFETY: the line gave the element up; it goes to this receiver alone.
                     nonisolated(unsafe) let handed = element
-                    unsafe entry.metadata.store(__unchecked: handed)
+                    unsafe request.asker.hand(handed)
                     return .done(.element, wakes)
 
                 case .end(let end): return .done(.end(end), Line.Wakes())
 
                 case .wait:
                     if askers == nil { askers = .init() }
-                    askers?.enqueue(entry)
+                    askers?.enqueue(request)
                     var wakes = Line.Wakes()
                     signal(&wakes)
                     return .waits(wakes)
@@ -247,10 +249,8 @@
                 self.end = worst
                 wakes.receiver = receiver.take()
                 let last: Async.Channel<Element, Failure>.End = worst
-                while let asker = askers?.dequeue() {
-                    let continuation = asker.continuation
-                    let delivery: Line.Delivery = asker.flag.cancelled ? .cancelled : .end(last)
-                    wakes.others.append { continuation.resume(returning: delivery) }
+                while let request = askers?.dequeue() {
+                    wakes.add(request.continuation, request.isCancelled ? .cancelled : .end(last))
                 }
                 notify(.closed, &wakes)
                 return wakes

@@ -15,6 +15,9 @@
                 var sender: Async.Continuation<Async.Channel<Element, Failure>.Refusal?>?
 
                 @usableFromInline
+                var asker: (continuation: Async.Continuation<Delivery>, delivery: Delivery)?
+
+                @usableFromInline
                 var others: [@Sendable () -> Void] = []
 
                 @inlinable
@@ -34,9 +37,22 @@
             }
 
             @inlinable
+            mutating func add(
+                _ asker: Async.Continuation<Async.Channel<Element, Failure>.Line.Delivery>,
+                _ delivery: Async.Channel<Element, Failure>.Line.Delivery
+            ) {
+                guard self.asker != nil else {
+                    self.asker = (asker, delivery)
+                    return
+                }
+                others.append { asker.resume(returning: delivery) }
+            }
+
+            @inlinable
             consuming func run() {
                 receiver.take()?.resume(returning: .look)
                 sender?.resume(returning: nil)
+                if let asker { asker.continuation.resume(returning: asker.delivery) }
                 for other in others { other() }
             }
         }
