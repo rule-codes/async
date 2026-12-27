@@ -352,9 +352,10 @@ struct `Async.Order Tests` {
         #expect(Self.isEmpty(order))
     }
 
-    @Test(arguments: 0..<3)
+    @Test(arguments: 0..<4)
     func `work that may fail waits for the work before it`(kind: Int) async throws {
         let order = Async.Order()
+        let store = Store()
         let gate = Async.Gate()
         let ended = Ended()
         order.add {
@@ -365,11 +366,27 @@ struct `Async.Order Tests` {
             switch kind {
             case 0: order.add { () throws -> Bool in ended.flag.load(ordering: .acquiring) }
             case 1: order.add(on: .shared) { () throws -> Bool in ended.flag.load(ordering: .acquiring) }
+            case 2: order.add(on: store) { _ throws -> Bool in ended.flag.load(ordering: .acquiring) }
             default: order.add(holding: .shared) { () throws -> Bool in ended.flag.load(ordering: .acquiring) }
             }
         for _ in 0..<100 { await Task.yield() }
         gate.open()
         #expect(try await second.value)
+    }
+
+    @Test
+    func `main actor work waits for the work before it`() async {
+        let order = Async.Order()
+        let gate = Async.Gate()
+        let ended = Ended()
+        order.add {
+            await gate.wait()
+            ended.flag.store(true, ordering: .releasing)
+        }
+        let second = order.add(on: .shared) { ended.flag.load(ordering: .acquiring) }
+        for _ in 0..<50 { await Async.Order().add(on: .shared) {}.value }
+        gate.open()
+        #expect(await second.value)
     }
 
     final class Ended: Sendable { let flag = Atomic(false) }

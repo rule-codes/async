@@ -1,5 +1,33 @@
 [
   {
+    "place": "Sources/Async Broadcast/Async.Broadcast.State.swift Async.Broadcast.State.isSpent comparison",
+    "digest": "af166513d8a8d777",
+    "claim": "unnoticeable",
+    "reason": "isSpent only spares a look that would find nothing: Iterator.next() uses it to skip State.next(for:), and where it skips, Iterator.wait(in:for:as:) calls the same State.next(for:orAdd:) under the lock. An element or an end that is there is given either way; only the speed changes.",
+    "writer": 9917
+  },
+  {
+    "place": "Sources/Async Broadcast/Async.Broadcast.State.swift Async.Broadcast.State.replayed comparison",
+    "digest": "64001d420744212b",
+    "claim": "unnoticeable",
+    "reason": "Where replay equals end, the guard returns 0 and the line after it gives end - replay, which is 0 too. For every other input the two comparisons agree.",
+    "writer": 9917
+  },
+  {
+    "place": "Sources/Async Broadcast/Async.Broadcast.Subscriber.swift Async.Broadcast.Subscriber.oldest comparison",
+    "digest": "0979ea74fa40ad64",
+    "claim": "unnoticeable",
+    "reason": "Where limit equals end, the guard returns 0 and the line after it gives end - limit, which is 0 too. For every other input the two comparisons agree.",
+    "writer": 9917
+  },
+  {
+    "place": "Sources/Async Broadcast/Async.Broadcast.Subscription.Iterator.swift Async.Broadcast.Subscription.Iterator.next condition",
+    "digest": "f56082ce0c4409a5",
+    "claim": "unnoticeable",
+    "reason": "isSpent only spares a look that would find nothing. Where the look is skipped, wait(in:for:as:) makes it again under the lock before it stores a waiting read, and in a cancelled task too, so the outcome is the same; only the speed changes.",
+    "writer": 9917
+  },
+  {
     "place": "Sources/Async Broadcast/Async.Broadcast.Wait.swift end unseen",
     "digest": "1198c47b4096c3f9-53fba4a6823316b1",
     "claim": "safe",
@@ -11,6 +39,20 @@
     "digest": "f12ff7c5f5deb0db-63ce2cf2995482c6",
     "claim": "safe",
     "reason": "An unsafe continuation must be resumed once. The guard before this line, isGiven.exchange(true), lets one call through and no other, and init(wrapping:) makes one Answer for one continuation.",
+    "writer": 9917
+  },
+  {
+    "place": "Sources/Async Channel/Async.Channel.Line.Wakes.swift Async.Channel.Line.Wakes.add comparison",
+    "digest": "8593361eba3b9850",
+    "claim": "unnoticeable",
+    "reason": "With the change every sender goes to others, which run() resumes too, each once. sender only spares the allocation of the array and a closure for the first one; the order in which different tasks are resumed is not promised.",
+    "writer": 9917
+  },
+  {
+    "place": "Sources/Async Channel/Async.Channel.Line.Wakes.swift Async.Channel.Line.Wakes.add comparison",
+    "digest": "9024b7f1bfd43a34",
+    "claim": "unnoticeable",
+    "reason": "With the change every asker goes to others, which run() resumes too, each once and with the same delivery. asker only spares the allocation of the array and a closure for the first one; the order in which different tasks are resumed is not promised.",
     "writer": 9917
   },
   {
@@ -46,6 +88,13 @@
     "digest": "7aa5e76b56b3a013-1626e31b49f72245",
     "claim": "safe",
     "reason": "A continuation is resumed once. run() is consuming and Wakes is noncopyable, so it runs once; sender is set once, by add(_:), to the continuation of an entry that waiting.dequeue() took out, and add(_:) puts no continuation in both sender and others.",
+    "writer": 9917
+  },
+  {
+    "place": "Sources/Async Channel/Async.Channel.Line.swift Async.Channel.Line.measure result",
+    "digest": "fc44742cb4af5ec3",
+    "claim": "unnoticeable",
+    "reason": "Nothing reads this value. Without a size function State.isMeasured is false and State.sizes is nil, so State.keep(_:size:_:) adds 1 to held and stores no size, and State.release() takes 1 off.",
     "writer": 9917
   },
   {
@@ -207,6 +256,13 @@
     "digest": "b2ca892ebf9faa91-bd4ea355822b818d",
     "claim": "precondition",
     "reason": "The condition of Async.Continuation, resumed once, of which the reason at its resume(returning:) says why no flag guards it: the caller hands the entry with its continuation to init(reason:entry:). A Flagged is noncopyable and resumption(resolving:) is consuming, so one value resumes once.",
+    "writer": 9917
+  },
+  {
+    "place": "Sources/Async/Async.Bell.swift Async.Bell.wait comparison",
+    "digest": "1d8a4018029be6b4",
+    "claim": "unnoticeable",
+    "reason": "Where passed equals least, the changed code sleeps for least - passed, which is zero, and then ends as the guard does. Only the speed changes.",
     "writer": 9917
   },
   {

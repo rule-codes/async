@@ -38,4 +38,11 @@ struct `Async.sleep Tests` {
         #expect(await Async.sleep(for: duration, clock: clock))
         #expect(clock.taken.withLock { $0 } == steps)
     }
+
+    @Test
+    func `a sleep that is cancelled says that it did not end`() async {
+        let sleeping = Task { await Async.sleep(for: .seconds(3_600), clock: ContinuousClock()) }
+        sleeping.cancel()
+        #expect(await !sleeping.value)
+    }
 }

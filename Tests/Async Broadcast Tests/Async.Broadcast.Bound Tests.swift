@@ -88,6 +88,18 @@
             }
 
             @Test(.timeLimit(.minutes(1)))
+            func `An end of one subscription leaves the tasks that wait on another`() async throws {
+                let broadcast = Async.Broadcast<Int, Never>()
+                let (ended, kept) = (broadcast.subscribe(), broadcast.subscribe())
+                let leaving = (0..<2).map { _ in Self.reader(of: ended) }
+                let staying = (0..<2).map { _ in Self.reader(of: kept) }
+                ended.cancel()
+                for reader in leaving { #expect(try await reader.value == nil) }
+                for element in 1...2 { broadcast.send(element) }
+                for (reader, element) in zip(staying, 1...2) { #expect(try await reader.value == element) }
+            }
+
+            @Test(.timeLimit(.minutes(1)))
             func `A read that is about to wait looks again at the broadcast`() async throws {
                 typealias Iterator = Async.Broadcast<Int, Never>.Subscription.Iterator
                 let broadcast = Async.Broadcast<Int, Never>()

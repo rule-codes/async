@@ -38,6 +38,19 @@
         }
     }
 
+    private struct Told: Clock {
+        let end: AsyncStream<Never>
+        let ended: AsyncStream<Never>.Continuation
+
+        var now: ContinuousClock.Instant { ContinuousClock().now }
+        var minimumResolution: Duration { .zero }
+
+        func sleep(until deadline: ContinuousClock.Instant, tolerance: Duration?) async throws {
+            for await _ in end {}
+            ended.finish()
+        }
+    }
+
     private struct Held: Clock {
         let end: AsyncStream<Never>
 
@@ -504,6 +517,21 @@
             #expect(semaphore.metrics.outstanding == 1)
             semaphore.shutdown()
             #expect(await !semaphore.hold())
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `A wait that got its permit ends the sleep of its timeout`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+            let semaphore = Async.Semaphore(capacity: 0)
+            let (stream, end) = AsyncStream.makeStream(of: Never.self)
+            let (told, ended) = AsyncStream.makeStream(of: Never.self)
+            let clock = Told(end: stream, ended: ended)
+            let waiting = Task.immediate { try await semaphore.wait(timeout: .seconds(1), clock: clock) }
+            semaphore.signal()
+            try await waiting.value
+            for await _ in told {}
+            end.finish()
+            #expect(semaphore.metrics.timeouts == 0)
         }
 
         @Test(.timeLimit(.minutes(1)))
