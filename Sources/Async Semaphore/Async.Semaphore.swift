@@ -76,16 +76,18 @@
                 switch enter() {
                 case .acquired: return
                 case .shutdown: throw .shutdown
-
-                case .suspend:
-                    let flag = Async.Waiter.Flag()
-                    let timer = Task {
-                        guard await Async.sleep(for: timeout, clock: clock), flag.timeout() else { return }
-                        self.pumpWaiters()
-                    }
-                    defer { timer.cancel() }
-                    try await suspendForPermit(flag)
+                case .suspend: try await suspendForPermit(timeout: timeout, clock: clock)
                 }
+            }
+
+            private func suspendForPermit(timeout: Duration, clock: some Clock<Duration>) async throws(Async.Semaphore.Error) {
+                let flag = Async.Waiter.Flag()
+                let timer = Task {
+                    guard await Async.sleep(for: timeout, clock: clock), flag.timeout() else { return }
+                    self.pumpWaiters()
+                }
+                defer { timer.cancel() }
+                try await suspendForPermit(flag)
             }
 
             package func hold() async -> Bool {
