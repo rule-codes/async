@@ -215,25 +215,25 @@ struct `Async.Order Tests` {
         let order = Async.Order()
         let store = Store()
         let held = Async.Gate()
-        let log = Log()
         let first = order.add {
             await held.wait()
             return Task.isCancelled
         }
-        let second = order.add(on: store) { _ in
-            await log.start(2)
+        let second = order.add(on: store) { store in
+            store.started.append(2)
             return Task.isCancelled
         }
         order.cancel()
         let third = order.add {
-            await log.start(3)
-            return Task.isCancelled
+            let started = await store.started
+            return (started: started, isCancelled: Task.isCancelled)
         }
         held.open()
         #expect(await first.value)
         #expect(await second.value)
-        #expect(await !third.value)
-        #expect(await log.started == [2, 3])
+        let last = await third.value
+        #expect(last.started == [2])
+        #expect(!last.isCancelled)
     }
 
     @Test
