@@ -123,6 +123,15 @@
             #expect([ends.sender.isAwaited] == [false])
         }
 
+        @Test func `a receiver that waits hears that the last sender finished`() async {
+            let ends = Numbers.unbounded()
+            let shared = ends.receiver.share()
+            let waiting = one(shared)
+            while !ends.sender.isAwaited { await Async.Test.interleave() }
+            ends.sender.finish()
+            #expect(await waiting.value == .success(nil))
+        }
+
         @Test func `a sender is awaited while the single receiver waits`() async {
             let ends = Numbers.unbounded()
             let receiving = task(ends.receiver) { receiver in
