@@ -31,7 +31,7 @@
                 let id = membership.id
 
                 let (ready, token) = broadcast._state.withLock { state in
-                    let outcome = state.next(for: id)
+                    let outcome = state.isSpent ? nil : state.next(for: id)
                     return (outcome, outcome == nil ? state.issue() : 0)
                 }
 
@@ -56,10 +56,8 @@
                     await withCheckedContinuation { continuation in
                         let wait = Async.Broadcast<Element, Failure>.Wait(token: token, continuation: continuation)
                         let outcome = broadcast._state.withLock { state -> Async.Broadcast<Element, Failure>.Next.Outcome? in
-                            if let outcome = state.next(for: id) { return outcome }
-                            guard !Task.isCancelled else { return .cancelled }
-                            _ = state.subscribers.modify(forKey: id) { $0.add(wait) }
-                            return nil
+                            guard Task.isCancelled else { return state.next(for: id, orAdd: wait) }
+                            return state.next(for: id) ?? .cancelled
                         }
                         if let outcome { wait.end(outcome) }
                     }

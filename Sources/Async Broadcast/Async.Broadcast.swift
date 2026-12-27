@@ -89,11 +89,7 @@
 
                     var woken: [Wait] = []
                     for id in wakeIds {
-                        let wait = state.subscribers.modify(forKey: id) { subscriber -> Wait? in
-                            subscriber.cursor = end
-                            return subscriber.wake()
-                        }
-                        if case let wait?? = wait { woken.append(wait) }
+                        state.wake(id, into: &woken)
                     }
 
                     state.release(below: floor)
@@ -118,7 +114,7 @@
             }
 
             private func end(_ end: End) {
-                let waiting: [Subscriber] = _state.withLock { state in
+                let waiting: [Wait] = _state.withLock { state in
                     guard state.end == nil else { return [] }
                     state.end = end
 
@@ -127,10 +123,10 @@
                         if subscriber.wait != nil { waitingIds.append(id) }
                     }
 
-                    return waitingIds.compactMap { state.subscribers.remove(forKey: $0) }
+                    return waitingIds.flatMap { state.leave($0) }
                 }
 
-                for subscriber in waiting { subscriber.end(end.outcome) }
+                for wait in waiting { wait.end(end.outcome) }
             }
         }
 
@@ -153,8 +149,8 @@
             }
 
             func leave(_ id: UInt64) {
-                let subscriber = _state.withLock { state in state.leave(id) }
-                subscriber?.end(.finished)
+                let waiting = _state.withLock { state in state.leave(id) }
+                for wait in waiting { wait.end(.finished) }
             }
         }
 
