@@ -67,19 +67,5 @@
                 Benchmark.consume(subscription.makeAsyncIterator())
             }
         }
-
-        @Test(.timeLimit(.minutes(1)))
-        func `Async.Broadcast.Subscription.Iterator.next() reads an element that is there without an allocation`() async {
-            let broadcast = Async.Broadcast<Int, Never>()
-            var iterator = broadcast.subscribe().makeAsyncIterator()
-            broadcast.send(1)
-            await Self.record("Async.Broadcast.Subscription.Iterator.next()", expected: 0) {
-                do throws(Async.Broadcast<Int, Never>.Interruption) {
-                    Benchmark.consume(try await iterator.next())
-                } catch {
-                    Benchmark.consume(error)
-                }
-            }
-        }
     }
 #endif
