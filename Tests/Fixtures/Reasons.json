@@ -141,28 +141,28 @@
   },
   {
     "place": "Sources/Async Semaphore/Async.Semaphore.Effect.swift signal call",
-    "digest": "0082442b17b1046c-8fa4058f4e1091e8",
+    "digest": "0082442b17b1046c-f7e568448d43093e",
     "claim": "safe",
     "reason": "A continuation is resumed once. state.waiters.pop(flagged:) moved this entry out of the queue under the lock, and suspendForPermit(_:) enqueues its continuation once and resumes it itself only where it enqueued nothing.",
     "writer": 9917
   },
   {
     "place": "Sources/Async Semaphore/Async.Semaphore.Effect.swift signal call",
-    "digest": "690bd1c3a04b4027-8fa4058f4e1091e8",
+    "digest": "690bd1c3a04b4027-f7e568448d43093e",
     "claim": "safe",
     "reason": "A continuation is resumed once. state.waiters.pop(flagged:) took this entry out of the queue under the lock, and suspendForPermit(_:) enqueues its continuation once and resumes it itself only where it enqueued nothing.",
     "writer": 9917
   },
   {
     "place": "Sources/Async Semaphore/Async.Semaphore.swift pumpWaiters call",
-    "digest": "f6509320e301414a-ca08ac7e527ed7de",
+    "digest": "f6509320e301414a-bdc39a27ddc4c7bc",
     "claim": "safe",
     "reason": "A continuation is resumed once. state.waiters.reap(into:) moved this entry out of the queue under the lock, and suspendForPermit(_:) enqueues its continuation once and resumes it itself only where it enqueued nothing.",
     "writer": 9917
   },
   {
     "place": "Sources/Async Semaphore/Async.Semaphore.swift shutdown call",
-    "digest": "be5254c68b2c271e-b49312c6bd3ef042",
+    "digest": "be5254c68b2c271e-a170532b740a5fb4",
     "claim": "safe",
     "reason": "A continuation is resumed once. state.waiters.drain took this entry out of the queue under the lock, and suspendForPermit(_:) enqueues its continuation once and resumes it itself only where it enqueued nothing.",
     "writer": 9917
@@ -239,14 +239,14 @@
   },
   {
     "place": "Sources/Async/Async.sleep.swift sleep arithmetic",
-    "digest": "9394a4a7d9b953b2-4984e36d9e904643",
+    "digest": "9394a4a7d9b953b2-2c690bddf54494bd",
     "claim": "safe",
     "reason": "step is 0, or it is above 0 and at most left, by let step = Swift::max(.zero, Swift::min(left, century)). So left - step lies between 0 and left, or is left itself.",
     "writer": 9917
   },
   {
     "place": "Sources/Async/Async.sleep.swift sleep unseen",
-    "digest": "ab3e8eb1b5dd6488-4984e36d9e904643",
+    "digest": "ab3e8eb1b5dd6488-2c690bddf54494bd",
     "claim": "safe",
     "reason": "step is at least 0 and at most a century, by the line before: Swift::max(.zero, Swift::min(left, century)). A clock adds it to its present time, and that sum fits.",
     "writer": 9917
