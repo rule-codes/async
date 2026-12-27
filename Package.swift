@@ -183,7 +183,7 @@ let package = Package(
                 .target(name: "Async Semaphore"),
                 .target(name: "Async Waiter"),
                 .product(name: "Lock", package: "lock"),
-                .product(name: "Queue", package: "queue"),
+                .product(name: "Queue", package: "queue", condition: .when(traits: ["Semaphore"])),
             ],
             path: "Tests/Async Semaphore Tests"
         ),
