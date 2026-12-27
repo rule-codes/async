@@ -1,9 +1,10 @@
 import Async_Lifecycle
 import Async_Precedence
-import Async_Promise
 import Async_Publication
 import Async_Test_Support
 import Testing
+
+@testable import Async_Promise
 
 enum Core {
     enum Test {
@@ -58,6 +59,20 @@ extension Core.Test.`Lifecycle transitions follow the shutdown order` {
         let result = state.shutdown.begin()
         #expect(!result)
         #expect(state == .closing)
+    }
+
+    @Test
+    func `Each way a wait ends has its own word`() {
+        #expect(Async.Lifecycle.Error.shutdown.description == "shutdown")
+        #expect(Async.Lifecycle.Error.cancelled.description == "cancelled")
+        #expect(Async.Lifecycle.Error.timeout.description == "timeout")
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `A read of a promise that is about to wait looks again at its value`() async {
+        let promise = Async.Promise<Int>()
+        promise.fulfill(7)
+        #expect(await promise.suspended() == 7)
     }
 
     @Test

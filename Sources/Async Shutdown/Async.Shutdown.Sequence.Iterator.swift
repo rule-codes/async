@@ -47,11 +47,12 @@
                 answer.fulfill(.success(nil))
                 task.cancel()
             }
-            do throws(Base.Failure) {
-                let element = try result.get()
+            switch result {
+            case .success(let element):
                 isEnded = element == nil
                 return element
-            } catch {
+
+            case .failure(let error):
                 isEnded = true
                 throw error
             }

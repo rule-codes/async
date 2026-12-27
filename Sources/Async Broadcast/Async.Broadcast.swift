@@ -30,7 +30,7 @@
                     onLoss: (@Sendable (Loss) -> Void)? = nil
                 ) {
                     self.limit = bound.limit
-                    self._state = Lock(State(replay: UInt64(Int(clamping: replay))))
+                    self._state = Lock(State(replay: UInt64(clamping: UInt(replay))))
                     self.onLoss = onLoss
                 }
             }
@@ -50,7 +50,7 @@
             public var current: Element? {
                 _state.withLock { state in
                     guard state.replay > 0, state.next.index > 0 else { return nil }
-                    return state.buffer[State.slot(state.held - 1)].element
+                    return state.element(at: state.next.index - 1)
                 }
             }
         }
@@ -58,59 +58,47 @@
         extension Async.Broadcast {
 
             public func send(_ element: sending Element) {
-                let (continuationsToResume, lossEvents):
-                    (
-                        [(CheckedContinuation<Next.Outcome, Never>, Element)], [Loss]
-                    ) = _state.withLock { state in
-                        guard state.end == nil else { return ([], []) }
+                let (woken, lossEvents): ([Wait], [Loss]) = _state.withLock { state in
+                    guard state.end == nil else { return ([], []) }
 
-                        state.buffer.push((state.next.index, element), to: .back)
-                        state.next.index += 1
-                        let end = state.next.index
+                    state.buffer.push((state.next.index, element), to: .back)
+                    state.next.index += 1
+                    let end = state.next.index
 
-                        var floor = state.replayed
-                        var laggingIds: [UInt64] = []
-                        var wakeIds: [UInt64] = []
-                        state.subscribers.forEach { id, subscriber in
-                            guard subscriber.continuation == nil else {
-                                wakeIds.append(id)
-                                return
-                            }
-                            let oldest = subscriber.oldest(before: end)
-                            if subscriber.cursor < oldest { laggingIds.append(id) }
-                            floor = Swift::min(floor, Swift::max(subscriber.cursor, oldest))
+                    var floor = state.replayed
+                    var lagging: [(id: UInt64, dropped: UInt64, oldest: UInt64)] = []
+                    var wakeIds: [UInt64] = []
+                    state.subscribers.forEach { id, subscriber in
+                        guard subscriber.wait == nil else {
+                            wakeIds.append(id)
+                            return
                         }
-
-                        var lossEvents: [Loss] = []
-                        for id in laggingIds {
-                            _ = state.subscribers.modify(forKey: id) { subscriber in
-                                let oldest = subscriber.oldest(before: end)
-                                lossEvents.append(
-                                    Loss(
-                                        subscriberID: id,
-                                        droppedCount: Cardinal(UInt(oldest - subscriber.cursor)),
-                                        resumingAtIndex: oldest,
-                                        reason: .capacityLimit
-                                    )
-                                )
-                                subscriber.cursor = oldest
-                            }
-                        }
-
-                        var toResume: [(CheckedContinuation<Next.Outcome, Never>, Element)] = []
-                        for id in wakeIds {
-                            _ = state.subscribers.modify(forKey: id) { subscriber in
-                                if let cont = subscriber.continuation {
-                                    subscriber.cursor = end
-                                    subscriber.continuation = nil
-                                    toResume.append((cont, element))
-                                }
-                            }
-                        }
-
-                        state.release(below: floor)
-                        return (toResume, lossEvents)
+                        let oldest = subscriber.oldest(before: end)
+                        let cursor = subscriber.cursor
+                        if cursor < oldest { lagging.append((id, oldest - cursor, oldest)) }
+                        floor = Swift::min(floor, Swift::max(cursor, oldest))
                     }
+
+                    var lossEvents: [Loss] = []
+                    for (id, dropped, oldest) in lagging {
+                        lossEvents.append(
+                            Loss(subscriberID: id, droppedCount: Cardinal(UInt(clamping: dropped)), resumingAtIndex: oldest, reason: .capacityLimit)
+                        )
+                        _ = state.subscribers.modify(forKey: id) { $0.cursor = oldest }
+                    }
+
+                    var woken: [Wait] = []
+                    for id in wakeIds {
+                        let wait = state.subscribers.modify(forKey: id) { subscriber -> Wait? in
+                            subscriber.cursor = end
+                            return subscriber.wake()
+                        }
+                        if case let wait?? = wait { woken.append(wait) }
+                    }
+
+                    state.release(below: floor)
+                    return (woken, lossEvents)
+                }
 
                 if let onLoss {
                     for event in lossEvents {
@@ -118,9 +106,7 @@
                     }
                 }
 
-                for (continuation, element) in continuationsToResume {
-                    continuation.resume(returning: .element(element))
-                }
+                for wait in woken { wait.end(.element(element)) }
             }
 
             public func finish() { end(.finished) }
@@ -132,21 +118,19 @@
             }
 
             private func end(_ end: End) {
-                let continuationsToResume: [CheckedContinuation<Next.Outcome, Never>] = _state.withLock { state in
+                let waiting: [Subscriber] = _state.withLock { state in
                     guard state.end == nil else { return [] }
                     state.end = end
 
                     var waitingIds: [UInt64] = []
                     state.subscribers.forEach { id, subscriber in
-                        if subscriber.continuation != nil { waitingIds.append(id) }
+                        if subscriber.wait != nil { waitingIds.append(id) }
                     }
 
-                    return waitingIds.compactMap { state.subscribers.remove(forKey: $0)?.continuation }
+                    return waitingIds.compactMap { state.subscribers.remove(forKey: $0) }
                 }
 
-                for continuation in continuationsToResume {
-                    continuation.resume(returning: end.outcome)
-                }
+                for subscriber in waiting { subscriber.end(end.outcome) }
             }
         }
 
@@ -160,7 +144,7 @@
                 let id = _state.withLock { state -> UInt64 in
                     state.subscriber.seed += 1
                     let id = state.subscriber.seed
-                    var subscriber = Subscriber(cursor: 0, limit: limit, continuation: nil)
+                    var subscriber = Subscriber(cursor: 0, limit: limit)
                     subscriber.cursor = Swift::max(state.replayed, subscriber.oldest(before: state.next.index))
                     state.subscribers.insert(key: id, value: subscriber)
                     return id
@@ -169,8 +153,8 @@
             }
 
             func leave(_ id: UInt64) {
-                let continuation = _state.withLock { state in state.leave(id) }
-                continuation?.resume(returning: .finished)
+                let subscriber = _state.withLock { state in state.leave(id) }
+                subscriber?.end(.finished)
             }
         }
 

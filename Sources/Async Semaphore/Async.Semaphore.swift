@@ -16,7 +16,6 @@
             let _state: Lock<State>
 
             public init(capacity: Cardinal) {
-                precondition(capacity >= .one)
                 self._state = Lock(State(capacity: Int(clamping: capacity)))
             }
         }
@@ -36,7 +35,6 @@
                 state.waiters.drain { entry in
                     pending.enqueue(entry.resumption(with: .failure(.shutdown)))
                 }
-                state.metrics.waiters = 0
 
                 _ = state.lifecycle.shutdown.complete()
 
@@ -61,35 +59,10 @@
 
                 public func wait() async throws(Async.Semaphore.Error)
             {
-
-                let action: Action = _state.withLock { state in
-                    guard state.lifecycle.isOpen else {
-                        return .shutdown
-                    }
-
-                    if state.available > 0 {
-                        state.available -= 1
-                        state.metrics.acquisitions += 1
-                        state.metrics.outstanding += 1
-                        state.metrics.peak = max(
-                            state.metrics.peak,
-                            state.metrics.outstanding
-                        )
-                        return .acquired
-                    }
-
-                    return .suspend
-                }
-
-                switch action {
-                case .acquired:
-                    return
-
-                case .shutdown:
-                    throw .shutdown
-
-                case .suspend:
-                    try await suspendForPermit()
+                switch enter() {
+                case .acquired: return
+                case .shutdown: throw .shutdown
+                case .suspend: try await suspendForPermit(Async.Waiter.Flag())
                 }
             }
 
@@ -100,160 +73,61 @@
                     clock: some Clock<Duration> = ContinuousClock()
                 ) async throws(Async.Semaphore.Error)
             {
-                let action: Action = _state.withLock { state in
-                    guard state.lifecycle.isOpen else {
-                        return .shutdown
-                    }
-
-                    if state.available > 0 {
-                        state.available -= 1
-                        state.metrics.acquisitions += 1
-                        state.metrics.outstanding += 1
-                        state.metrics.peak = max(
-                            state.metrics.peak,
-                            state.metrics.outstanding
-                        )
-                        return .acquired
-                    }
-
-                    return .suspend
-                }
-
-                switch action {
-                case .acquired:
-                    return
-
-                case .shutdown:
-                    throw .shutdown
+                switch enter() {
+                case .acquired: return
+                case .shutdown: throw .shutdown
 
                 case .suspend:
-                    try await suspendForPermit(timeout: timeout, clock: clock)
-                }
-            }
-        }
-
-        extension Async.Semaphore {
-
-            @usableFromInline
-
-            func suspendForPermit() async throws(Async.Semaphore.Error) {
-                let flag = Async.Waiter.Flag()
-
-                let outcome: Outcome = await withTaskCancellationHandler {
-                    await withCheckedContinuation { continuation in
-                        _state.withLock { state in
-
-                            if flag.isFlagged {
-                                continuation.resume(returning: state.outcome(of: flag.reason))
-                                return
-                            }
-
-                            if !state.lifecycle.isOpen {
-                                continuation.resume(returning: .failure(.shutdown))
-                                return
-                            }
-                            if state.available > 0 {
-                                state.available -= 1
-                                state.metrics.acquisitions += 1
-                                state.metrics.outstanding += 1
-                                state.metrics.peak = max(
-                                    state.metrics.peak,
-                                    state.metrics.outstanding
-                                )
-                                continuation.resume(returning: .success(()))
-                                return
-                            }
-
-                            let entry = Async.Waiter.Entry<Outcome, Void>(
-                                continuation: Async.Continuation(continuation),
-                                flag: flag
-                            )
-                            state.waiters.enqueue(entry)
-                            state.metrics.waiters += 1
-                        }
-                    }
-                } onCancel: {
-                    if flag.cancel() {
-                        pumpWaiters()
-                    }
-                }
-
-                switch outcome {
-                case .success:
-                    return
-
-                case .failure(let error):
-                    throw error
-                }
-            }
-
-            @usableFromInline
-
-            func suspendForPermit(
-                timeout: Duration,
-                clock: some Clock<Duration>
-            ) async throws(Async.Semaphore.Error) {
-                let flag = Async.Waiter.Flag()
-
-                let timeoutTask = Task {
-                    do {
-                        try await clock.sleep(for: timeout)
-                    } catch {
-
-                        return
-                    }
-                    if flag.timeout() {
+                    let flag = Async.Waiter.Flag()
+                    let timer = Task {
+                        guard await Async.sleep(for: timeout, clock: clock), flag.timeout() else { return }
                         self.pumpWaiters()
                     }
+                    defer { timer.cancel() }
+                    try await suspendForPermit(flag)
                 }
+            }
 
+            package func hold() async -> Bool {
+                do throws(Async.Semaphore.Error) {
+                    try await wait()
+                    return true
+                } catch {
+                    return false
+                }
+            }
+
+            private func enter() -> Action {
+                _state.withLock { state in
+                    guard state.lifecycle.isOpen else { return .shutdown }
+                    guard state.isFree else { return .suspend }
+                    state.acquire()
+                    return .acquired
+                }
+            }
+
+            func suspendForPermit(_ flag: Async.Waiter.Flag) async throws(Async.Semaphore.Error) {
                 let outcome: Outcome = await withTaskCancellationHandler {
                     await withCheckedContinuation { continuation in
-                        _state.withLock { state in
-
-                            if flag.isFlagged {
-                                continuation.resume(returning: state.outcome(of: flag.reason))
-                                return
+                        let ended = _state.withLock { state -> Outcome? in
+                            if flag.isFlagged { return state.outcome(of: flag.reason) }
+                            guard state.lifecycle.isOpen else { return .failure(.shutdown) }
+                            guard !state.isFree else {
+                                state.acquire()
+                                return .success(())
                             }
-
-                            if !state.lifecycle.isOpen {
-                                continuation.resume(returning: .failure(.shutdown))
-                                return
-                            }
-                            if state.available > 0 {
-                                state.available -= 1
-                                state.metrics.acquisitions += 1
-                                state.metrics.outstanding += 1
-                                state.metrics.peak = max(
-                                    state.metrics.peak,
-                                    state.metrics.outstanding
-                                )
-                                continuation.resume(returning: .success(()))
-                                return
-                            }
-
-                            let entry = Async.Waiter.Entry<Outcome, Void>(
-                                continuation: Async.Continuation(continuation),
-                                flag: flag
-                            )
-                            state.waiters.enqueue(entry)
-                            state.metrics.waiters += 1
+                            state.waiters.enqueue(Async.Waiter.Entry<Outcome, Void>(continuation: Async.Continuation(continuation), flag: flag))
+                            return nil
                         }
+                        if let ended { continuation.resume(returning: ended) }
                     }
                 } onCancel: {
-                    if flag.cancel() {
-                        pumpWaiters()
-                    }
+                    if flag.cancel() { pumpWaiters() }
                 }
 
-                timeoutTask.cancel()
-
                 switch outcome {
-                case .success:
-                    return
-
-                case .failure(let error):
-                    throw error
+                case .success: return
+                case .failure(let error): throw error
                 }
             }
         }
@@ -270,17 +144,13 @@
                     >()
                     state.waiters.reap(into: &flagged)
 
-                    var reapedCount = 0
                     var resumptions = Async.Waiter.Queue.Drain<Async.Waiter.Resumption>()
 
                     while let flaggedEntry = flagged.dequeue() {
-                        reapedCount += 1
-
                         let resumption = flaggedEntry.resumption { state.outcome(of: $0) }
                         resumptions.enqueue(resumption)
                     }
 
-                    state.metrics.waiters -= reapedCount
                     return resumptions
                 }
 

@@ -18,7 +18,6 @@
 
             public struct Iterator: Sendable {
                 let membership: Async.Broadcast<Element, Failure>.Membership
-                let publication: Async.Publication<Async.Broadcast<Element, Failure>.Wait>
             }
         }
 
@@ -31,84 +30,41 @@
                 let broadcast = membership.broadcast
                 let id = membership.id
 
-                let publication = self.publication
-                _ = publication.take()
-
-                let result: Async.Broadcast<Element, Failure>.Next.Outcome = await withTaskCancellationHandler {
-                    await withCheckedContinuation { continuation in
-
-                        let (immediateResult, installedWait): (Async.Broadcast<Element, Failure>.Next.Outcome?, Async.Broadcast<Element, Failure>.Wait?) =
-                            broadcast._state.withLock { state in
-                                let first = state.first
-                                let resolved = state.subscribers.modify(forKey: id) {
-                                    subscriber -> (
-                                        Async.Broadcast<Element, Failure>.Next.Outcome?,
-                                        Async.Broadcast<Element, Failure>.Wait?
-                                    ) in
-
-                                    let cursor = subscriber.cursor
-                                    if cursor < state.next.index {
-                                        subscriber.cursor += 1
-                                        return (.element(state.buffer[Async.Broadcast<Element, Failure>.State.slot(cursor - first)].element), nil)
-                                    }
-
-                                    if let end = state.end {
-                                        return (end.outcome, nil)
-                                    }
-
-                                    precondition(subscriber.continuation == nil)
-                                    subscriber.wait.token &+= 1
-                                    let token = subscriber.wait.token
-                                    subscriber.continuation = continuation
-                                    return (nil, Async.Broadcast<Element, Failure>.Wait(token: token))
-                                }
-
-                                switch resolved?.0 {
-                                case .element: state.read()
-                                case .finished, .failed: _ = state.leave(id)
-                                case .cancelled, nil: break
-                                }
-
-                                return resolved ?? (.finished, nil)
-                            }
-
-                        if let result = immediateResult {
-                            continuation.resume(returning: result)
-                            return
-                        }
-
-                        if let w = installedWait {
-                            publication.publish(w)
-
-                            if Task.isCancelled {
-                                if let taken = publication.take() {
-
-                                    let cancelled = broadcast._state.withLock { state in
-                                        state.cancel(subscriber: id, token: taken.token)
-                                    }
-                                    cancelled?.resume(returning: .cancelled)
-                                    return
-                                }
-                            }
-                        }
-
-                    }
-                } onCancel: { [publication, broadcast, id] in
-
-                    guard let taken = publication.take() else { return }
-
-                    let cancelled = broadcast._state.withLock { state in
-                        state.cancel(subscriber: id, token: taken.token)
-                    }
-
-                    cancelled?.resume(returning: .cancelled)
+                let (ready, token) = broadcast._state.withLock { state in
+                    let outcome = state.next(for: id)
+                    return (outcome, outcome == nil ? state.issue() : 0)
                 }
+
+                let result = if let ready { ready } else { await Self.wait(in: broadcast, for: id, as: token) }
 
                 switch result {
                 case .element(let e): return e
                 case .finished: return nil
                 case .failed(let failure): throw .failed(failure)
                 case .cancelled: throw .cancelled
+                }
+            }
+
+            nonisolated(nonsending)
+                static func wait(
+                    in broadcast: Async.Broadcast<Element, Failure>,
+                    for id: UInt64,
+                    as token: UInt64
+                ) async -> Async.Broadcast<Element, Failure>.Next.Outcome
+            {
+                await withTaskCancellationHandler {
+                    await withCheckedContinuation { continuation in
+                        let wait = Async.Broadcast<Element, Failure>.Wait(token: token, continuation: continuation)
+                        let outcome = broadcast._state.withLock { state -> Async.Broadcast<Element, Failure>.Next.Outcome? in
+                            if let outcome = state.next(for: id) { return outcome }
+                            guard !Task.isCancelled else { return .cancelled }
+                            _ = state.subscribers.modify(forKey: id) { $0.add(wait) }
+                            return nil
+                        }
+                        if let outcome { wait.end(outcome) }
+                    }
+                } onCancel: {
+                    broadcast._state.withLock { state in state.cancel(subscriber: id, token: token) }?.end(.cancelled)
                 }
             }
         }

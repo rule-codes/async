@@ -319,6 +319,14 @@ struct `Async.Order Tests` {
     }
 
     @MainActor
+    @Test
+    func `the first main actor work that may fail gives its value`() async throws {
+        let placed = Async.Order().add(on: .shared) { () throws -> Int in 1 }
+        let held = Async.Order().add(holding: .shared) { () throws -> Int in 2 }
+        #expect(try await placed.value == 1)
+        #expect(try await held.value == 2)
+    }
+
     @Test(arguments: [false, true])
     func `main actor work that waits for its place takes no turn there ahead of other work`(holding: Bool) async {
         let order = Async.Order()

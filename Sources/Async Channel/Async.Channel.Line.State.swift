@@ -28,7 +28,7 @@
                 var sizes: Deque<Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<UInt>>.Ring>?
 
                 @usableFromInline
-                var held: UInt = 0
+                var held: UInt128 = 0
 
                 @usableFromInline
                 var isStopped = false
@@ -85,7 +85,7 @@
                     guard !isAwaited else { return true }
                     switch limit {
                     case .none: return true
-                    case .count(let capacity): return held < UInt(capacity)
+                    case .count(let capacity): return held < UInt128(UInt(capacity))
                     case .marks: return !isStopped
                     }
                 }
@@ -126,7 +126,7 @@
                     return .waits
                 }
                 var wakes = Line.Wakes()
-                keep(entry.metadata.slot.take(__unchecked: ()), size: entry.metadata.size, &wakes)
+                if let element = entry.metadata.slot.take() { keep(element, size: entry.metadata.size, &wakes) }
                 return .admitted(wakes)
             }
 
@@ -138,22 +138,21 @@
                         continue
                     }
                     // SAFETY: the element was never shared; it goes to one receiver and is not touched here again.
-                    nonisolated(unsafe) let handed = element
-                    unsafe request.asker.hand(handed)
+                    unsafe request.asker.hand(element)
                     wakes.add(request.continuation, .element)
                     return
                 }
                 kept.push(element, to: .back)
                 sizes?.push(size, to: .back)
-                held += isMeasured ? size : 1
-                if case .marks(let marks) = limit, held > UInt(marks.high) { isStopped = true }
+                held &+= isMeasured ? UInt128(size) : 1
+                if case .marks(let marks) = limit, held > UInt128(UInt(marks.high)) { isStopped = true }
                 wakes.receiver = receiver.take()
             }
 
             @inlinable
             mutating func release() {
-                held -= sizes?.take(from: .front) ?? 1
-                if case .marks(let marks) = limit, held < UInt(marks.low) || kept.isEmpty { isStopped = false }
+                held &-= UInt128(sizes?.take(from: .front) ?? 1)
+                if case .marks(let marks) = limit, held < UInt128(UInt(marks.low)) || kept.isEmpty { isStopped = false }
             }
 
             @inlinable
@@ -181,16 +180,16 @@
                     release()
                     var wakes = Line.Wakes()
                     while hasPlace, let next = waiting.dequeue() {
-                        keep(next.metadata.slot.take(__unchecked: ()), size: next.metadata.size, &wakes)
+                        if let element = next.metadata.slot.take() { keep(element, size: next.metadata.size, &wakes) }
                         wakes.add(next.continuation)
                     }
                     signal(&wakes)
                     return .element(element, wakes)
                 }
-                if let next = waiting.dequeue() {
+                if let next = waiting.dequeue(), let element = next.metadata.slot.take() {
                     var wakes = Line.Wakes()
                     wakes.add(next.continuation)
-                    return .element(next.metadata.slot.take(__unchecked: ()), wakes)
+                    return .element(element, wakes)
                 }
                 if let end { return .end(end) }
                 return .wait
@@ -202,8 +201,7 @@
                 switch take() {
                 case .element(let element, let wakes):
                     // SAFETY: the line gave the element up; it goes to this receiver alone.
-                    nonisolated(unsafe) let handed = element
-                    unsafe request.asker.hand(handed)
+                    unsafe request.asker.hand(element)
                     return .done(.element, wakes)
 
                 case .end(let end): return .done(.end(end), Line.Wakes())

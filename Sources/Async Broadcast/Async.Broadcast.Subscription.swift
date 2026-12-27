@@ -11,10 +11,7 @@
         extension Async.Broadcast.Subscription: AsyncSequence {
 
             public func makeAsyncIterator() -> Iterator {
-                Iterator(
-                    membership: membership,
-                    publication: Async.Publication<Async.Broadcast<Element, Failure>.Wait>()
-                )
+                Iterator(membership: membership)
             }
         }
 

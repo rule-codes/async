@@ -1,5 +1,5 @@
 #if Dictionary
-    import Async_Broadcast
+    @testable import Async_Broadcast
 
     #if canImport(Async_Broadcast)
 
@@ -28,6 +28,86 @@
                     case .unbounded: 100
                     }
                 #expect(try await slow.reduce(into: []) { $0.append($1) } == Array((100 - kept)..<100))
+                #expect(try await iterator.next() == nil)
+            }
+
+            @Test
+            func `A subscriber bound to no element gets only what is sent while it waits`() async throws {
+                // SAFETY: a deinit or a loss is told synchronously from any thread, so an actor cannot hold it.
+                let dropped = Lock(0)
+                let broadcast = Async.Broadcast<Int, Never>(bound: .newest(0)) { loss in
+                    dropped.withLock { $0 += Int(clamping: loss.droppedCount) }
+                }
+                let subscription = broadcast.subscribe()
+                broadcast.send(1)
+                broadcast.send(2)
+                #expect(dropped.withLock { $0 } == 2)
+                let waiting = Self.reader(of: subscription)
+                broadcast.send(3)
+                #expect(try await waiting.value == 3)
+                #expect(dropped.withLock { $0 } == 2)
+            }
+
+            static func reader(of subscription: Async.Broadcast<Int, Never>.Subscription) -> Task<Int?, any Swift.Error> {
+                Task.immediate {
+                    var iterator = subscription.makeAsyncIterator()
+                    return try await iterator.next()
+                }
+            }
+
+            @Test(.timeLimit(.minutes(1)))
+            func `Tasks that read one subscription at the same time each get the next element in turn`() async throws {
+                let broadcast = Async.Broadcast<Int, Never>()
+                let subscription = broadcast.subscribe()
+                let readers = (0..<4).map { _ in Self.reader(of: subscription) }
+                for element in 1...4 { broadcast.send(element) }
+                for (reader, element) in zip(readers, 1...4) { #expect(try await reader.value == element) }
+            }
+
+            @Test(.timeLimit(.minutes(1)), arguments: 0..<3)
+            func `Cancelling one of the tasks that read a subscription ends that one only`(place: Int) async throws {
+                let broadcast = Async.Broadcast<Int, Never>()
+                let subscription = broadcast.subscribe()
+                var readers = (0..<3).map { _ in Self.reader(of: subscription) }
+                let cancelled = readers.remove(at: place)
+                cancelled.cancel()
+                await #expect(throws: Async.Broadcast<Int, Never>.Interruption.cancelled) { try await cancelled.value }
+                broadcast.send(1)
+                broadcast.send(2)
+                #expect(try await readers[0].value == 1)
+                #expect(try await readers[1].value == 2)
+            }
+
+            @Test(.timeLimit(.minutes(1)), arguments: [false, true])
+            func `An end reaches every task that waits on one subscription`(isCancelled: Bool) async throws {
+                let broadcast = Async.Broadcast<Int, Never>()
+                let subscription = broadcast.subscribe()
+                let readers = (0..<3).map { _ in Self.reader(of: subscription) }
+                if isCancelled { subscription.cancel() } else { broadcast.finish() }
+                for reader in readers { #expect(try await reader.value == nil) }
+            }
+
+            @Test(.timeLimit(.minutes(1)))
+            func `A read that is about to wait looks again at the broadcast`() async throws {
+                typealias Iterator = Async.Broadcast<Int, Never>.Subscription.Iterator
+                let broadcast = Async.Broadcast<Int, Never>()
+                let subscription = broadcast.subscribe()
+                let id = subscription.membership.id
+                broadcast.send(1)
+                let outcome = await Iterator.wait(in: broadcast, for: id, as: 1)
+                let isElement = if case .element(1) = outcome { true } else { false }
+                #expect(isElement)
+
+                let cancelled = Task {
+                    while !Task.isCancelled { await Async.Test.interleave() }
+                    var iterator = subscription.makeAsyncIterator()
+                    return try await iterator.next()
+                }
+                cancelled.cancel()
+                await #expect(throws: Async.Broadcast<Int, Never>.Interruption.cancelled) { try await cancelled.value }
+
+                subscription.cancel()
+                var iterator = subscription.makeAsyncIterator()
                 #expect(try await iterator.next() == nil)
             }
 

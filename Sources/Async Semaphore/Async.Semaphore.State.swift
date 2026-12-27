@@ -17,9 +17,6 @@
             let capacity: Int
 
             @usableFromInline
-            var available: Int
-
-            @usableFromInline
             var waiters: Async.Waiter.Queue.Unbounded<Outcome, Void>
 
             @usableFromInline
@@ -31,7 +28,6 @@
             @usableFromInline
             init(capacity: Int) {
                 self.capacity = capacity
-                self.available = capacity
                 self.waiters = Async.Waiter.Queue.Unbounded()
                 self.lifecycle = .open
                 self.metrics = Metrics()
@@ -40,6 +36,20 @@
     }
 
     extension Async.Semaphore.State {
+
+        var isFree: Bool { metrics.outstanding < capacity }
+
+        var measured: Async.Semaphore.Metrics {
+            var measured = metrics
+            measured.waiters = Int(clamping: waiters.count)
+            return measured
+        }
+
+        mutating func acquire() {
+            metrics.acquisitions += 1
+            metrics.outstanding += 1
+            metrics.peak = max(metrics.peak, metrics.outstanding)
+        }
 
         mutating func outcome(of reason: Async.Waiter.Flag.Reason?) -> Async.Semaphore.Outcome {
             let outcome: Async.Semaphore.Outcome = Async.Precedence.resolve(

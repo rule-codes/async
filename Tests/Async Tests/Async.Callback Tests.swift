@@ -35,6 +35,18 @@ enum Callback {
     }
 }
 
+extension Callback.Test.`Callback operations preserve boundary behavior` {
+    @Test(.timeLimit(.minutes(1)))
+    func `A function that calls back twice gives its first value`() async {
+        let callback = Async.Callback<Int>(wrapping: { give in
+            give(1)
+            give(2)
+        })
+        #expect(await callback() == 1)
+        #expect(await callback() == 1)
+    }
+}
+
 extension Callback.Test.`Callback operations preserve their basic behavior` {
     @Test(.timeLimit(.minutes(1)))
     func `Init with immediate value returns that value`() async {

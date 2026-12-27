@@ -15,11 +15,8 @@
 
             var limit: UInt64? {
                 switch self {
-                case .unbounded: return nil
-
-                case .newest(let count):
-                    precondition(count > .zero)
-                    return UInt64(Int(clamping: count))
+                case .unbounded: nil
+                case .newest(let count): UInt64(clamping: UInt(count))
                 }
             }
         }

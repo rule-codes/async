@@ -43,24 +43,7 @@
         }
 
         private func setFlag(_ mask: UInt8) -> Bool {
-            var current = _bits.load(ordering: .relaxed)
-            while true {
-                let next = current | mask
-                if next == current {
-
-                    return false
-                }
-                let result = _bits.compareExchange(
-                    expected: current,
-                    desired: next,
-                    ordering: .relaxed
-                )
-                if result.exchanged {
-                    return true
-                }
-
-                current = result.original
-            }
+            _bits.bitwiseOr(mask, ordering: .relaxed).oldValue & mask == 0
         }
     }
 #endif

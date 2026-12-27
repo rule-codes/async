@@ -118,6 +118,22 @@
             _ = consume entry
         }
 
+        #if os(macOS) || os(Linux) || os(Windows)
+            @Test(.timeLimit(.minutes(1)))
+            func `A checked continuation resumes once and stops the program at the second time`() async {
+                await #expect(processExitsWith: .success) {
+                    #expect(await withCheckedContinuation { Async.Continuation<Int>($0).resume(returning: 1) } == 1)
+                }
+                await #expect(processExitsWith: .failure) {
+                    _ = await withCheckedContinuation { checked in
+                        let continuation = Async.Continuation<Int>(checked)
+                        continuation.resume(returning: 1)
+                        continuation.resume(returning: 2)
+                    }
+                }
+            }
+        #endif
+
         @Test(.timeLimit(.minutes(1)))
         func `Entry convenience init without metadata`() {
             let flag = Async.Waiter.Flag()

@@ -23,6 +23,8 @@
 
                 var buffer: Buffer::Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<(index: UInt64, element: Element)>>.Ring = .init(minimumCapacity: 1)
 
+                var first: UInt64 = 0
+
                 var next: Next.Index = .init()
 
                 var subscribers: Dictionary<UInt64, Subscriber>.Ordered = .init()
@@ -30,6 +32,8 @@
                 var subscriber: Subscriber.ID = .init()
 
                 var reads = 0
+
+                var issued: UInt64 = 0
 
                 var end: End?
 
@@ -41,20 +45,26 @@
 
         extension Async.Broadcast.State {
 
-            var held: UInt64 { UInt64(Int(clamping: buffer.count)) }
-
-            var replayed: UInt64 { next.index - Swift::min(next.index, replay) }
-
-            var first: UInt64 { next.index - held }
+            var replayed: UInt64 {
+                let end = next.index
+                guard replay < end else { return 0 }
+                return end - replay
+            }
 
             static func slot(_ offset: UInt64) -> Index<(index: UInt64, element: Element)> {
                 Index(_unchecked: Ordinal(UInt(offset)))
             }
 
+            func element(at index: UInt64) -> Element? {
+                let first = first
+                guard index >= first, index < next.index else { return nil }
+                return buffer[Self.slot(index - first)].element
+            }
+
             mutating func release(below floor: UInt64) {
-                let kept = next.index - floor
-                while held > kept {
+                while first < floor {
                     _ = buffer.pop(from: .front)
+                    first += 1
                 }
             }
 
@@ -74,29 +84,36 @@
 
             mutating func leave(
                 _ id: UInt64
-            ) -> CheckedContinuation<Async.Broadcast<Element, Failure>.Next.Outcome, Never>? {
+            ) -> Async.Broadcast<Element, Failure>.Subscriber? {
                 guard let subscriber = subscribers.remove(forKey: id) else { return nil }
                 release()
-                return subscriber.continuation
+                return subscriber
             }
 
-            mutating func cancel(
-                subscriber subscriberID: UInt64,
-                token: UInt64
-            ) -> CheckedContinuation<Async.Broadcast<Element, Failure>.Next.Outcome, Never>? {
-                let cleared = subscribers.modify(forKey: subscriberID) {
-                    subscriber -> CheckedContinuation<Async.Broadcast<Element, Failure>.Next.Outcome, Never>? in
-
-                    guard subscriber.wait.token == token,
-                        let cont = subscriber.continuation
-                    else { return nil }
-
-                    subscriber.continuation = nil
-
-                    return cont
+            mutating func next(for id: UInt64) -> Async.Broadcast<Element, Failure>.Next.Outcome? {
+                let last = next.index
+                let read = subscribers.modify(forKey: id) { subscriber -> UInt64 in
+                    let cursor = subscriber.cursor
+                    if cursor < last { subscriber.cursor = cursor + 1 }
+                    return cursor
                 }
+                guard let read else { return .finished }
+                if let element = element(at: read) {
+                    self.read()
+                    return .element(element)
+                }
+                guard let end else { return nil }
+                _ = leave(id)
+                return end.outcome
+            }
 
-                return cleared.flatMap { $0 }
+            mutating func issue() -> UInt64 {
+                issued += 1
+                return issued
+            }
+
+            mutating func cancel(subscriber id: UInt64, token: UInt64) -> Async.Broadcast<Element, Failure>.Wait? {
+                subscribers.modify(forKey: id) { $0.cancel(token) }.flatMap { $0 }
             }
         }
 

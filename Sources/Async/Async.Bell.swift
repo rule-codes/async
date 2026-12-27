@@ -34,13 +34,13 @@ extension Async.Bell {
         let began = clock.now
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
-                do { try await clock.sleep(for: interval) } catch {}
+                await Async.sleep(for: interval, clock: clock)
             }
             group.addTask {
                 await self.rung()
-                let left = least - began.duration(to: clock.now)
-                guard left > .zero else { return }
-                do { try await clock.sleep(for: left) } catch {}
+                let passed = Swift::max(.zero, began.duration(to: clock.now))
+                guard passed < least else { return }
+                await Async.sleep(for: least - passed, clock: clock)
             }
             await group.next()
             group.cancelAll()
@@ -51,15 +51,15 @@ extension Async.Bell {
     func rung() async {
         await withTaskCancellationHandler {
             await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                let now = state.withLock { state -> Bool in
+                let ended = state.withLock { state -> CheckedContinuation<Void, Never>? in
                     if state.rung || Task.isCancelled {
                         state.rung = false
-                        return true
+                        return continuation
                     }
-                    state.waiter = continuation
-                    return false
+                    defer { state.waiter = continuation }
+                    return state.waiter
                 }
-                if now { continuation.resume() }
+                ended?.resume()
             }
         } onCancel: {
             let waiter = state.withLock { state -> CheckedContinuation<Void, Never>? in

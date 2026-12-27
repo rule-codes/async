@@ -40,8 +40,8 @@
 
     @Suite(.timeLimit(.minutes(1))) struct `Async.Channel.Marks Tests` {
 
-        @Test func `a producer stops above the high mark and goes on below the low one`() {
-            let ends = Numbers.ends(marks: .init(low: 2, high: 4))
+        @Test func `a producer stops above the high mark and goes on below the low one`() throws {
+            let ends = Numbers.ends(marks: try #require(Numbers.Marks(low: 2, high: 4)))
             var receiver = ends.receiver
             for value in 0..<4 { #expect(goesOn(ends.sender.push(value))) }
             #expect(!goesOn(ends.sender.push(4)))
@@ -62,7 +62,7 @@
         }
 
         @Test func `a waiting send resumes below the low mark`() async throws {
-            let ends = Numbers.ends(marks: .init(low: 1, high: 2))
+            let ends = Numbers.ends(marks: try #require(Numbers.Marks(low: 1, high: 2)))
             var receiver = ends.receiver
             let sender = ends.sender
             for value in 0..<3 { _ = await sender.send(value) }
@@ -79,7 +79,7 @@
         }
 
         @Test func `every waiting send that finds room resumes`() async throws {
-            let ends = Numbers.ends(marks: .init(low: 1, high: 4))
+            let ends = Numbers.ends(marks: try #require(Numbers.Marks(low: 1, high: 4)))
             var receiver = ends.receiver
             let sender = ends.sender
             for value in 0..<5 { _ = sender.push(value) }
@@ -98,8 +98,8 @@
             #expect(received.sorted() == Array(0..<7))
         }
 
-        @Test func `a size for each value measures what is held`() {
-            let ends = Numbers.ends(marks: .init(low: 4, high: 10)) { Cardinal(UInt($0)) }
+        @Test func `a size for each value measures what is held`() throws {
+            let ends = Numbers.ends(marks: try #require(Numbers.Marks(low: 4, high: 10))) { Cardinal(UInt($0)) }
             var receiver = ends.receiver
             #expect(goesOn(ends.sender.push(6)))
             #expect(goesOn(ends.sender.push(4)))
@@ -112,8 +112,48 @@
             #expect(calls.counts == [1, 0])
         }
 
-        @Test func `a watch with room is called at once, and only once`() {
-            let ends = Numbers.ends(marks: .init(low: 1, high: 1))
+        @Test func `marks whose low one is above the high one are none, and equal marks are`() {
+            #expect(Numbers.Marks(low: 2, high: 1) == nil)
+            #expect(Numbers.Marks(low: 1, high: 1)?.high == 1)
+        }
+
+        @Test func `sizes whose sum is beyond the largest number are held and given back`() throws {
+            let marks = try #require(Numbers.Marks(low: 1, high: Cardinal(UInt.max)))
+            let ends = Numbers.ends(marks: marks) { _ in Cardinal(UInt.max) }
+            var receiver = ends.receiver
+            #expect(goesOn(ends.sender.push(0)))
+            #expect(!goesOn(ends.sender.push(1)))
+            #expect(!goesOn(ends.sender.push(2)))
+            for expected in 0..<3 {
+                #expect(!accepted(ends.sender.offer(9)))
+                let value = receiver.poll()
+                #expect(value == expected)
+            }
+            #expect(accepted(ends.sender.offer(3)))
+        }
+
+        @Test func `a waiting send is measured once and counts by its size`() async throws {
+            let measured = Calls()
+            let marks = try #require(Numbers.Marks(low: 3, high: 3))
+            let ends = Numbers.ends(marks: marks) { value in
+                measured.record(.free)
+                return Cardinal(UInt(value))
+            }
+            var receiver = ends.receiver
+            #expect(!goesOn(ends.sender.push(4)))
+            let waiting = Task.immediate { [sender = ends.sender.another()] in accepted(await sender.send(5)) }
+            var value = receiver.poll()
+            #expect(value == 4)
+            #expect(await waiting.value)
+            #expect(measured.counts == [2, 0])
+            #expect(!accepted(ends.sender.offer(1)))
+            value = receiver.poll()
+            #expect(value == 5)
+            #expect(accepted(ends.sender.offer(1)))
+        }
+
+        @Test func `a watch with room is called at once, and only once`() throws {
+            let ends = Numbers.ends(marks: try #require(Numbers.Marks(low: 1, high: 1)))
             var receiver = ends.receiver
             let calls = Calls()
             let watch = ends.sender.watch { calls.record($0) }

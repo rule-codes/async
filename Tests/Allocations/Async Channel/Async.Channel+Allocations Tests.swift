@@ -41,5 +41,25 @@
                 }
             }
         }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `Async.Channel hands values over without an allocation`() async {
+            let ends = Async.Channel<Int, Never>.ends(capacity: 8)
+            let sender = ends.sender
+            var receiver = ends.receiver
+            for _ in 0..<8 { Benchmark.consume(sender.offer(0)) }
+            while receiver.poll() != nil {}
+            Self.record("Async.Channel.Sender.offer(_:)", expected: 0) { Benchmark.consume(sender.offer(1)) }
+            Self.record("Async.Channel.Sender.push(_:)", expected: 0) { Benchmark.consume(sender.push(2)) }
+            await Self.record("Async.Channel.Sender.send(_:)", expected: 0) { Benchmark.consume(await sender.send(3)) }
+            Self.record("Async.Channel.Receiver.poll()", expected: 0) { Benchmark.consume(receiver.poll()) }
+            await Self.record("Async.Channel.Receiver.next()", expected: 0) {
+                do throws(Async.Channel<Int, Never>.Interruption) {
+                    Benchmark.consume(try await receiver.next())
+                } catch {
+                    Benchmark.consume(error)
+                }
+            }
+        }
     }
 #endif

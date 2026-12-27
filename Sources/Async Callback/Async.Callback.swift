@@ -55,10 +55,9 @@ extension Async.Callback {
                 ) -> Void
         ) {
             self.init {
-                await withCheckedContinuation { continuation in
-                    cps { value in
-                        continuation.resume(returning: value)
-                    }
+                await unsafe withUnsafeContinuation { continuation in
+                    let answer = unsafe Answer(continuation)
+                    cps { value in answer.give(value) }
                 }
             }
         }

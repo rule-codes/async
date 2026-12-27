@@ -60,12 +60,25 @@
             }
         }
 
-        // CEILING: An iterator holds the place of its waiting call in an object that the cancellation of that call reaches too.
         @Test
-        func `Async.Broadcast.Subscription.makeAsyncIterator() holds the place of its wait`() {
+        func `Async.Broadcast.Subscription.makeAsyncIterator() makes no allocation`() {
             let subscription = Self.used.subscribe()
-            Self.record("Async.Broadcast.Subscription.makeAsyncIterator()", expected: 1) {
+            Self.record("Async.Broadcast.Subscription.makeAsyncIterator()", expected: 0) {
                 Benchmark.consume(subscription.makeAsyncIterator())
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `Async.Broadcast.Subscription.Iterator.next() reads an element that is there without an allocation`() async {
+            let broadcast = Async.Broadcast<Int, Never>()
+            var iterator = broadcast.subscribe().makeAsyncIterator()
+            broadcast.send(1)
+            await Self.record("Async.Broadcast.Subscription.Iterator.next()", expected: 0) {
+                do throws(Async.Broadcast<Int, Never>.Interruption) {
+                    Benchmark.consume(try await iterator.next())
+                } catch {
+                    Benchmark.consume(error)
+                }
             }
         }
     }

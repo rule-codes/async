@@ -29,40 +29,21 @@
                 state.metrics.releases += 1
                 state.metrics.outstanding -= 1
 
-                guard !state.waiters.isEmpty else {
-                    state.available += 1
-                    return .none
-                }
+                guard !state.waiters.isEmpty else { return .none }
 
                 var flagged = Async.Waiter.Queue.Drain<
                     Async.Waiter.Queue.Flagged<Outcome, Void>
                 >()
                 let eligible = state.waiters.pop(flagged: &flagged)
 
-                var flaggedCount = 0
                 var skipped = Async.Waiter.Queue.Drain<Async.Waiter.Resumption>()
                 flagged.drain { flaggedEntry in
-                    flaggedCount += 1
                     skipped.enqueue(flaggedEntry.resumption { state.outcome(of: $0) })
                 }
-                state.metrics.waiters -= flaggedCount
 
-                guard let entry = eligible else {
+                guard let entry = eligible else { return .skippedOnly(skipped) }
 
-                    state.available += 1
-                    if skipped.isEmpty {
-                        return .none
-                    }
-                    return .skippedOnly(skipped)
-                }
-
-                state.metrics.waiters -= 1
-                state.metrics.acquisitions += 1
-                state.metrics.outstanding += 1
-                state.metrics.peak = max(
-                    state.metrics.peak,
-                    state.metrics.outstanding
-                )
+                state.acquire()
                 let resumption = entry.resumption(with: .success(()))
                 return .resume(resumption, skipped: skipped)
             }
@@ -84,7 +65,7 @@
     extension Async.Semaphore {
 
         public var metrics: Metrics {
-            _state.withLock { $0.metrics }
+            _state.withLock { $0.measured }
         }
     }
 #endif

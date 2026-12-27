@@ -23,8 +23,10 @@
 
         extension Async.Channel.Line.Asker where Element: ~Copyable {
 
+            // SAFETY: the caller gives the element up: it was never shared, it goes to this one asker, and the caller does not touch it again.
+            @unsafe
             @inlinable
-            func hand(_ element: consuming sending Element) {
+            func hand(_ element: consuming Element) {
                 var element: Element? = consume element
                 unsafe self.element.unchecked { swap(&$0, &element) }
             }

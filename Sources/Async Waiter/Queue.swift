@@ -12,8 +12,7 @@
             flagged:
                 inout Queue::Queue<Async.Waiter.Queue.Flagged<Outcome, Metadata>>
         ) -> S.Element? where S == Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Async.Waiter.Entry<Outcome, Metadata>>>.Ring {
-            while !isEmpty {
-                guard let entry = dequeue() else { break }
+            while let entry = dequeue() {
                 guard let reason = entry.flag.reason else {
                     return entry
                 }
@@ -31,8 +30,7 @@
         ) where S == Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Async.Waiter.Entry<Outcome, Metadata>>>.Ring {
             var survivors = Queue::Queue<Async.Waiter.Entry<Outcome, Metadata>>()
 
-            while !isEmpty {
-                guard let entry = dequeue() else { break }
+            while let entry = dequeue() {
                 if let reason = entry.flag.reason {
                     flagged.enqueue(Async.Waiter.Queue.Flagged(reason: reason, entry: entry))
                 } else {

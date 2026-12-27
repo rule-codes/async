@@ -24,13 +24,7 @@
             next += 1
             let places = self.places
             running[number] = Task {
-                let held: Bool
-                do throws(Async.Semaphore.Error) {
-                    try await places.wait()
-                    held = true
-                } catch {
-                    held = false
-                }
+                let held = await places.hold()
                 await work()
                 if held { places.signal() }
                 self.finished(number)

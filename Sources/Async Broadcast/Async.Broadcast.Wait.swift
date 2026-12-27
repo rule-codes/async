@@ -5,8 +5,15 @@
 
             struct Wait {
 
-                var token: UInt64 = 0
+                let token: UInt64
+
+                let continuation: CheckedContinuation<Next.Outcome, Never>
             }
+        }
+
+        extension Async.Broadcast.Wait {
+
+            func end(_ outcome: Async.Broadcast<Element, Failure>.Next.Outcome) { continuation.resume(returning: outcome) }
         }
 
     #endif

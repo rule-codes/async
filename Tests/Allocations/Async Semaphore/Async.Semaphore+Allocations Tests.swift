@@ -15,5 +15,13 @@
                 Benchmark.consume(Async.Semaphore(capacity: 1))
             }
         }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `Async.Semaphore.wait(timeout:clock:) takes a free permit without an allocation`() async {
+            let semaphore = Async.Semaphore(capacity: 1)
+            await Self.record("Async.Semaphore.wait(timeout:clock:)", expected: 0) {
+                do throws(Async.Semaphore.Error) { try await semaphore.wait(timeout: .seconds(60)) } catch { Benchmark.consume(error) }
+            }
+        }
     }
 #endif

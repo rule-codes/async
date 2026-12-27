@@ -1,5 +1,6 @@
-import Async
 import Testing
+
+@testable import Async
 
 @Suite(.timeLimit(.minutes(1)))
 struct `Async.Bell Tests` {
@@ -16,5 +17,22 @@ struct `Async.Bell Tests` {
         let second = clock.now
         await bell.wait(.milliseconds(500), least: .zero, clock: clock)
         #expect(second.duration(to: clock.now) >= .milliseconds(500))
+    }
+
+    @Test func `a second wait on one bell ends the first, and a ring ends the second`() async {
+        let bell = Async.Bell()
+        let first = Task.immediate { await bell.rung() }
+        let second = Task.immediate { await bell.rung() }
+        await first.value
+        bell.ring()
+        await second.value
+    }
+
+    @Test func `a wait takes times longer than its clock can count`() async {
+        let bell = Async.Bell()
+        bell.ring()
+        let waiting = Task.immediate { await bell.wait(.seconds(Int64.max), least: Duration(attoseconds: .max), clock: ContinuousClock()) }
+        waiting.cancel()
+        await waiting.value
     }
 }

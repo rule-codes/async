@@ -68,7 +68,13 @@ extension Async.Promise {
             public func value() async -> Value
         {
             if let value = fulfilled { return value }
-            return await withCheckedContinuation { continuation in
+            return await suspended()
+        }
+
+        nonisolated(nonsending)
+            func suspended() async -> Value
+        {
+            await withCheckedContinuation { continuation in
                 let immediateValue: Value? = _state.withLock { state in
                     if let value = state.fulfilled {
                         return value

@@ -39,7 +39,6 @@
                 let outcome: Async.Semaphore.Outcome = await withCheckedContinuation { continuation in
                     semaphore._state.withLock { state in
                         state.waiters.enqueue(Async.Waiter.Entry(continuation: Async.Continuation(continuation), flag: flag))
-                        state.metrics.waiters += 1
                     }
                 }
                 switch outcome {
@@ -92,6 +91,22 @@
             #expect(semaphore.metrics.outstanding == 0)
             try await semaphore.wait()
             #expect(semaphore.metrics.outstanding == 1)
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a wait looks again before it suspends`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+            let semaphore = Async.Semaphore(capacity: 1)
+            try await semaphore.suspendForPermit(Async.Waiter.Flag())
+            #expect(semaphore.metrics.outstanding == 1)
+
+            let late = Async.Waiter.Flag()
+            late.timeout()
+            await #expect(throws: Async.Semaphore.Error.timeout) { try await semaphore.suspendForPermit(late) }
+
+            semaphore.shutdown()
+            await #expect(throws: Async.Semaphore.Error.shutdown) { try await semaphore.suspendForPermit(Async.Waiter.Flag()) }
+            #expect(semaphore.metrics.waiters == 0)
         }
     }
 #endif

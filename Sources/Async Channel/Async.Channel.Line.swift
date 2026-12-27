@@ -58,20 +58,23 @@
 
             @inlinable
             func offer(_ element: consuming sending Element) -> sending Async.Channel<Element, Failure>.Sent {
-                let size = measure(element)
+                offer(element, size: measure(element))
+            }
+
+            @inlinable
+            func offer(_ element: consuming sending Element, size: UInt) -> sending Async.Channel<Element, Failure>.Sent {
                 var element: Element? = consume element
                 let answer = unsafe state.unchecked { $0.admit(&element, size: size) }
+                let refusal: Async.Channel<Element, Failure>.Refusal?
                 switch consume answer {
                 case .admitted(let wakes):
                     wakes.run()
-                    return .sent
+                    refusal = nil
 
-                case .refused(let refusal):
-                    guard let element = element.take() else { return .sent }
-                    // SAFETY: the element came in as sending, and the line did not keep it.
-                    nonisolated(unsafe) let held = element
-                    return unsafe .refused(held, refusal)
+                case .refused(let reason): refusal = reason
                 }
+                guard let refusal, let element = element.take() else { return .sent }
+                return .refused(element, refusal)
             }
 
             @inlinable
@@ -81,13 +84,8 @@
                 var wakes = Wakes()
                 let room = unsafe state.unchecked { $0.force(&element, size: size, &wakes) }
                 wakes.run()
-                guard let room else {
-                    guard let element = element.take() else { return .full }
-                    // SAFETY: the element came in as sending, and the line did not keep it.
-                    nonisolated(unsafe) let held = element
-                    return unsafe .closed(held)
-                }
-                return room ? .ready : .full
+                if room == nil, let element = element.take() { return .closed(element) }
+                return room == true ? .ready : .full
             }
 
             @inlinable
@@ -102,22 +100,17 @@
             @inlinable
             func send(_ element: consuming sending Element) async -> sending Async.Channel<Element, Failure>.Sent {
                 guard !Task.isCancelled else { return .refused(element, .cancelled) }
-                switch offer(element) {
+                let size = measure(element)
+                switch offer(element, size: size) {
                 case .sent: return .sent
-                case .refused(let element, .full): return await wait(Ownership.Slot(element))
+                case .refused(let element, .full): return await wait(Ownership.Slot(element), size: size)
                 case .refused(let element, let refusal): return .refused(element, refusal)
                 }
             }
 
             @inlinable
-            func wait(_ slot: Ownership.Slot<Element>) async -> sending Async.Channel<Element, Failure>.Sent {
+            func wait(_ slot: Ownership.Slot<Element>, size: UInt) async -> sending Async.Channel<Element, Failure>.Sent {
                 let flag = Async.Waiter.Flag()
-                var size: UInt = 1
-                if self.size != nil {
-                    let element = slot.take(__unchecked: ())
-                    size = measure(element)
-                    slot.store(__unchecked: element)
-                }
                 let parcel = Parcel(slot: slot, size: size)
                 let refusal = await withTaskCancellationHandler {
                     await withCheckedContinuation { (continuation: CheckedContinuation<Async.Channel<Element, Failure>.Refusal?, Never>) in
@@ -138,8 +131,8 @@
                     var cancelled = state.withLock { $0.cancelled() }
                     cancelled.drain { $0.entry.continuation.resume(returning: .cancelled) }
                 }
-                guard let refusal else { return .sent }
-                return .refused(slot.take(__unchecked: ()), refusal)
+                guard let refusal, let element = slot.take() else { return .sent }
+                return .refused(element, refusal)
             }
         }
 

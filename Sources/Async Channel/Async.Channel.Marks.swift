@@ -10,8 +10,8 @@
                 public let high: Cardinal
 
                 @inlinable
-                public init(low: Cardinal, high: Cardinal) {
-                    precondition(low <= high)
+                public init?(low: Cardinal, high: Cardinal) {
+                    guard low <= high else { return nil }
                     self.low = low
                     self.high = high
                 }

@@ -936,11 +936,14 @@
             }
         }
 
-        private final class LossRecorder: @unchecked Sendable {
-            private(set) var events: [Async.Broadcast<Int, Never>.Loss] = []
+        private final class LossRecorder: Sendable {
+            // SAFETY: a deinit or a loss is told synchronously from any thread, so an actor cannot hold it.
+            private let kept = Lock<[Async.Broadcast<Int, Never>.Loss]>([])
+
+            var events: [Async.Broadcast<Int, Never>.Loss] { kept.withLock { $0 } }
 
             func record(_ event: Async.Broadcast<Int, Never>.Loss) {
-                events.append(event)
+                kept.withLock { $0.append(event) }
             }
         }
 

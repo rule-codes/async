@@ -2,6 +2,7 @@
     import Async
     import Async_Semaphore
     import Async_Test_Support
+    import Either
     import Synchronization
     import Testing
 
@@ -410,6 +411,88 @@
             #expect(semaphore.metrics.waiters == 0)
             #expect(semaphore.metrics.cancellations == 1)
             #expect(semaphore.metrics.timeouts == 0)
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `A semaphore without permits gives one for each signal`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+            let semaphore = Async.Semaphore(capacity: 0)
+            let waiting = Task.immediate { try await semaphore.wait() }
+            #expect(semaphore.metrics.waiters == 1)
+            semaphore.signal()
+            try await waiting.value
+            #expect(semaphore.metrics.waiters == 0)
+            #expect(semaphore.metrics.peak == 0)
+            semaphore.signal()
+            try await semaphore.wait()
+            #expect(semaphore.metrics.acquisitions == 2)
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `The largest capacity takes a signal beyond its permits`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+            let semaphore = Async.Semaphore(capacity: Cardinal(UInt.max))
+            semaphore.signal()
+            try await semaphore.wait()
+            #expect(semaphore.metrics.outstanding == 0)
+            #expect(semaphore.metrics.releases == 1)
+        }
+
+        @Test(.timeLimit(.minutes(1)), arguments: [Duration.seconds(Int64.max), Duration(attoseconds: .max)])
+        func `A wait takes a timeout longer than its clock can count`(timeout: Duration) async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+            let semaphore = Async.Semaphore(capacity: 1)
+            try await semaphore.wait()
+            let waiting = Task.immediate { try await semaphore.wait(timeout: timeout) }
+            #expect(semaphore.metrics.waiters == 1)
+            semaphore.signal()
+            try await waiting.value
+            #expect(semaphore.metrics.timeouts == 0)
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `A timeout below zero ends the wait at once`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+            let semaphore = Async.Semaphore(capacity: 0)
+            await #expect(throws: Async.Semaphore.Error.timeout) {
+                try await semaphore.wait(timeout: Duration(attoseconds: .min))
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `A wait with a timeout takes a free permit, and none after shutdown`() async throws {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+            let semaphore = Async.Semaphore(capacity: 1)
+            try await semaphore.wait(timeout: .seconds(3_600))
+            #expect(semaphore.metrics.acquisitions == 1)
+            semaphore.shutdown()
+            await #expect(throws: Async.Semaphore.Error.shutdown) { try await semaphore.wait(timeout: .seconds(3_600)) }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `A body that fails gives its permit back, and none runs after shutdown`() async {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+            let semaphore = Async.Semaphore(capacity: 1)
+            await #expect(throws: Either<Async.Semaphore.Error, CancellationError>.self) {
+                try await semaphore.permit { () async throws(CancellationError) in throw CancellationError() }
+            }
+            #expect(semaphore.metrics.outstanding == 0)
+            #expect(semaphore.metrics.releases == 1)
+            semaphore.shutdown()
+            await #expect(throws: Either<Async.Semaphore.Error, CancellationError>.self) {
+                try await semaphore.permit { () async throws(CancellationError) in Issue.record("the body ran") }
+            }
+            #expect(semaphore.metrics.releases == 1)
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `Holding a permit says whether there is one`() async {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+            let semaphore = Async.Semaphore(capacity: 1)
+            #expect(await semaphore.hold())
+            #expect(semaphore.metrics.outstanding == 1)
+            semaphore.shutdown()
+            #expect(await !semaphore.hold())
         }
     }
 #endif
