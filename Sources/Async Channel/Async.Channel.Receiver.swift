@@ -9,14 +9,14 @@
                 let line: Line
 
                 @usableFromInline
-                var isShared = false
+                var isHandedOn = false
 
                 @inlinable
                 init(_ line: Line) { self.line = line }
 
                 @inlinable
                 deinit {
-                    if !isShared { line.abandon() }
+                    if !isHandedOn { line.abandon() }
                 }
             }
         }
@@ -29,8 +29,14 @@
             public mutating func poll() -> sending Element? { line.poll() }
 
             @inlinable
+            public consuming func hold() -> Held {
+                isHandedOn = true
+                return Held(line)
+            }
+
+            @inlinable
             public consuming func share() -> Shared {
-                isShared = true
+                isHandedOn = true
                 return Shared(line)
             }
         }
