@@ -1,9 +1,9 @@
 [
   {
     "place": "Sources/Async Broadcast/Async.Broadcast.Wait.swift end unseen",
-    "digest": "1198c47b4096c3f9-01a3789043220025",
+    "digest": "1198c47b4096c3f9-53fba4a6823316b1",
     "claim": "safe",
-    "reason": "A checked continuation stops the program only when it is resumed twice. A Wait lies in one subscriber, where wake() and cancel(_:) take it out before it is ended; Subscriber.end(_:) runs on a subscriber that State.leave(_:) or Broadcast.end(_:) removed from subscribers; and Iterator.wait(in:for:as:) ends a Wait itself only where it did not hand it to add(_:).",
+    "reason": "A checked continuation stops the program only when it is resumed twice. State.next(for:orAdd:) stores a Wait once, in one subscriber or in later. State.wake(_:into:), State.cancel(subscriber:token:) and State.leave(_:) take it out under the lock in the step that gives it to be ended, and advance(_:) moves it from later to the subscriber. Iterator.wait(in:for:as:) ends a Wait itself only where next(for:orAdd:) gave an outcome, and then it stored nothing.",
     "writer": 9917
   },
   {
