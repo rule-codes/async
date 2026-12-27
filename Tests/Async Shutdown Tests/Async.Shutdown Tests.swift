@@ -41,9 +41,11 @@ struct `Async.Shutdown Tests` {
     }
 
     struct Heard: AsyncSequence, AsyncIteratorProtocol {
+        let started: Async.Gate
         let gate: Async.Gate
         func makeAsyncIterator() -> Self { self }
         mutating func next() async -> Int? {
+            started.open()
             await `Async.Shutdown Tests`.cancelled()
             gate.open()
             return nil
@@ -346,13 +348,14 @@ struct `Async.Shutdown Tests` {
 
     @Test func `a request cancels the work of the base that the sequence waits on`() async {
         let shutdown = Async.Shutdown()
+        let started = Async.Gate()
         let gate = Async.Gate()
         await shutdown.scope {
             async let ended = {
-                var iterator = Async.Shutdown.Sequence(Heard(gate: gate)).makeAsyncIterator()
+                var iterator = Async.Shutdown.Sequence(Heard(started: started, gate: gate)).makeAsyncIterator()
                 return await iterator.next() == nil
             }()
-            await Async.Test.interleave(10)
+            await started.wait()
             shutdown.request()
             #expect(await ended)
         }

@@ -79,6 +79,15 @@
             #expect(!isDelivered)
         }
 
+        @Test func `a receiver that asks an ended line hears the end`() async {
+            let line = Line(limit: .none)
+            line.join()
+            line.leave(.finished)
+            let delivery = await line.deliver(to: Line.Asker())
+            let isEnd = if case .end(.finished) = delivery { true } else { false }
+            #expect(isEnd)
+        }
+
         @Test func `a receiver that was cancelled hears that, and the others hear the end`() async {
             var state = Line.State(limit: .none, isMeasured: false)
             state.senders = 1
