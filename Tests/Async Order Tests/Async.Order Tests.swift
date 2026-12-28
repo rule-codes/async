@@ -369,7 +369,11 @@ struct `Async.Order Tests` {
             case 2: order.add(on: store) { _ throws -> Bool in ended.flag.load(ordering: .acquiring) }
             default: order.add(holding: .shared) { () throws -> Bool in ended.flag.load(ordering: .acquiring) }
             }
-        for _ in 0..<100 { await Task.yield() }
+        for _ in 0..<50 {
+            await Async.Order().add {}.value
+            await Async.Order().add(on: .shared) {}.value
+            await Async.Order().add(on: store) { _ in }.value
+        }
         gate.open()
         #expect(try await second.value)
     }
