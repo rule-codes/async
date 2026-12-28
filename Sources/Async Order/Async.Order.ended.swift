@@ -51,12 +51,24 @@
         ) -> @Sendable () async -> Void {
             {
                 await withTaskPriorityEscalationHandler {
-                    task.escalatePriority(to: Task.currentPriority)
+                    raise(task, to: Task.currentPriority)
                     await gate.wait()
                 } onPriorityEscalated: { _, raised in
-                    Task(priority: raised) { task.escalatePriority(to: raised) }
+                    Task(priority: raised) { raise(task, to: raised) }
                 }
             }
+        }
+
+        private static func raise<Success: Sendable, Failure: Swift::Error>(
+            _ task: Task<Success, Failure>,
+            to priority: TaskPriority
+        ) {
+            // TRACKING: rule-codes/toolchain-issues#196
+            #if os(Windows)
+                Task(priority: priority) { _ = await task.result }
+            #else
+                task.escalatePriority(to: priority)
+            #endif
         }
     }
 #endif
