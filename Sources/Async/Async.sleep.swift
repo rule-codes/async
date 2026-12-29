@@ -7,7 +7,7 @@ extension Async {
         for duration: Swift::Duration,
         clock: Clock
     ) async -> Bool where Clock.Duration == Swift::Duration {
-        let century = Swift::Duration.seconds(3_155_760_000)
+        let century = Swift::Duration.seconds(3_155_760_000 as Swift::Int64)
         var left = duration
         repeat {
             let step = Swift::max(.zero, Swift::min(left, century))
