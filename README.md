@@ -4,7 +4,7 @@ Use this package when you are building a concurrency type yourself and need one 
 
 Class: atom.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
@@ -111,6 +111,7 @@ Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; t
 - `Async.Channel.Marks` (struct)
 - `Async.Channel.Pushed` (enum)
 - `Async.Channel.Receiver` (struct)
+- `Async.Channel.Receiver.Held` (struct)
 - `Async.Channel.Receiver.Shared` (class)
 - `Async.Channel.Refusal` (enum)
 - `Async.Channel.Room` (enum)
