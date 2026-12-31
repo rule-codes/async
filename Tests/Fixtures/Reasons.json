@@ -29,7 +29,7 @@
   },
   {
     "place": "Sources/Async Broadcast/Async.Broadcast.Wait.swift end unseen",
-    "digest": "1198c47b4096c3f9-53fba4a6823316b1",
+    "digest": "1198c47b4096c3f9-2df99bc877c3a8c7",
     "claim": "safe",
     "reason": "A checked continuation stops the program only when it is resumed twice. State.next(for:orAdd:) stores a Wait once, in one subscriber or in later. State.wake(_:into:), State.cancel(subscriber:token:) and State.leave(_:) take it out under the lock in the step that gives it to be ended, and advance(_:) moves it from later to the subscriber. Iterator.wait(in:for:as:) ends a Wait itself only where next(for:orAdd:) gave an outcome, and then it stored nothing.",
     "writer": 9917
@@ -57,35 +57,35 @@
   },
   {
     "place": "Sources/Async Channel/Async.Channel.Line.Wakes.swift add call",
-    "digest": "af30cb6c6aedeb34-09a1a6f1717ee139",
+    "digest": "4d589dccaf6a83db-9348b01a0459ee0e",
     "claim": "safe",
     "reason": "A continuation is resumed once. run() is consuming and Wakes is noncopyable, so it runs once; it calls each closure of others once, and State hands add(_:) the continuation of an entry that waiting.dequeue() took out.",
     "writer": 9917
   },
   {
     "place": "Sources/Async Channel/Async.Channel.Line.Wakes.swift add call",
-    "digest": "eb6deb75450db3cb-6695bcb3888d7154",
+    "digest": "6e3a8e462d6a13fc-15c9ebc5b3778409",
     "claim": "safe",
     "reason": "A continuation is resumed once. run() is consuming and Wakes is noncopyable, so it runs once; it calls each closure of others once, and State hands add(_:_:) the continuation of a request that askers?.dequeue() took out.",
     "writer": 9917
   },
   {
     "place": "Sources/Async Channel/Async.Channel.Line.Wakes.swift run call",
-    "digest": "1e64b52647126499-1626e31b49f72245",
+    "digest": "69a9f1773426a5d3-1ed6a58a3dec66e4",
     "claim": "safe",
     "reason": "A continuation is resumed once. run() is consuming and Wakes is noncopyable, so it runs once; asker is set once, by add(_:_:), to the continuation of a request that askers?.dequeue() took out, and add(_:_:) puts no continuation in both asker and others.",
     "writer": 9917
   },
   {
     "place": "Sources/Async Channel/Async.Channel.Line.Wakes.swift run call",
-    "digest": "33ee5555574b2792-1626e31b49f72245",
+    "digest": "f3e44fe454e9d55b-1ed6a58a3dec66e4",
     "claim": "safe",
     "reason": "A continuation is resumed once. run() is consuming and Wakes is noncopyable, so it runs once; State sets receiver only by receiver.take(), which empties the line's place in the same step.",
     "writer": 9917
   },
   {
     "place": "Sources/Async Channel/Async.Channel.Line.Wakes.swift run call",
-    "digest": "7aa5e76b56b3a013-1626e31b49f72245",
+    "digest": "dd99a6f744033480-1ed6a58a3dec66e4",
     "claim": "safe",
     "reason": "A continuation is resumed once. run() is consuming and Wakes is noncopyable, so it runs once; sender is set once, by add(_:), to the continuation of an entry that waiting.dequeue() took out, and add(_:) puts no continuation in both sender and others.",
     "writer": 9917
@@ -99,28 +99,28 @@
   },
   {
     "place": "Sources/Async Channel/Async.Channel.Line.swift abandon call",
-    "digest": "983afbab43b15593-b6ea90fdd63fe33b",
+    "digest": "983afbab43b15593-ffe73df14be13f95",
     "claim": "safe",
     "reason": "A continuation is resumed once. drain hands each entry over once and empties the queue, and State.abandon() swapped that queue out of the line, so nothing else finds these entries.",
     "writer": 9917
   },
   {
     "place": "Sources/Async Channel/Async.Channel.Line.swift deliver call",
-    "digest": "1b820a750284d03c-2cffbe4331b93a14",
+    "digest": "1b820a750284d03c-36247d29f0bed412",
     "claim": "safe",
     "reason": "A continuation is resumed once. State.withdrawn() took these requests out of askers under the lock and kept only those that were not cancelled.",
     "writer": 9917
   },
   {
     "place": "Sources/Async Channel/Async.Channel.Line.swift wait call",
-    "digest": "4cc208767e26f8e0-96f8002a090117f7",
+    "digest": "4cc208767e26f8e0-c611c44a35b1b635",
     "claim": "safe",
     "reason": "A continuation is resumed once. The closure in the line before takes the receiver out under the lock with receiver.take(), so no other code finds it.",
     "writer": 9917
   },
   {
     "place": "Sources/Async Channel/Async.Channel.Line.swift wait call",
-    "digest": "7fc40becebb3930a-c1cf7d5817bcd997",
+    "digest": "7fc40becebb3930a-c47b4d8013329279",
     "claim": "safe",
     "reason": "A continuation is resumed once. drain hands each entry over once and empties the queue, and State.cancelled() moved these entries out of waiting under the lock with reap(into:).",
     "writer": 9917
@@ -161,25 +161,18 @@
     "writer": 9917
   },
   {
-    "place": "Sources/Async Order/Async.Order.ended.swift started unseen",
-    "digest": "2660572651194e18-7e40a0d0a690a6d6",
+    "place": "Sources/Async Order/Async.Order.ended.swift raise unseen",
+    "digest": "831b4fbf314b985d-2a9e1a0e03049103",
     "claim": "safe",
-    "reason": "escalatePriority takes every task and every priority, also of a task that ended or that has a higher one. The value handed over is the priority that the handler is given.",
-    "writer": 9917
+    "reason": "escalatePriority takes every task and every priority, also of a task that ended or that has a higher one. The priority handed over is the one raise(_:to:) was given.",
+    "writer": 11704
   },
   {
     "place": "Sources/Async Order/Async.Order.ended.swift started unseen",
-    "digest": "3a634bae0466d13c-7e40a0d0a690a6d6",
+    "digest": "918ead9d1c59975f-1134f587fc115740",
     "claim": "safe",
-    "reason": "escalatePriority takes every task and every priority, also of a task that ended or that has a higher one. The value handed over is Task.currentPriority.",
-    "writer": 9917
-  },
-  {
-    "place": "Sources/Async Order/Async.Order.ended.swift started unseen",
-    "digest": "718dee3fd638b7c9-7e40a0d0a690a6d6",
-    "claim": "safe",
-    "reason": "The function runs its operation and, when the priority rises, its handler; it has no condition. Both are the closures written here: one waits for the gate, the other starts a task that raises a priority.",
-    "writer": 9917
+    "reason": "withTaskPriorityEscalationHandler runs its operation and, when the priority rises, its handler, and states no condition. Both closures are written here: the operation raises the task to the current priority and waits for the gate, the handler starts a task that raises it to the priority handed over.",
+    "writer": 11704
   },
   {
     "place": "Sources/Async Promise/Async.Promise.swift fulfill call",
@@ -190,63 +183,42 @@
   },
   {
     "place": "Sources/Async Semaphore/Async.Semaphore.Effect.swift signal call",
-    "digest": "0082442b17b1046c-f7e568448d43093e",
+    "digest": "0082442b17b1046c-360ac1ac4484bdab",
     "claim": "safe",
     "reason": "A continuation is resumed once. state.waiters.pop(flagged:) moved this entry out of the queue under the lock, and suspendForPermit(_:) enqueues its continuation once and resumes it itself only where it enqueued nothing.",
-    "writer": 9917
+    "writer": 11704
   },
   {
     "place": "Sources/Async Semaphore/Async.Semaphore.Effect.swift signal call",
-    "digest": "690bd1c3a04b4027-f7e568448d43093e",
+    "digest": "690bd1c3a04b4027-360ac1ac4484bdab",
     "claim": "safe",
     "reason": "A continuation is resumed once. state.waiters.pop(flagged:) took this entry out of the queue under the lock, and suspendForPermit(_:) enqueues its continuation once and resumes it itself only where it enqueued nothing.",
-    "writer": 9917
+    "writer": 11704
   },
   {
     "place": "Sources/Async Semaphore/Async.Semaphore.swift pumpWaiters call",
-    "digest": "f6509320e301414a-bdc39a27ddc4c7bc",
+    "digest": "f6509320e301414a-100d426ffcb190d3",
     "claim": "safe",
     "reason": "A continuation is resumed once. state.waiters.reap(into:) moved this entry out of the queue under the lock, and suspendForPermit(_:) enqueues its continuation once and resumes it itself only where it enqueued nothing.",
-    "writer": 9917
+    "writer": 11704
   },
   {
     "place": "Sources/Async Semaphore/Async.Semaphore.swift shutdown call",
-    "digest": "be5254c68b2c271e-a170532b740a5fb4",
+    "digest": "be5254c68b2c271e-1daebdfaf8312a87",
     "claim": "safe",
     "reason": "A continuation is resumed once. state.waiters.drain took this entry out of the queue under the lock, and suspendForPermit(_:) enqueues its continuation once and resumes it itself only where it enqueued nothing.",
-    "writer": 9917
-  },
-  {
-    "place": "Sources/Async Shutdown/Async.Shutdown.swift cancelling unseen",
-    "digest": "3252c73ba0491648-772a99f8c00193f2",
-    "claim": "safe",
-    "reason": "Result.get() returns the success or throws the failure and has no condition. The result is one of the two that the task in cancelling(_:) returns.",
-    "writer": 9917
+    "writer": 11704
   },
   {
     "place": "Sources/Async Shutdown/Async.Shutdown.swift requested unseen",
-    "digest": "a9392ef9de164277-2bc7ff64447d6c13",
+    "digest": "32644117e7144cfd-6595d205a107d3e5",
     "claim": "safe",
     "reason": "A checked continuation stops the program only when it is resumed twice. Where isOver is true the closure before returned before it stored the continuation in handlers; where it is false, the stored closure runs once, since request() empties handlers and withdraw(_:) removes the entry in the same step that takes it.",
     "writer": 9917
   },
   {
-    "place": "Sources/Async Shutdown/Async.Shutdown.swift scoped unseen",
-    "digest": "1c829b399bb9dcff-7a6a6888e18f5dcb",
-    "claim": "safe",
-    "reason": "withValue takes every value, nil too, and has a condition only for a synchronous use inside a task group's body closure; scoped(to:_:) binds around the whole operation and awaits its end, so the binding ends in the task that made it.",
-    "writer": 9917
-  },
-  {
-    "place": "Sources/Async Shutdown/Async.Shutdown.swift scoped unseen",
-    "digest": "4d6c8471082c8e58-7a6a6888e18f5dcb",
-    "claim": "safe",
-    "reason": "Result.get() returns the success or throws the failure and has no condition. The result is one of the two that the closure in scoped(to:_:) returns.",
-    "writer": 9917
-  },
-  {
     "place": "Sources/Async Waiter/Async.Waiter.Entry.swift resumption call",
-    "digest": "01d3b3c97ebb7171-6ad7bbb4f1a5558a",
+    "digest": "f096befb674c2a96-6ad7bbb4f1a5558a",
     "claim": "precondition",
     "reason": "The condition of Async.Continuation, resumed once, of which the reason at its resume(returning:) says why no flag guards it: the caller hands the continuation to init(continuation:flag:metadata:). An Entry is noncopyable, resumption(with:) is consuming and Resumption.resume() is too, so one entry resumes once.",
     "writer": 9917
@@ -274,37 +246,30 @@
   },
   {
     "place": "Sources/Async/Async.Bell.swift rung unseen",
-    "digest": "a116aecab1c576fc-04212d0e6c677348",
+    "digest": "a116aecab1c576fc-03e6b578a1211fca",
     "claim": "safe",
     "reason": "A checked continuation stops the program only when it is resumed twice. ended is this call's own continuation, which was then not stored, or the waiter that this call replaced in state.waiter under the lock.",
-    "writer": 9917
+    "writer": 11704
   },
   {
     "place": "Sources/Async/Async.Bell.swift rung unseen",
-    "digest": "e3bcf21bcb005e24-04212d0e6c677348",
+    "digest": "e3bcf21bcb005e24-03e6b578a1211fca",
     "claim": "safe",
     "reason": "A checked continuation stops the program only when it is resumed twice. The closure before this line sets state.waiter to nil under the lock in the step that takes the waiter, by its defer.",
-    "writer": 9917
+    "writer": 11704
   },
   {
     "place": "Sources/Async/Async.Bell.swift wait index",
-    "digest": "a26c1d573ecf59db",
+    "digest": "dc794bebb4bf2934",
     "claim": "safe",
     "reason": "began and clock.now are instants of the one clock that wait(_:least:clock:) was given, and began was read first, by let began = clock.now; a clock measures between its own instants.",
-    "writer": 9917
+    "writer": 11704
   },
   {
     "place": "Sources/Async/Async.sleep.swift sleep arithmetic",
-    "digest": "9394a4a7d9b953b2-2c690bddf54494bd",
+    "digest": "e72afae7f1abf495-866e44c780ef1ffe",
     "claim": "safe",
     "reason": "step is 0, or it is above 0 and at most left, by let step = Swift::max(.zero, Swift::min(left, century)). So left - step lies between 0 and left, or is left itself.",
-    "writer": 9917
-  },
-  {
-    "place": "Sources/Async/Async.sleep.swift sleep unseen",
-    "digest": "ab3e8eb1b5dd6488-2c690bddf54494bd",
-    "claim": "safe",
-    "reason": "step is at least 0 and at most a century, by the line before: Swift::max(.zero, Swift::min(left, century)). A clock adds it to its present time, and that sum fits.",
-    "writer": 9917
+    "writer": 11704
   }
 ]
