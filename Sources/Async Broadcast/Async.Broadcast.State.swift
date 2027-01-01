@@ -21,7 +21,7 @@
 
                 let replay: UInt64
 
-                var buffer: Buffer::Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<(index: UInt64, element: Element)>>.Ring = .init(minimumCapacity: 1)
+                var buffer: Buffer::Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<(index: UInt64, element: Element)>>.Ring = .init(minimumCapacity: .init(clamping: 1))
 
                 var first: UInt64 = 0
 
