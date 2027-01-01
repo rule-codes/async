@@ -7,7 +7,7 @@
     enum `Async.Broadcast Benchmark Tests` {}
 
     extension `Async.Broadcast Benchmark Tests` {
-        @Suite(.serialized)
+        @Suite
         struct `Async broadcast benchmarks preserve delivery` {
             static let iterations = 1_000
         }

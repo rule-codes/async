@@ -9,7 +9,7 @@ enum Publication {
         @Suite struct `Publication operations preserve their basic behavior` {}
         @Suite struct `Publication operations preserve boundary behavior` {}
         @Suite struct `Publication operations compose with their dependencies` {}
-        @Suite(.serialized)
+        @Suite
         struct `Publication operations preserve values during repeated execution` {}
     }
 }
