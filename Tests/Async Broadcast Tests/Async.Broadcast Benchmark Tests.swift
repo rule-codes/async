@@ -1,6 +1,7 @@
 #if Dictionary
     import Async
     import Async_Broadcast
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     enum `Async.Broadcast Benchmark Tests` {}
@@ -14,7 +15,7 @@
 
     extension `Async.Broadcast Benchmark Tests`.`Async broadcast benchmarks preserve delivery` {
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `1000 sends to 50 subscribers`() async throws {
             let broadcast = Async.Broadcast<Int, Never>(bound: .newest(Cardinal(UInt(`Async.Broadcast Benchmark Tests`.`Async broadcast benchmarks preserve delivery`.iterations))))
             let subscriptions = (0..<50).map { _ in broadcast.subscribe() }
@@ -31,7 +32,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `1000 sends to 3 subscribers`() async throws {
             let broadcast = Async.Broadcast<Int, Never>(bound: .newest(Cardinal(UInt(`Async.Broadcast Benchmark Tests`.`Async broadcast benchmarks preserve delivery`.iterations))))
             let subscriptions = (0..<3).map { _ in broadcast.subscribe() }
@@ -51,7 +52,7 @@
 
     extension `Async.Broadcast Benchmark Tests`.`Async broadcast benchmarks preserve delivery` {
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Broadcasts preserve 1000 buffered iterations`() async throws {
             let broadcast = Async.Broadcast<Int, Never>(bound: .newest(Cardinal(UInt(`Async.Broadcast Benchmark Tests`.`Async broadcast benchmarks preserve delivery`.iterations))))
             let subscription = broadcast.subscribe()
@@ -69,7 +70,7 @@
 
     extension `Async.Broadcast Benchmark Tests`.`Async broadcast benchmarks preserve delivery` {
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `1000 round-trips with 10 subscribers`() async throws {
             let broadcast = Async.Broadcast<Int, Never>(bound: .newest(Cardinal(UInt(`Async.Broadcast Benchmark Tests`.`Async broadcast benchmarks preserve delivery`.iterations))))
             let subscriptions = (0..<10).map { _ in broadcast.subscribe() }

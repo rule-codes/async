@@ -4,6 +4,7 @@
     import Async_Test_Support
     import Iterator
     import Ownership
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private struct Stop: Swift.Error, Hashable {}
@@ -16,7 +17,7 @@
         init(_ held: consuming Numbers.Receiver.Held) { self.held = held }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `Async.Channel.Receiver.Held Tests` {
+    @Suite(.hang) struct `Async.Channel.Receiver.Held Tests` {
 
         @Test func `a held receiver takes the values and then the end`() async throws {
             let ends = Numbers.unbounded()

@@ -1,6 +1,7 @@
 import Async
 import Async_Fanout
 import Async_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Synchronization
 import Testing
 
@@ -22,7 +23,7 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
 
 extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserves result order`.`Fanout operations preserve their basic behavior` {
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Results come back in input order however the work completes`() async {
         let items = Array(0..<24)
 
@@ -35,7 +36,7 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
         #expect(results == items)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Work that does not suspend and work that does give the same results`() async {
         let fanout = Async.Fanout(jobs: 2)
         let direct = await fanout.map([1, 2, 3]) { (item: Int) -> Int in item * 2 }
@@ -47,7 +48,7 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
         #expect(suspending == direct)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Every item is measured, and none twice, when the bound is below the population`() async {
         let items = Array(0..<200)
 
@@ -56,7 +57,7 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
         #expect(results == items.map { $0 * 2 })
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Completion is reported once per item, counting up to the population`() async {
         let counts = Counts()
 
@@ -72,7 +73,7 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
 
 extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserves result order`.`Fanout operations preserve boundary behavior` {
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `An empty population runs nothing and reports nothing`() async {
         let counts = Counts()
 
@@ -86,13 +87,13 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
         #expect(counts.observed.isEmpty)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `An empty population of work that waits runs nothing`() async {
         let work: @Sendable (Swift::Int) async -> Swift::Int = { $0 }
         #expect(await Async.Fanout(jobs: 4).map([Swift::Int](), work).isEmpty)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Work that waits reports each item it completed`() async {
         let counts = Counts()
         let work: @Sendable (Swift::Int) async -> Swift::Int = { $0 * 2 }

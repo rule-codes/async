@@ -1,8 +1,10 @@
 import Async
+import Async_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Synchronization
 import Testing
 
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.hang)
 struct `Async.Single Tests` {
     @Test func `work beside the caller does not hold it, and a second begins only once the first has ended`() async {
         let single = Async.Single()
@@ -10,7 +12,7 @@ struct `Async.Single Tests` {
         // SAFETY: the synchronous closures that the test runs count into one value.
         let ran = Mutex(0)
         let first = single.begin {
-            await bell.wait(.seconds(30), least: .zero, clock: ContinuousClock())
+            await bell.wait(.seconds(30), least: .zero, clock: Async.Test.Clock())
             ran.withLock { $0 += 1 }
         }
         #expect(first != nil)

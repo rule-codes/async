@@ -1,5 +1,6 @@
 import Async_Callback
 import Async_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 #if canImport(Darwin)
@@ -36,7 +37,7 @@ enum Callback {
 }
 
 extension Callback.Test.`Callback operations preserve boundary behavior` {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `A function that calls back twice gives its first value`() async {
         let callback = Async.Callback<Int>(wrapping: { give in
             give(1)
@@ -48,19 +49,19 @@ extension Callback.Test.`Callback operations preserve boundary behavior` {
 }
 
 extension Callback.Test.`Callback operations preserve their basic behavior` {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Init with immediate value returns that value`() async {
         let callback = Async.Callback(value: 42)
         #expect(await callback() == 42)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Init with deferred computation produces value`() async {
         let callback = Async.Callback<String> { "computed" }
         #expect(await callback() == "computed")
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Deferred computation does not execute until called`() async {
         var executed = false
         let callback = Async.Callback<Int> {
@@ -73,13 +74,13 @@ extension Callback.Test.`Callback operations preserve their basic behavior` {
         #expect(result == 99)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Mapping transforms the callback value`() async {
         let callback = Async.Callback(value: 21).map { $0 * 2 }
         #expect(await callback() == 42)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Map chains three levels`() async {
         let callback = Async.Callback(value: 10)
             .map { $0 + 5 }
@@ -88,14 +89,14 @@ extension Callback.Test.`Callback operations preserve their basic behavior` {
         #expect(await callback() == 4)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Flat mapping chains callback computations`() async {
         let callback = Async.Callback(value: 7)
             .flatMap { v in Async.Callback(value: "r=\(v * 6)") }
         #expect(await callback() == "r=42")
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `FlatMap chains multiple levels`() async {
         let callback = Async.Callback(value: 1)
             .flatMap { v in Async.Callback(value: v + 10) }
@@ -103,14 +104,14 @@ extension Callback.Test.`Callback operations preserve their basic behavior` {
         #expect(await callback() == 22)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Non-Sendable value produced inside callback`() async {
         let callback = Async.Callback<Box<String>> { Box("hello") }
         let result = await callback()
         #expect(result.value == "hello")
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Non-Sendable value through map`() async {
         let callback = Async.Callback<Box<Int>> { Box(21) }
             .map { "\($0.value * 2)" }
@@ -118,7 +119,7 @@ extension Callback.Test.`Callback operations preserve their basic behavior` {
     }
 
     #if !hasFeature(Embedded)
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Init wrapping bridges CPS completion handler`() async {
             let callback = Async.Callback<Int>(wrapping: { completion in
                 completion(42)
@@ -129,7 +130,7 @@ extension Callback.Test.`Callback operations preserve their basic behavior` {
 }
 
 extension Callback.Test.`Callback operations preserve boundary behavior` {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Void callback completes without value`() async {
         var flag = false
         let callback = Async.Callback<Void> {
@@ -139,20 +140,20 @@ extension Callback.Test.`Callback operations preserve boundary behavior` {
         #expect(flag)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Nested callback flattened via flatMap`() async {
         let inner = Async.Callback(value: 42)
         let outer = Async.Callback(value: ()).flatMap { _ in inner }
         #expect(await outer() == 42)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Identity map preserves value`() async {
         let callback = Async.Callback(value: "unchanged").map { $0 }
         #expect(await callback() == "unchanged")
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Multiple invocations produce independent results`() async {
         var counter = 0
         let callback = Async.Callback<Int> {
@@ -165,7 +166,7 @@ extension Callback.Test.`Callback operations preserve boundary behavior` {
         #expect(second == 2)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `FlatMap left identity — wrapping then chaining equals direct application`() async {
         let f: (Int) -> Async.Callback<String> = { v in .init(value: "n=\(v)") }
         let lhs = Async.Callback(value: 5).flatMap(f)
@@ -175,7 +176,7 @@ extension Callback.Test.`Callback operations preserve boundary behavior` {
         #expect(lhsResult == rhsResult)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `FlatMap right identity — chaining with init(value:) is identity`() async {
         let callback = Async.Callback(value: 42)
         let chained = callback.flatMap { Async.Callback(value: $0) }
@@ -185,7 +186,7 @@ extension Callback.Test.`Callback operations preserve boundary behavior` {
     }
 
     #if !hasFeature(Embedded)
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `CPS bridge with asynchronous completion`() async {
             let callback = Async.Callback<String>(wrapping: { completion in
                 Task.detached {
@@ -198,14 +199,14 @@ extension Callback.Test.`Callback operations preserve boundary behavior` {
 }
 
 extension Callback.Test.`Callback operations compose with their dependencies` {
-    @Test(.timeLimit(.minutes(1))) @MainActor
+    @Test(.hang) @MainActor
     func `Init closure preserves MainActor isolation`() async {
         let mainThreadID = currentThreadID()
         let callback = Async.Callback<Bool> { currentThreadID() == mainThreadID }
         #expect(await callback())
     }
 
-    @Test(.timeLimit(.minutes(1))) @MainActor
+    @Test(.hang) @MainActor
     func `Map transform preserves MainActor isolation`() async {
         let mainThreadID = currentThreadID()
         let callback = Async.Callback(value: 21)
@@ -213,7 +214,7 @@ extension Callback.Test.`Callback operations compose with their dependencies` {
         #expect(await callback())
     }
 
-    @Test(.timeLimit(.minutes(1))) @MainActor
+    @Test(.hang) @MainActor
     func `Chained maps preserve isolation at each level`() async {
         let mainThreadID = currentThreadID()
         let callback = Async.Callback(value: 0)
@@ -224,7 +225,7 @@ extension Callback.Test.`Callback operations compose with their dependencies` {
         #expect(level2)
     }
 
-    @Test(.timeLimit(.minutes(1))) @MainActor
+    @Test(.hang) @MainActor
     func `Flat mapping preserves caller isolation`() async {
         let mainThreadID = currentThreadID()
         let callback = Async.Callback(value: 0)
@@ -232,7 +233,7 @@ extension Callback.Test.`Callback operations compose with their dependencies` {
         #expect(await callback())
     }
 
-    @Test(.timeLimit(.minutes(1))) @MainActor
+    @Test(.hang) @MainActor
     func `Caller remains on MainActor after awaiting callback`() async {
         let mainThreadID = currentThreadID()
         let callback = Async.Callback(value: 42)
@@ -242,7 +243,7 @@ extension Callback.Test.`Callback operations compose with their dependencies` {
     }
 
     #if !hasFeature(Embedded)
-        @Test(.timeLimit(.minutes(1))) @MainActor
+        @Test(.hang) @MainActor
         func `CPS bridge returns to caller isolation`() async {
             let mainThreadID = currentThreadID()
             let callback = Async.Callback<Int>(wrapping: { completion in

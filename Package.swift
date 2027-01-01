@@ -54,6 +54,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/dictionary", branch: "main"),
         .package(url: "https://github.com/rule-codes/hash-table", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -118,6 +119,7 @@ let package = Package(
                 .target(name: "Async Publication"),
                 .target(name: "Async"),
                 .target(name: "Async Test Support"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],
             path: "Tests/Async Tests"
         ),
@@ -154,6 +156,7 @@ let package = Package(
                 .target(name: "Async Waiter"),
                 .product(name: "Queue", package: "queue"),
                 .product(name: "Tagged", package: "tagged"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],
             path: "Tests/Async Waiter Tests"
         ),
@@ -184,6 +187,8 @@ let package = Package(
                 .target(name: "Async Waiter"),
                 .product(name: "Lock", package: "lock"),
                 .product(name: "Queue", package: "queue", condition: .when(traits: ["Semaphore"])),
+                .product(name: "Either", package: "either", condition: .when(traits: ["Semaphore"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],
             path: "Tests/Async Semaphore Tests"
         ),
@@ -213,6 +218,7 @@ let package = Package(
                 .target(name: "Async Waiter"),
                 .product(name: "Iterator", package: "iterator"),
                 .product(name: "Ownership", package: "ownership"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],
             path: "Tests/Async Channel Tests"
         ),
@@ -247,6 +253,7 @@ let package = Package(
                 .target(name: "Async Promise"),
                 .target(name: "Async Broadcast"),
                 .product(name: "Ownership", package: "ownership"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],
             path: "Tests/Async Broadcast Tests"
         ),
@@ -264,6 +271,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Async"),
                 .target(name: "Async Backlog"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],
             path: "Tests/Async Backlog Tests"
         ),
@@ -281,6 +289,7 @@ let package = Package(
                 .target(name: "Async"),
                 .target(name: "Async Order"),
                 .target(name: "Async Promise"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],
             path: "Tests/Async Order Tests"
         ),
@@ -317,6 +326,7 @@ let package = Package(
                 .target(name: "Async Test Support"),
                 .target(name: "Async"),
                 .target(name: "Async Fanout"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],
             path: "Tests/Async Fanout Tests"
         ),

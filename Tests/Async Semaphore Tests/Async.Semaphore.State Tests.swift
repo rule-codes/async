@@ -4,6 +4,7 @@
     import Async_Waiter
     import Lock
     import Queue
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import Async_Semaphore
@@ -61,7 +62,7 @@
             #expect(Self.error(ending: .timedOut, afterShutdown: true) == (.shutdown, 0, 0))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a signal passes over a wait that ended and gives the permit to the next one`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -77,7 +78,7 @@
             #expect(semaphore.metrics.outstanding == 1)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a signal that finds only waits that ended keeps the permit free`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -93,7 +94,7 @@
             #expect(semaphore.metrics.outstanding == 1)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a wait looks again before it suspends`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)

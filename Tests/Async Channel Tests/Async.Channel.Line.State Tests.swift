@@ -4,11 +4,12 @@
     import Async_Waiter
     import Ownership
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import Async_Channel
 
-    @Suite(.timeLimit(.minutes(1))) struct `Async.Channel.Line.State Tests` {
+    @Suite(.hang) struct `Async.Channel.Line.State Tests` {
 
         @Test func `a receiver cancelled but not yet taken out is passed over, and the element is kept`() async {
             var state = Line.State(limit: .none, isMeasured: false)

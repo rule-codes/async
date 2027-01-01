@@ -5,6 +5,7 @@
     import Async_Waiter
     import Queue
     import Tagged
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     enum Waiter {
@@ -104,7 +105,7 @@
     }
 
     extension Waiter.Test.`Waiter entries preserve their signals and lifetimes` {
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Entry stores flag reference`() {
             let flag = Async.Waiter.Flag()
             let cont = Async.Continuation<Int> { _ in }
@@ -119,7 +120,7 @@
         }
 
         #if os(macOS) || os(Linux) || os(Windows)
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `A checked continuation resumes once and stops the program at the second time`() async {
                 await #expect(processExitsWith: .success) {
                     #expect(await withCheckedContinuation { Async.Continuation<Int>($0).resume(returning: 1) } == 1)
@@ -134,7 +135,7 @@
             }
         #endif
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Entry convenience init without metadata`() {
             let flag = Async.Waiter.Flag()
             let cont = Async.Continuation<Bool> { _ in }
@@ -144,7 +145,7 @@
             _ = consume entry
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Resumption resumes continuation with outcome`() {
             let publication = Async.Publication<Int>()
             let flag = Async.Waiter.Flag()
@@ -157,7 +158,7 @@
             #expect(publication.take() == 99)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Resumption with different outcome types`() {
             let publication = Async.Publication<Bool>()
             let flag = Async.Waiter.Flag()
@@ -171,7 +172,7 @@
     }
 
     extension Waiter.Test.`Waiter queues preserve insertion and removal` {
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `PopEligible returns unflagged entry`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -193,7 +194,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `PopEligible skips cancelled entries`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -231,7 +232,7 @@
             #expect(flaggedCount == 1)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `PopEligible skips timed out entries`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -269,7 +270,7 @@
             #expect(flaggedCount == 1)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `PopEligible skips multiple flagged entries`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -316,7 +317,7 @@
             #expect(flaggedCount == 2)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `PopEligible returns nil when all flagged`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -362,7 +363,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `ReapFlagged collects flagged and retains unflagged`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -425,7 +426,7 @@
             #expect(isEmpty)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `ReapFlagged with no flagged entries preserves all`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -456,7 +457,7 @@
             #expect(remainingCount == 2)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Flagged entry preserves cancel reason`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -481,7 +482,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Flagged entry preserves timeout reason`() {
             var queue = Async.Waiter.Queue.Unbounded<Bool, Void>()
 
@@ -506,7 +507,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Flagged split deconstructs into components`() {
             let flag = Async.Waiter.Flag()
             flag.timeout()

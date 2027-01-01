@@ -1,5 +1,6 @@
 import Async_Publication
 import Async_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Synchronization
 import Testing
 
@@ -102,7 +103,7 @@ extension Publication.Test.`Publication operations preserve boundary behavior` {
 
 extension Publication.Test.`Publication operations preserve values during repeated execution` {
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Concurrent take race - exactly one winner`() async {
 
         for round in 0..<100 {
@@ -137,7 +138,7 @@ extension Publication.Test.`Publication operations preserve values during repeat
         }
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Publish happens-before take visibility`() async {
 
         let publication = Async.Publication<Int>()
@@ -170,7 +171,7 @@ extension Publication.Test.`Publication operations preserve values during repeat
         }
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Publish-take interleaving observes valid values`() async {
 
         let publication = Async.Publication<Int>()
@@ -217,7 +218,7 @@ extension Publication.Test.`Publication operations preserve values during repeat
         }
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `High contention publish-take admissibility`() async {
 
         let publication = Async.Publication<Int>()
@@ -266,7 +267,7 @@ extension Publication.Test.`Publication operations preserve values during repeat
         #expect(!observed.isEmpty, "No values observed under high contention")
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Cancellation bridge pattern - token race`() async {
 
         for round in 0..<100 {

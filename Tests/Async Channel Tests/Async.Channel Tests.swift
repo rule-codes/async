@@ -5,6 +5,7 @@
     import Iterator
     import Ownership
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private struct Stop: Swift.Error, Hashable {}
@@ -49,7 +50,7 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `Async.Channel Tests` {
+    @Suite(.hang) struct `Async.Channel Tests` {
 
         @Test(arguments: [0, 1, 4, 1_000_000] as [Cardinal])
         func `values arrive in order, then the end, and the end stays`(capacity: Cardinal) async throws {

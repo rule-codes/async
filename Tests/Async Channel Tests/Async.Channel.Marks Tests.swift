@@ -5,6 +5,7 @@
     import Iterator
     import Ownership
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private struct Stop: Swift.Error, Hashable {}
@@ -39,7 +40,7 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `Async.Channel.Marks Tests` {
+    @Suite(.hang) struct `Async.Channel.Marks Tests` {
 
         @Test func `a producer stops above the high mark and goes on below the low one`() throws {
             let ends = Numbers.ends(marks: try #require(Numbers.Marks(low: 2, high: 4)))

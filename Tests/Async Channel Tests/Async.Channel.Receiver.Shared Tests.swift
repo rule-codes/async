@@ -4,6 +4,7 @@
     import Async_Test_Support
     import Iterator
     import Ownership
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private struct Stop: Swift.Error, Hashable {}
@@ -34,7 +35,7 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `Async.Channel.Receiver.Shared Tests` {
+    @Suite(.hang) struct `Async.Channel.Receiver.Shared Tests` {
 
         @Test(arguments: [0, 1, 4, 1_000_000] as [Cardinal])
         func `every value reaches exactly one receiver, in each sender's order`(capacity: Cardinal) async {

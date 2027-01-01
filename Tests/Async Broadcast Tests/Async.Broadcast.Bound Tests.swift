@@ -6,6 +6,7 @@
         import Async
         import Async_Promise
         import Async_Test_Support
+        import Standard_Library_Extensions_Test_Support
         import Testing
 
         @Suite
@@ -55,7 +56,7 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `Tasks that read one subscription at the same time each get the next element in turn`() async throws {
                 let broadcast = Async.Broadcast<Int, Never>()
                 let subscription = broadcast.subscribe()
@@ -64,7 +65,7 @@
                 for (reader, element) in zip(readers, 1...4) { #expect(try await reader.value == element) }
             }
 
-            @Test(.timeLimit(.minutes(1)), arguments: 0..<3)
+            @Test(.hang, arguments: 0..<3)
             func `Cancelling one of the tasks that read a subscription ends that one only`(place: Int) async throws {
                 let broadcast = Async.Broadcast<Int, Never>()
                 let subscription = broadcast.subscribe()
@@ -78,7 +79,7 @@
                 #expect(try await readers[1].value == 2)
             }
 
-            @Test(.timeLimit(.minutes(1)), arguments: [false, true])
+            @Test(.hang, arguments: [false, true])
             func `An end reaches every task that waits on one subscription`(isCancelled: Bool) async throws {
                 let broadcast = Async.Broadcast<Int, Never>()
                 let subscription = broadcast.subscribe()
@@ -87,7 +88,7 @@
                 for reader in readers { #expect(try await reader.value == nil) }
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `An end of one subscription leaves the tasks that wait on another`() async throws {
                 let broadcast = Async.Broadcast<Int, Never>()
                 let (ended, kept) = (broadcast.subscribe(), broadcast.subscribe())
@@ -99,7 +100,7 @@
                 for (reader, element) in zip(staying, 1...2) { #expect(try await reader.value == element) }
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `A read that is about to wait looks again at the broadcast`() async throws {
                 typealias Iterator = Async.Broadcast<Int, Never>.Subscription.Iterator
                 let broadcast = Async.Broadcast<Int, Never>()

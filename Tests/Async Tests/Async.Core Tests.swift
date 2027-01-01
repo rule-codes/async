@@ -2,6 +2,7 @@ import Async_Lifecycle
 import Async_Precedence
 import Async_Publication
 import Async_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import Async_Promise
@@ -68,7 +69,7 @@ extension Core.Test.`Lifecycle transitions follow the shutdown order` {
         #expect(Async.Lifecycle.Error.timeout.description == "timeout")
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `A read of a promise that is about to wait looks again at its value`() async {
         let promise = Async.Promise<Int>()
         promise.fulfill(7)
@@ -212,22 +213,13 @@ extension Core.Test.`Promises retain the first fulfilled value` {
         #expect(promise.fulfilled == nil)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Value() does not observe Task cancellation`() async {
 
         let promise = Async.Promise<Int>()
 
-        let task = Task { await promise.value() }
-
-        do {
-            try await Task.sleep(for: .milliseconds(20))
-        } catch {}
-
+        let task = Task.immediate { await promise.value() }
         task.cancel()
-
-        do {
-            try await Task.sleep(for: .milliseconds(20))
-        } catch {}
 
         #expect(promise.fulfill(42))
 
@@ -254,7 +246,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
         #expect(promise.fulfilled == 1)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Wait callback invoked immediately when fulfilled`() {
         let promise = Async.Promise<Int>()
         promise.fulfill(42)
@@ -266,7 +258,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
         #expect(publication.take() == 42)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Wait callback deferred until fulfill`() {
         let promise = Async.Promise<Int>()
 
@@ -281,7 +273,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
         #expect(publication.take() == 99)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Multiple waiters all receive value`() {
         let promise = Async.Promise<Int>()
 
@@ -300,7 +292,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
         #expect(pub3.take() == 7)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Gate open and wait`() {
         let gate = Async.Gate()
         #expect(!gate.isOpen)
@@ -324,7 +316,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
     }
 
     #if !hasFeature(Embedded)
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Async value returns fulfilled value`() async {
             let promise = Async.Promise<Int>()
             promise.fulfill(42)
@@ -332,7 +324,7 @@ extension Core.Test.`Promises retain the first fulfilled value` {
             #expect(value == 42)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Async gate wait returns after open`() async {
             let gate = Async.Gate()
             gate.open()

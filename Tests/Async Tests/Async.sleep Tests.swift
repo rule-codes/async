@@ -1,4 +1,6 @@
 import Async
+import Async_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Synchronization
 import Testing
 
@@ -23,7 +25,7 @@ private final class Steps: Clock {
     }
 }
 
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.hang)
 struct `Async.sleep Tests` {
     static let century = Duration.seconds(3_155_760_000)
 
@@ -41,7 +43,7 @@ struct `Async.sleep Tests` {
 
     @Test
     func `a sleep that is cancelled says that it did not end`() async {
-        let sleeping = Task { await Async.sleep(for: .seconds(3_600), clock: ContinuousClock()) }
+        let sleeping = Task { await Async.sleep(for: .seconds(3_600), clock: Async.Test.Clock()) }
         sleeping.cancel()
         #expect(await !sleeping.value)
     }

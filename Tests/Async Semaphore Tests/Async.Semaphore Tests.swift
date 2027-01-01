@@ -4,6 +4,7 @@
     import Async_Test_Support
     import Either
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension Async.Semaphore {
@@ -42,10 +43,10 @@
         let end: AsyncStream<Never>
         let ended: AsyncStream<Never>.Continuation
 
-        var now: ContinuousClock.Instant { ContinuousClock().now }
+        var now: Async.Test.Clock.Instant { .init() }
         var minimumResolution: Duration { .zero }
 
-        func sleep(until deadline: ContinuousClock.Instant, tolerance: Duration?) async throws {
+        func sleep(until deadline: Async.Test.Clock.Instant, tolerance: Duration?) async throws {
             for await _ in end {}
             ended.finish()
         }
@@ -54,10 +55,10 @@
     private struct Held: Clock {
         let end: AsyncStream<Never>
 
-        var now: ContinuousClock.Instant { ContinuousClock().now }
+        var now: Async.Test.Clock.Instant { .init() }
         var minimumResolution: Duration { .zero }
 
-        func sleep(until deadline: ContinuousClock.Instant, tolerance: Duration?) async throws {
+        func sleep(until deadline: Async.Test.Clock.Instant, tolerance: Duration?) async throws {
             for await _ in end {}
         }
     }
@@ -79,7 +80,7 @@
     }
 
     extension Async.Semaphore.Test.`Semaphore operations preserve their basic behavior` {
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Init creates semaphore with correct capacity`() {
             let semaphore = Async.Semaphore(capacity: 3)
             let metrics = semaphore.metrics
@@ -88,7 +89,7 @@
             #expect(metrics.acquisitions == 0)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Wait acquires permit immediately when available`() async throws {
             let semaphore = Async.Semaphore(capacity: 2)
             try await semaphore.wait()
@@ -97,7 +98,7 @@
             #expect(metrics.outstanding == 1)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Signalling the semaphore releases a permit`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -109,7 +110,7 @@
             #expect(metrics.outstanding == 0)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Multiple acquires up to capacity succeed immediately`() async throws {
             let semaphore = Async.Semaphore(capacity: 3)
             try await semaphore.wait()
@@ -120,7 +121,7 @@
             #expect(metrics.outstanding == 3)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Signal resumes suspended waiter`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -140,7 +141,7 @@
             #expect(semaphore.metrics.acquisitions == 2)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `WithPermit acquires and releases`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -154,7 +155,7 @@
             #expect(semaphore.metrics.releases == 1)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Metrics track peak outstanding`() async throws {
             let semaphore = Async.Semaphore(capacity: 5)
 
@@ -173,7 +174,7 @@
     }
 
     extension Async.Semaphore.Test.`Semaphore operations preserve boundary behavior` {
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Shutdown wakes all waiters`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -199,7 +200,7 @@
             #expect(shutdownCount.value == 3)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Wait after shutdown throws immediately`() async {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -213,7 +214,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Repeated semaphore shutdown preserves its closed state`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -222,7 +223,7 @@
             #expect(semaphore.isShutdown)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Cancellation wakes waiter with error`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -243,7 +244,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Semaphore waiting reports a timeout`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -259,7 +260,7 @@
             #expect(semaphore.metrics.timeouts == 1)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Wait from an already-cancelled task resolves promptly instead of hanging forever`()
             async throws
         {
@@ -284,7 +285,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Cancelling between handler installation and suspension does not orphan the waiter`()
             async throws
         {
@@ -306,7 +307,7 @@
     }
 
     extension Async.Semaphore.Test.`Semaphore operations compose with their dependencies` {
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `FIFO ordering under contention`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -335,7 +336,7 @@
             #expect(order.values == [0, 1, 2])
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Concurrent stress test enforces capacity limit`() async throws {
             let capacity = 3
             let taskCount = 10
@@ -351,9 +352,7 @@
 
                             concurrent.increment()
 
-                            do {
-                                try await Task.sleep(for: .milliseconds(10))
-                            } catch {}
+                            await Async.Test.interleave(10)
 
                             concurrent.decrement()
                             semaphore.signal()
@@ -369,41 +368,40 @@
             #expect(semaphore.metrics.releases == UInt64(taskCount))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `WithPermit holds permit for body duration`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
 
+            let (entered, enter) = AsyncStream.makeStream(of: Never.self)
+            let (held, release) = AsyncStream.makeStream(of: Never.self)
             let task = Task {
                 try await semaphore.permit {
-                    try await Task.sleep(for: .milliseconds(100))
+                    enter.finish()
+                    for await _ in held {}
                 }
             }
 
-            do {
-                try await Task.sleep(for: .milliseconds(20))
-            } catch {}
-
+            for await _ in entered {}
             #expect(semaphore.metrics.outstanding == 1)
 
+            release.finish()
             try await task.value
 
             #expect(semaphore.metrics.outstanding == 0)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Metrics accuracy after mixed operations`() async throws {
             let semaphore = Async.Semaphore(capacity: 2)
 
             try await semaphore.wait()
             try await semaphore.wait()
 
-            let cancelTask = Task {
+            let cancelTask = Task.immediate {
                 try await semaphore.wait()
             }
-            do {
-                try await Task.sleep(for: .milliseconds(30))
-            } catch {}
+            #expect(semaphore.metrics.waiters == 1)
             cancelTask.cancel()
             do { try await cancelTask.value } catch {}
 
@@ -419,7 +417,7 @@
     }
 
     extension Async.Semaphore.Test.`Semaphore operations preserve boundary behavior` {
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Cancellation ends a wait that has a timeout before the timeout does`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -437,7 +435,7 @@
             #expect(semaphore.metrics.timeouts == 0)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `A semaphore without permits gives one for each signal`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 0)
@@ -452,7 +450,7 @@
             #expect(semaphore.metrics.acquisitions == 2)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `The largest capacity takes a signal beyond its permits`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: Cardinal(UInt.max))
@@ -462,7 +460,7 @@
             #expect(semaphore.metrics.releases == 1)
         }
 
-        @Test(.timeLimit(.minutes(1)), arguments: [Duration.seconds(Int64.max), Duration(attoseconds: .max)])
+        @Test(.hang, arguments: [Duration.seconds(Int64.max), Duration(attoseconds: .max)])
         func `A wait takes a timeout longer than its clock can count`(timeout: Duration) async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -474,7 +472,7 @@
             #expect(semaphore.metrics.timeouts == 0)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `A timeout below zero ends the wait at once`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 0)
@@ -483,7 +481,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `A wait with a timeout takes a free permit, and none after shutdown`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -493,7 +491,7 @@
             await #expect(throws: Async.Semaphore.Error.shutdown) { try await semaphore.wait(timeout: .seconds(3_600)) }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `A body that fails gives its permit back, and none runs after shutdown`() async {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -509,7 +507,7 @@
             #expect(semaphore.metrics.releases == 1)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Holding a permit says whether there is one`() async {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 1)
@@ -519,7 +517,7 @@
             #expect(await !semaphore.hold())
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `A wait that got its permit ends the sleep of its timeout`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 0)
@@ -534,7 +532,7 @@
             #expect(semaphore.metrics.timeouts == 0)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `A wait times out once its clock has slept, and not before`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 0)
