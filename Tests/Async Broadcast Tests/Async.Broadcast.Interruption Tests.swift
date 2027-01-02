@@ -50,7 +50,7 @@
                 let broadcast = Broadcast()
                 let tasks = (0..<8).map { _ in
                     let subscription = broadcast.subscribe()
-                    return Task {
+                    return Task.immediate {
                         var iterator = subscription.makeAsyncIterator()
                         var failures: [Broadcast.Interruption] = []
                         while failures.isEmpty {
@@ -61,7 +61,6 @@
                         return (failures, try await iterator.next())
                     }
                 }
-                await Async.Test.interleave(50)
                 broadcast.fail(Refusal(code: 1))
 
                 for task in tasks {
@@ -94,11 +93,10 @@
                 let broadcast = Broadcast()
                 let subscription = broadcast.subscribe()
                 let other = broadcast.subscribe()
-                let task = Task {
+                let task = Task.immediate {
                     var iterator = subscription.makeAsyncIterator()
                     return try await iterator.next()
                 }
-                await Async.Test.interleave(50)
                 task.cancel()
                 await #expect(throws: Broadcast.Interruption.cancelled) { try await task.value }
 

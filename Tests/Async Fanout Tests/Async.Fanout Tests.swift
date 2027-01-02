@@ -26,10 +26,13 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
     @Test(.hang)
     func `Results come back in input order however the work completes`() async {
         let items = Array(0..<24)
+        let turns = (0...24).map { _ in AsyncStream.makeStream(of: Never.self) }
+        turns[24].continuation.finish()
 
         let results = await Async.Fanout(jobs: 24).map(items) { item in
 
-            await Async.Test.interleave((24 - item) * 10)
+            for await _ in turns[item + 1].stream {}
+            turns[item].continuation.finish()
             return item
         }
 
@@ -41,8 +44,7 @@ extension `Async.Fanout Tests`.`Async fanout bounds concurrent work and preserve
         let fanout = Async.Fanout(jobs: 2)
         let direct = await fanout.map([1, 2, 3]) { (item: Int) -> Int in item * 2 }
         let suspending = await fanout.map([1, 2, 3]) { (item: Int) async -> Int in
-            await Async.Test.interleave()
-            return item * 2
+            await Task { item * 2 }.value
         }
         #expect(direct == [2, 4, 6])
         #expect(suspending == direct)

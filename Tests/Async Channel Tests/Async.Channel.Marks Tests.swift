@@ -68,11 +68,10 @@
             var receiver = ends.receiver
             let sender = ends.sender
             for value in 0..<3 { _ = await sender.send(value) }
-            let waiting = Task { [sender = sender.another()] in
+            let waiting = Task.immediate { [sender = sender.another()] in
                 _ = await sender.send(3)
             }
             sender.finish()
-            await Async.Test.interleave(100)
             for expected in 0..<4 {
                 let value = try await receiver.next()
                 #expect(value == expected)
@@ -86,12 +85,11 @@
             let sender = ends.sender
             for value in 0..<5 { _ = sender.push(value) }
             let waiting = (5..<7).map { value in
-                Task { [sender = sender.another()] in
+                Task.immediate { [sender = sender.another()] in
                     _ = await sender.send(value)
                 }
             }
             sender.finish()
-            await Async.Test.interleave(100)
             var received: [Int] = []
             for _ in 0..<7 {
                 if let value = try await receiver.next() { received.append(value) }
@@ -217,8 +215,8 @@
             ends.sender.watch { calls.record($0) }
             #expect(calls.counts == [0, 0])
             let shared = ends.receiver.share()
-            let asking = Task { do throws(Numbers.Interruption) { return try await shared.next() } catch { return nil } }
-            while calls.counts == [0, 0] { await Async.Test.interleave(1) }
+            let asking = Task.immediate { do throws(Numbers.Interruption) { return try await shared.next() } catch { return nil } }
+            #expect(calls.counts == [1, 0])
             #expect(goesOn(ends.sender.push(9)) == false)
             #expect(await asking.value == 9)
             #expect(calls.counts == [1, 0])

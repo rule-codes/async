@@ -51,7 +51,7 @@
             #expect(kept == 1)
 
             let cancelled = Task {
-                while !Task.isCancelled { await Async.Test.interleave() }
+                await Async.Test.cancelled()
                 return Self.refusal(await line.wait(Ownership.Slot(2), size: 1))
             }
             cancelled.cancel()
@@ -65,7 +65,7 @@
         @Test func `a cancelled task sends and receives nothing`() async {
             let line = Line(limit: .count(1))
             let cancelled = Task {
-                while !Task.isCancelled { await Async.Test.interleave() }
+                await Async.Test.cancelled()
                 let sent = Self.refusal(await line.send(1))
                 let wake = await line.wait()
                 let delivery = await line.deliver(to: Line.Asker())

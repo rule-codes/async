@@ -170,7 +170,7 @@
                     let subscription = broadcast.subscribe()
 
                     let task = Task {
-                        while !Task.isCancelled { await Async.Test.interleave() }
+                        await Async.Test.cancelled()
                         var iterator = subscription.makeAsyncIterator()
                         return try await iterator.next()
                     }
@@ -261,10 +261,6 @@
             @Suite
             struct `Async broadcasts preserve delivery under concurrent load` {
 
-                private func yieldProgress(iterations: Int = 50) async {
-                    await Async.Test.interleave(iterations)
-                }
-
                 @Test(.hang)
                 func `All subscribers receive all elements - no loss`() async throws {
 
@@ -279,7 +275,7 @@
                         }
 
                         let consumerTasks = subscriptions.map { subscription in
-                            Task {
+                            Task.immediate {
                                 var received: [Int] = []
                                 for try await value in subscription {
                                     received.append(value)
@@ -287,8 +283,6 @@
                                 return received
                             }
                         }
-
-                        await yieldProgress(iterations: 20)
 
                         for i in (0..<elementCount) {
                             broadcast.send(i)
@@ -376,7 +370,6 @@
 
                         for i in 1..<elementCount {
                             broadcast.send(i)
-                            await Async.Test.interleave()
                         }
                         broadcast.finish()
 
@@ -410,7 +403,7 @@
                         }
 
                         let consumerTasks = subscriptions.map { subscription in
-                            Task { () -> [Int] in
+                            Task.immediate { () -> [Int] in
                                 var received: [Int] = []
                                 for try await value in subscription {
                                     received.append(value)
@@ -418,8 +411,6 @@
                                 return received
                             }
                         }
-
-                        await yieldProgress()
 
                         broadcast.finish()
 
@@ -466,7 +457,6 @@
                                         break loop
                                     }
                                     received.append(value)
-                                    await Async.Test.interleave()
                                 } catch let error as Async.Broadcast<Int, Never>.Interruption {
 
                                     #expect(
@@ -502,18 +492,19 @@
                     controlTask.cancel()
                     await controlTask.value
 
+                    let midway = Async.Gate()
                     await withTaskGroup(of: Void.self) { group in
 
                         group.addTask {
                             for i in 0..<elementCount {
                                 broadcast.send(i)
-                                if i % 20 == 0 { await Async.Test.interleave() }
+                                if i == elementCount / 2 { midway.open() }
                             }
                             broadcast.finish()
                         }
 
                         group.addTask { [subscriberTasks] in
-                            await Async.Test.interleave(10)
+                            await midway.wait()
                             for entry in subscriberTasks
                             where
                                 idsToCancel.contains(entry.id) && entry.id != controlSubscriberID
@@ -592,34 +583,34 @@
                     let fastSub = broadcast.subscribe()
                     let slowSub = broadcast.subscribe()
 
-                    let taken = Taken()
+                    let (taken, take) = AsyncStream<Void>.makeStream()
+                    let (finished, finish) = AsyncStream.makeStream(of: Never.self)
                     let fastTask = Task {
                         var received: [Int] = []
                         for try await value in fastSub {
                             received.append(value)
-                            taken.count.store(received.count, ordering: .releasing)
+                            take.yield()
                         }
                         return received
                     }
 
-                    let slowTask = Task {
+                    let slowTask = Task.immediate {
                         var received: [Int] = []
                         var iterator = slowSub.makeAsyncIterator()
                         while let value = try await iterator.next() {
                             received.append(value)
-
-                            await Async.Test.interleave(10)
+                            for await _ in finished {}
                         }
                         return received
                     }
 
-                    Task {
-                        for i in 0..<elementCount {
-                            broadcast.send(i)
-                            while taken.count.load(ordering: .acquiring) <= i { await Async.Test.interleave() }
-                        }
-                        broadcast.finish()
+                    var takes = taken.makeAsyncIterator()
+                    for i in 0..<elementCount {
+                        broadcast.send(i)
+                        await takes.next()
                     }
+                    broadcast.finish()
+                    finish.finish()
 
                     let fastReceived = try await fastTask.value
                     let slowReceived = try await slowTask.value
@@ -938,8 +929,6 @@
                 }
             }
         }
-
-        private final class Taken: Sendable { let count = Atomic(0) }
 
         private final class LossRecorder: Sendable {
             // SAFETY: a deinit or a loss is told synchronously from any thread, so an actor cannot hold it.

@@ -31,6 +31,14 @@
         return Task { await body(slot.take(__unchecked: ())) }
     }
 
+    private func waiting<Value: ~Copyable & Sendable, Result: Sendable>(
+        _ value: consuming Value,
+        _ body: @escaping @Sendable (consuming Value) async -> Result
+    ) -> Task<Result, Never> {
+        let slot = Ownership.Slot(value)
+        return Task.immediate { await body(slot.take(__unchecked: ())) }
+    }
+
     @Sendable private func fill(_ sender: consuming Numbers.Sender) async {
         for value in 0..<1000 { _ = await sender.send(value) }
         sender.finish()
@@ -74,14 +82,13 @@
             let sender = ends.sender
             var receiver = ends.receiver
             for value in 0..<Int(clamping: capacity) { #expect(refusal(await sender.send(value)) == nil) }
-            let waiting = task(sender) { sender in
+            let sending = waiting(sender) { sender in
                 let refused = refusal(await sender.send(99))
                 sender.finish()
                 return refused.map { $0.0 == 99 && $0.1 == .cancelled }
             }
-            await Async.Test.interleave(100)
-            waiting.cancel()
-            #expect(await waiting.value == true)
+            sending.cancel()
+            #expect(await sending.value == true)
             var count = 0
             while try await receiver.next() != nil { count += 1 }
             #expect(count == Int(clamping: capacity))
@@ -120,39 +127,43 @@
         func `a poll lets a waiting send through`(capacity: Cardinal) async {
             let ends = Numbers.ends(capacity: capacity)
             var receiver = ends.receiver
-            let sending = task(ends.sender) { sender in
-                for value in 0..<100 { _ = await sender.send(value) }
-                sender.finish()
+            let sender = ends.sender
+            for value in 0..<Int(clamping: capacity) { #expect(refusal(sender.offer(value)) == nil) }
+            for value in Int(clamping: capacity)..<100 {
+                let sending = waiting(sender.another()) { sender in
+                    let isSent = refusal(await sender.send(value)) == nil
+                    sender.finish()
+                    return isSent
+                }
+                #expect(receiver.poll() == value - Int(clamping: capacity))
+                #expect(await sending.value)
             }
-            var got: [Int] = []
-            while got.count < 100 {
-                if let value = receiver.poll() { got.append(value) } else { await Async.Test.interleave(1) }
-            }
-            await sending.value
-            #expect(got == Array(0..<100))
+            sender.finish()
         }
 
         @Test func `without a place, an offer goes to a receiver that waits`() async {
             let ends = Numbers.ends(capacity: 0)
             #expect(refusal(ends.sender.offer(1))?.1 == .full)
-            let waiting = task(ends.receiver) { receiver in
+            let receiving = waiting(ends.receiver) { receiver in
                 var receiver = receiver
                 do throws(Numbers.Interruption) { return try await receiver.next() } catch { return nil }
             }
-            while refusal(ends.sender.offer(7))?.1 == .full { await Async.Test.interleave(1) }
-            #expect(await waiting.value == 7)
+            #expect(refusal(ends.sender.offer(7)) == nil)
+            #expect(await receiving.value == 7)
         }
 
         @Test(arguments: [0, 1, 4] as [Cardinal])
         func `a dropped sender is a cut, never an end`(capacity: Cardinal) async {
             let ends = Numbers.ends(capacity: capacity)
-            var receiver = ends.receiver
-            let holding = task(ends.sender) { sender in
-                await Async.Test.interleave(100)
-                _ = consume sender
+            let receiving = waiting(ends.receiver) { receiver in
+                var receiver = receiver
+                var failures: [Numbers.Interruption?] = []
+                for _ in 0..<3 { failures.append(await failure(&receiver)) }
+                return failures
             }
-            for _ in 0..<3 { #expect(await failure(&receiver) == .cut) }
-            await holding.value
+            let sender = ends.sender
+            _ = consume sender
+            #expect(await receiving.value == [.cut, .cut, .cut])
         }
 
         @Test func `a cut and a failure come after the values`() async throws {
@@ -179,16 +190,16 @@
         func `a dropped receiver gives a waiting sender its value back`(capacity: Cardinal) async {
             let ends = Numbers.ends(capacity: capacity)
             let sender = ends.sender
-            let holding = task(ends.receiver) { receiver in
-                await Async.Test.interleave(100)
-                _ = consume receiver
+            for value in 0..<Int(clamping: capacity) { #expect(refusal(sender.offer(value)) == nil) }
+            let sending = waiting(sender.another()) { sender in
+                let refused = refusal(await sender.send(7))
+                sender.finish()
+                return refused.map { $0.0 == 7 && $0.1 == .closed }
             }
-            var refused: (Int, Numbers.Refusal)?
-            while refused == nil { refused = refusal(await sender.send(7)) }
-            #expect(refused?.0 == 7)
-            #expect(refused?.1 == .closed)
+            let receiver = ends.receiver
+            _ = consume receiver
+            #expect(await sending.value == true)
             #expect(refusal(sender.offer(8))?.1 == .closed)
-            await holding.value
         }
 
         @Test(arguments: [0, 1, 4] as [Cardinal])
@@ -210,7 +221,6 @@
             let sending = task(ends.sender) { sender in
                 for value in 0..<2000 {
                     _ = await sender.send(value)
-                    if value % 7 == 0 { await Async.Test.interleave(1) }
                 }
                 sender.finish()
             }

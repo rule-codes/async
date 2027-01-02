@@ -26,7 +26,7 @@ struct `Async.Shutdown Tests` {
     struct Waiting: AsyncSequence, AsyncIteratorProtocol {
         func makeAsyncIterator() -> Self { self }
         mutating func next() async throws -> Int? {
-            await `Async.Shutdown Tests`.cancelled()
+            await Async.Test.cancelled()
             throw CancellationError()
         }
     }
@@ -35,7 +35,7 @@ struct `Async.Shutdown Tests` {
         let answers: AsyncStream<Int>
         func makeAsyncIterator() -> Self { self }
         mutating func next() async -> Int? {
-            await `Async.Shutdown Tests`.cancelled()
+            await Async.Test.cancelled()
             return await Task { [answers] in await answers.first { _ in true } }.value
         }
     }
@@ -46,16 +46,10 @@ struct `Async.Shutdown Tests` {
         func makeAsyncIterator() -> Self { self }
         mutating func next() async -> Int? {
             started.open()
-            await `Async.Shutdown Tests`.cancelled()
+            await Async.Test.cancelled()
             gate.open()
             return nil
         }
-    }
-
-    static func cancelled() async {
-        let (stream, continuation) = AsyncStream.makeStream(of: Never.self)
-        for await _ in stream {}
-        continuation.finish()
     }
 
     @Test func `a request before the work is seen at once, and only the first request counts`() async throws {
@@ -83,10 +77,9 @@ struct `Async.Shutdown Tests` {
         let order = Mutex<[Int]>([])
         try await shutdown.scope {
             #expect(!Async.Shutdown.isRequested)
-            async let waited: Void = Async.Shutdown.wait()
-            await Async.Shutdown.handling {
+            let waited = Task.immediate { try await Async.Shutdown.wait() }
+            let isFirst = await Async.Shutdown.handling {
                 await Async.Shutdown.handling {
-                    await Async.Test.interleave(10)
                     shutdown.request()
                 } onRequest: {
                     order.withLock { $0.append(2) }
@@ -94,7 +87,8 @@ struct `Async.Shutdown Tests` {
             } onRequest: {
                 order.withLock { $0.append(1) }
             }
-            try await waited
+            #expect(isFirst)
+            try await waited.value
             #expect(Async.Shutdown.isRequested)
             #expect(!Task.isCancelled)
         }
@@ -198,11 +192,15 @@ struct `Async.Shutdown Tests` {
             let count = Count()
             let requested = await shutdown.scope {
                 await withTaskGroup(of: Void.self) { group in
-                    for _ in 0..<2 {
-                        group.addTask { shutdown.request() }
+                    let during = AsyncStream.makeStream(of: Never.self)
+                    for number in 0..<2 {
+                        group.addTask {
+                            shutdown.request()
+                            if number < round % 3 { during.continuation.finish() }
+                        }
                     }
                     let requested = await Async.Shutdown.handling {
-                        await Async.Test.interleave(round % 4)
+                        if round % 3 > 0 { for await _ in during.stream {} }
                         return Async.Shutdown.isRequested
                     } onRequest: {
                         count.add()
@@ -219,7 +217,7 @@ struct `Async.Shutdown Tests` {
     @Test func `cancellation ends a wait with an error, and a request made first wins over it`() async {
         for round in 0..<1_000 {
             let shutdown = Async.Shutdown()
-            let task = Task {
+            let wait = { @Sendable () async -> Bool in
                 await shutdown.scope {
                     do throws(CancellationError) {
                         try await Async.Shutdown.wait()
@@ -229,7 +227,7 @@ struct `Async.Shutdown Tests` {
                     }
                 }
             }
-            await Async.Test.interleave(round % 4)
+            let task = round.isMultiple(of: 2) ? Task.immediate { await wait() } : Task { await wait() }
             switch round % 3 {
             case 0:
                 task.cancel()
@@ -263,8 +261,7 @@ struct `Async.Shutdown Tests` {
         )
         #expect(await Async.Shutdown.cancelling { Task.isCancelled } == false)
         #expect(count.now == 0)
-        let task = Task { try await Async.Shutdown.wait() }
-        await Async.Test.interleave(10)
+        let task = Task.immediate { try await Async.Shutdown.wait() }
         task.cancel()
         await #expect(throws: CancellationError.self) { try await task.value }
         var seen: [Int] = []
@@ -279,23 +276,24 @@ struct `Async.Shutdown Tests` {
     @Test func `a request cancels only the work inside cancelling, and so does a cancellation from outside`() async {
         let shutdown = Async.Shutdown()
         await shutdown.scope {
-            async let sleeping = Async.Shutdown.cancelling {
-                await Self.cancelled()
-                return Task.isCancelled
+            let sleeping = Task.immediate {
+                await Async.Shutdown.cancelling {
+                    await Async.Test.cancelled()
+                    return Task.isCancelled
+                }
             }
-            await Async.Test.interleave(10)
             shutdown.request()
-            #expect(await sleeping)
+            #expect(await sleeping.value)
             #expect(!Task.isCancelled)
             let isCancelled = await Async.Shutdown.cancelling {
-                await Self.cancelled()
+                await Async.Test.cancelled()
                 return Task.isCancelled
             }
             #expect(isCancelled)
         }
         let task = Task {
             await Async.Shutdown.cancelling {
-                await Self.cancelled()
+                await Async.Test.cancelled()
                 return Task.isCancelled
             }
         }
@@ -317,14 +315,13 @@ struct `Async.Shutdown Tests` {
         }
         let second = Async.Shutdown()
         try await second.scope {
-            async let count = {
+            let count = Task.immediate {
                 var count = 0
                 for try await _ in Async.Shutdown.Sequence(Waiting()) { count += 1 }
                 return count
-            }()
-            await Async.Test.interleave(10)
+            }
             second.request()
-            let counted = try await count
+            let counted = try await count.value
             #expect(counted == 0)
         }
     }
@@ -333,15 +330,14 @@ struct `Async.Shutdown Tests` {
         let (answers, answer) = AsyncStream.makeStream(of: Int.self)
         let shutdown = Async.Shutdown()
         await shutdown.scope {
-            async let ended = {
+            let ended = Task.immediate {
                 var iterator = Async.Shutdown.Sequence(Late(answers: answers)).makeAsyncIterator()
                 let first = await iterator.next()
                 let second = await iterator.next()
                 return first == nil && second == nil
-            }()
-            await Async.Test.interleave(10)
+            }
             shutdown.request()
-            #expect(await ended)
+            #expect(await ended.value)
         }
         answer.yield(1)
     }

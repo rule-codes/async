@@ -16,7 +16,7 @@
         _ body: @escaping @Sendable (consuming Value) async -> Result
     ) -> Task<Result, Never> {
         let slot = Ownership.Slot(value)
-        return Task { await body(slot.take(__unchecked: ())) }
+        return Task.immediate { await body(slot.take(__unchecked: ())) }
     }
 
     private func drain(_ shared: Numbers.Receiver.Shared) async -> [Int] {
@@ -27,12 +27,14 @@
         return got
     }
 
+    private func answer(_ shared: Numbers.Receiver.Shared) async -> Result<Int?, Numbers.Interruption> {
+        do throws(Numbers.Interruption) {
+            return .success(try await shared.next())
+        } catch { return .failure(error) }
+    }
+
     private func one(_ shared: Numbers.Receiver.Shared) -> Task<Result<Int?, Numbers.Interruption>, Never> {
-        Task {
-            do throws(Numbers.Interruption) {
-                return .success(try await shared.next())
-            } catch { return .failure(error) }
-        }
+        Task.immediate { await answer(shared) }
     }
 
     @Suite(.hang) struct `Async.Channel.Receiver.Shared Tests` {
@@ -69,9 +71,7 @@
             let ends = Numbers.unbounded()
             let shared = ends.receiver.share()
             let first = one(shared)
-            await Async.Test.interleave(100)
             let second = one(shared)
-            await Async.Test.interleave(100)
             _ = ends.sender.offer(1)
             _ = ends.sender.offer(2)
             #expect(await first.value == .success(1))
@@ -102,7 +102,7 @@
                 _ = await sender.send(4)
                 sender.finish()
             }
-            while !shared.isReady { await Async.Test.interleave() }
+            #expect(shared.isReady)
             #expect(shared.poll() == 4)
             await sending.value
         }
@@ -112,13 +112,13 @@
             let shared = ends.receiver.share()
             #expect([ends.sender.isAwaited] == [false])
             let first = one(shared)
-            while !ends.sender.isAwaited { await Async.Test.interleave() }
+            #expect([ends.sender.isAwaited] == [true])
             #expect(!shared.isReady)
             _ = ends.sender.offer(1)
             #expect([ends.sender.isAwaited] == [false])
             #expect(await first.value == .success(1))
             let second = one(shared)
-            while !ends.sender.isAwaited { await Async.Test.interleave() }
+            #expect([ends.sender.isAwaited] == [true])
             second.cancel()
             #expect(await second.value == .failure(.cancelled))
             #expect([ends.sender.isAwaited] == [false])
@@ -128,7 +128,7 @@
             let ends = Numbers.unbounded()
             let shared = ends.receiver.share()
             let waiting = one(shared)
-            while !ends.sender.isAwaited { await Async.Test.interleave() }
+            #expect([ends.sender.isAwaited] == [true])
             ends.sender.finish()
             #expect(await waiting.value == .success(nil))
         }
@@ -139,7 +139,7 @@
                 var receiver = receiver
                 do throws(Numbers.Interruption) { return try await receiver.next() } catch { return nil }
             }
-            while !ends.sender.isAwaited { await Async.Test.interleave() }
+            #expect([ends.sender.isAwaited] == [true])
             _ = ends.sender.offer(6)
             #expect(await receiving.value == 6)
         }
@@ -148,9 +148,7 @@
             let ends = Numbers.unbounded()
             let shared = ends.receiver.share()
             let first = one(shared)
-            await Async.Test.interleave(100)
             let second = one(shared)
-            await Async.Test.interleave(100)
             first.cancel()
             #expect(await first.value == .failure(.cancelled))
             _ = ends.sender.offer(7)
@@ -162,7 +160,7 @@
             _ = ends.sender.offer(3)
             let shared = ends.receiver.share()
             let cancelled = Task {
-                while !Task.isCancelled { await Async.Test.interleave(1) }
+                await Async.Test.cancelled()
                 do throws(Numbers.Interruption) {
                     _ = try await shared.next()
                     return false
@@ -177,8 +175,7 @@
             for round in 0..<300 {
                 let ends = Numbers.unbounded()
                 let shared = ends.receiver.share()
-                let asking = one(shared)
-                if round.isMultiple(of: 2) { await Async.Test.interleave(1) }
+                let asking = round.isMultiple(of: 2) ? one(shared) : Task { await answer(shared) }
                 let cancelling = Task { asking.cancel() }
                 _ = ends.sender.offer(round)
                 await cancelling.value
@@ -201,7 +198,6 @@
             let failing = Numbers.unbounded()
             let shared = failing.receiver.share()
             let waiting = [one(shared), one(shared)]
-            await Async.Test.interleave(100)
             failing.sender.fail(Stop())
             for each in waiting { #expect(await each.value == .failure(.failed(Stop()))) }
 

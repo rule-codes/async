@@ -112,7 +112,7 @@
                 #expect(isElement)
 
                 let cancelled = Task {
-                    while !Task.isCancelled { await Async.Test.interleave() }
+                    await Async.Test.cancelled()
                     var iterator = subscription.makeAsyncIterator()
                     return try await iterator.next()
                 }

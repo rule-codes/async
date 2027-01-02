@@ -40,7 +40,7 @@
             let holder = Holder(ends.receiver.hold())
             let later = ends.sender.another()
             let slot = Ownership.Slot(ends.sender)
-            let sending = Task {
+            let sending = Task.immediate {
                 let sender = slot.take(__unchecked: ())
                 let sent = await sender.send(4)
                 sender.finish()
@@ -49,7 +49,8 @@
                 case .refused(_, let refusal): return refusal == .closed
                 }
             }
-            while !holder.held.isReady { await Async.Test.interleave() }
+            let ready = holder.held.isReady
+            #expect(ready)
             holder.held.abandon()
             #expect(await sending.value)
             switch later.offer(5) {
@@ -61,18 +62,16 @@
         @Test func `a receiver that waits when the channel is abandoned gets the end of the last sender`() async {
             let ends = Numbers.ends(capacity: 0)
             let holder = Holder(ends.receiver.hold())
-            let slot = Ownership.Slot(ends.sender)
-            let ending = Task {
-                let sender = slot.take(__unchecked: ())
-                while !sender.isAwaited { await Async.Test.interleave() }
-                holder.held.abandon()
-                sender.fail(Stop())
+            let receiving = Task.immediate { () -> Numbers.Interruption? in
+                do throws(Numbers.Interruption) {
+                    _ = try await holder.held.next()
+                    return nil
+                } catch { return error }
             }
-            do throws(Numbers.Interruption) {
-                _ = try await holder.held.next()
-                Issue.record("the failure did not reach the receiver")
-            } catch { #expect(error == .failed(Stop())) }
-            await ending.value
+            #expect([ends.sender.isAwaited] == [true])
+            holder.held.abandon()
+            ends.sender.fail(Stop())
+            #expect(await receiving.value == .failed(Stop()))
         }
 
         @Test func `the channel is closed once the held receiver is gone`() {

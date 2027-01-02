@@ -54,11 +54,13 @@
 
     private struct Held: Clock {
         let end: AsyncStream<Never>
+        let began: AsyncStream<Never>.Continuation
 
         var now: Async.Test.Clock.Instant { .init() }
         var minimumResolution: Duration { .zero }
 
         func sleep(until deadline: Async.Test.Clock.Instant, tolerance: Duration?) async throws {
+            began.finish()
             for await _ in end {}
         }
     }
@@ -271,9 +273,7 @@
 
                 let task = Task {
 
-                    while !Task.isCancelled {
-                        await Async.Test.interleave()
-                    }
+                    await Async.Test.cancelled()
                     try await semaphore.wait()
                 }
 
@@ -343,6 +343,7 @@
             let semaphore = Async.Semaphore(capacity: Cardinal(UInt(capacity)))
 
             let concurrent = Counter()
+            let (full, fill) = AsyncStream.makeStream(of: Never.self)
 
             await withTaskGroup(of: Void.self) { group in
                 for _ in 0..<taskCount {
@@ -352,7 +353,8 @@
 
                             concurrent.increment()
 
-                            await Async.Test.interleave(10)
+                            if concurrent.peak == capacity { fill.finish() }
+                            for await _ in full {}
 
                             concurrent.decrement()
                             semaphore.signal()
@@ -363,7 +365,7 @@
                 }
             }
 
-            #expect(concurrent.peak <= capacity)
+            #expect(concurrent.peak == capacity)
             #expect(semaphore.metrics.acquisitions == UInt64(taskCount))
             #expect(semaphore.metrics.releases == UInt64(taskCount))
         }
@@ -537,9 +539,10 @@
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let semaphore = Async.Semaphore(capacity: 0)
             let (stream, end) = AsyncStream.makeStream(of: Never.self)
-            let clock = Held(end: stream)
+            let (begun, began) = AsyncStream.makeStream(of: Never.self)
+            let clock = Held(end: stream, began: began)
             let waiting = Task.immediate { try await semaphore.wait(timeout: .seconds(1), clock: clock) }
-            await Async.Test.interleave(100)
+            for await _ in begun {}
             #expect(semaphore.metrics.waiters == 1)
             #expect(semaphore.metrics.timeouts == 0)
             end.finish()

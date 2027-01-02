@@ -145,30 +145,23 @@ extension Publication.Test.`Publication operations preserve values during repeat
         let iterations = 1_000
         let range = 0..<iterations
 
-        await withTaskGroup(of: Void.self) { group in
+        let taken = await withTaskGroup(of: [Int].self) { group in
 
             group.addTask {
-                for i in range {
-                    publication.publish(i)
-                    await Async.Test.interleave()
-                }
+                for i in range { publication.publish(i) }
+                return []
             }
 
-            group.addTask {
-                var seen = false
-                for _ in 0..<(iterations * 10) {
-                    if let value = publication.take() {
+            group.addTask { (0..<(iterations * 10)).compactMap { _ in publication.take() } }
 
-                        #expect(range.contains(value), "Observed out-of-range value: \(value)")
-                        seen = true
-                        break
-                    }
-                    await Async.Test.interleave()
-                }
-
-                #expect(seen, "Never observed any published value - visibility failure")
-            }
+            var taken: [Int] = []
+            for await values in group { taken += values }
+            return taken
         }
+
+        let observed = taken + [publication.take()].compactMap(\.self)
+        #expect(observed.last == range.last, "The value published last was never observed - visibility failure")
+        #expect(zip(observed, observed.dropFirst()).allSatisfy { $0 < $1 }, "Observed an older value after a newer one")
     }
 
     @Test(.hang)
@@ -185,10 +178,7 @@ extension Publication.Test.`Publication operations preserve values during repeat
         await withTaskGroup(of: Void.self) { group in
 
             group.addTask {
-                for i in range {
-                    publication.publish(i)
-                    await Async.Test.interleave()
-                }
+                for i in range { publication.publish(i) }
                 published.store(true, ordering: .releasing)
             }
 
@@ -199,7 +189,6 @@ extension Publication.Test.`Publication operations preserve values during repeat
                     if let value = publication.take() {
                         continuation.yield(value)
                     }
-                    await Async.Test.interleave()
                 }
             }
         }
@@ -234,10 +223,7 @@ extension Publication.Test.`Publication operations preserve values during repeat
             for p in (0..<publisherCount) {
                 group.addTask {
                     let base = p * iterationsPerActor
-                    for j in 0..<iterationsPerActor {
-                        publication.publish(base + j)
-                        await Async.Test.interleave()
-                    }
+                    for j in 0..<iterationsPerActor { publication.publish(base + j) }
                 }
             }
 
@@ -247,11 +233,12 @@ extension Publication.Test.`Publication operations preserve values during repeat
                         if let value = publication.take() {
                             continuation.yield(value)
                         }
-                        await Async.Test.interleave()
                     }
                 }
             }
         }
+
+        if let value = publication.take() { continuation.yield(value) }
 
         continuation.finish()
 
@@ -273,14 +260,11 @@ extension Publication.Test.`Publication operations preserve values during repeat
         for round in 0..<100 {
             let publication = Async.Publication<Int>()
             let token = round + 1
+            publication.publish(token)
 
             let result = await withTaskGroup(of: String.self) { group in
 
                 group.addTask {
-                    publication.publish(token)
-
-                    await Async.Test.interleave()
-
                     if let taken = publication.take() {
                         return "operation:\(taken)"
                     }
@@ -288,9 +272,6 @@ extension Publication.Test.`Publication operations preserve values during repeat
                 }
 
                 group.addTask {
-
-                    await Async.Test.interleave()
-
                     if let taken = publication.take() {
                         return "cancel:\(taken)"
                     }
