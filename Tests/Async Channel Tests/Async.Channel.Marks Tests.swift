@@ -120,8 +120,8 @@
         }
 
         @Test func `sizes whose sum is beyond the largest number are held and given back`() throws {
-            let marks = try #require(Numbers.Marks(low: 1, high: Cardinal(UInt.max)))
-            let ends = Numbers.ends(marks: marks) { _ in Cardinal(UInt.max) }
+            let marks = try #require(Numbers.Marks(low: 1, high: Cardinal.max))
+            let ends = Numbers.ends(marks: marks) { _ in Cardinal.max }
             var receiver = ends.receiver
             #expect(goesOn(ends.sender.push(0)))
             #expect(!goesOn(ends.sender.push(1)))

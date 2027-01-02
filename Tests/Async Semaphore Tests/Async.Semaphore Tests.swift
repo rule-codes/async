@@ -453,7 +453,7 @@
         @Test(.hang)
         func `The largest capacity takes a signal beyond its permits`() async throws {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
-            let semaphore = Async.Semaphore(capacity: Cardinal(UInt.max))
+            let semaphore = Async.Semaphore(capacity: Cardinal.max)
             semaphore.signal()
             try await semaphore.wait()
             #expect(semaphore.metrics.outstanding == 0)
