@@ -1,14 +1,14 @@
 #if !hasFeature(Embedded)
-    internal import Async_Promise
     internal import Ownership
 
     extension Async.Shutdown.Sequence {
 
         public struct Iterator: AsyncIteratorProtocol {
 
-            // SAFETY: next(isolation:) is mutating and starts one task that touches the base iterator; it returns after that task answered, or ends the sequence and never touches the base again.
+            // SAFETY: next(isolation:) is mutating and one task at a time touches the base iterator: it returns after that task answered, or ends the sequence and never touches the base again.
             let base: Ownership.Mutable<Base.AsyncIterator>.Unchecked
             var isEnded = false
+            var owner: Async.Shutdown.Sequence<Base>.Relay.Owner?
 
             init(_ base: Base.AsyncIterator) {
                 self.base = Ownership.Mutable<Base.AsyncIterator>.Unchecked(base)
@@ -26,36 +26,43 @@
             isolation actor: isolated (any Actor)?
         ) async throws(Base.Failure) -> Base.Element? {
             guard !isEnded, !Async.Shutdown.isRequested else {
-                isEnded = true
+                end()
                 return nil
             }
-            let answer = Async.Promise<Result<Base.Element?, Base.Failure>>()
-            let task = Task { [base] in
+            guard let shutdown = Async.Shutdown.current else {
+                owner = nil
                 do throws(Base.Failure) {
-                    answer.fulfill(.success(try await base.mutable.value.next(isolation: nil)))
+                    let element = try await base.mutable.value.next(isolation: actor)
+                    if element == nil { end() }
+                    return element
                 } catch {
-                    answer.fulfill(.failure(error))
+                    end()
+                    throw error
                 }
             }
-            let result = await Async.Shutdown.handling {
-                await withTaskCancellationHandler {
-                    await answer.value()
-                } onCancel: {
-                    task.cancel()
-                }
-            } onRequest: {
-                answer.fulfill(.success(nil))
-                task.cancel()
+            let priority = Task.currentPriority
+            let owner: Async.Shutdown.Sequence<Base>.Relay.Owner
+            if let held = self.owner, held.shutdown === shutdown, held.priority == priority {
+                owner = held
+            } else {
+                self.owner = nil
+                owner = .init(following: shutdown, at: priority, reading: base)
+                self.owner = owner
             }
-            switch result {
+            switch await owner.relay.element() {
             case .success(let element):
-                isEnded = element == nil
+                if element == nil { end() } else if owner.relay.isCancelled { self.owner = nil }
                 return element
 
             case .failure(let error):
-                isEnded = true
+                end()
                 throw error
             }
+        }
+
+        private mutating func end() {
+            isEnded = true
+            owner = nil
         }
     }
 #endif

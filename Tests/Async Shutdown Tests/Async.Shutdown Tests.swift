@@ -435,4 +435,78 @@ struct `Async.Shutdown Tests` {
         #expect(held == nil)
         #expect(shutdown.request())
     }
+
+    final class Held: Sendable {
+        let released: Async.Gate
+        init(released: Async.Gate = Async.Gate()) { self.released = released }
+        deinit { released.open() }
+    }
+
+    struct Reading: AsyncSequence, AsyncIteratorProtocol {
+        let held: Held
+        var number = 0
+        func makeAsyncIterator() -> Self { self }
+        mutating func next() async -> Int? {
+            number += 1
+            return number
+        }
+    }
+
+    @Test func `a sequence registers once for all its elements, and a dropped iterator leaves nothing`() async throws {
+        let shutdown = Async.Shutdown()
+        let released = Async.Gate()
+        await shutdown.scope {
+            do {
+                var iterator = Async.Shutdown.Sequence(Reading(held: Held(released: released))).makeAsyncIterator()
+                for number in 1...5 {
+                    #expect(await iterator.next() == number)
+                    #expect(Async.Shutdown.current?.state.withLock { $0.handlers.count } == 1)
+                }
+            }
+            #expect(Async.Shutdown.current?.state.withLock { $0.handlers.isEmpty } == true)
+        }
+        await released.wait()
+    }
+
+    struct Cancellation: AsyncSequence, AsyncIteratorProtocol {
+        func makeAsyncIterator() -> Self { self }
+        mutating func next() async -> Bool? { Task.isCancelled }
+    }
+
+    @Test func `a sequence follows the scope that asks for each element`() async {
+        let first = Async.Shutdown()
+        let second = Async.Shutdown()
+        var iterator = Async.Shutdown.Sequence(Reading(held: Held())).makeAsyncIterator()
+        #expect(await first.scope { await iterator.next(isolation: #isolation) } == 1)
+        #expect(await second.scope { await iterator.next(isolation: #isolation) } == 2)
+        #expect(first.state.withLock { $0.handlers.isEmpty })
+        second.request()
+        #expect(await second.scope { await iterator.next(isolation: #isolation) } == nil)
+    }
+
+    @MainActor
+    final class Reader {
+        var iterator = Async.Shutdown.Sequence(Cancellation()).makeAsyncIterator()
+
+        func next() async -> Bool? {
+            var held = iterator
+            let answer = await held.next(isolation: #isolation)
+            iterator = held
+            return answer
+        }
+    }
+
+    @MainActor
+    @Test func `a cancelled reader cancels the base, and the next reader does not inherit it`() async {
+        await Async.Shutdown().scope {
+            let reader = Reader()
+            #expect(await reader.next() == false)
+            let cancelled = Task {
+                unsafe withUnsafeCurrentTask { unsafe $0?.cancel() }
+                return await reader.next()
+            }
+            #expect(await cancelled.value == true)
+            #expect(await reader.next() == false)
+        }
+    }
 }

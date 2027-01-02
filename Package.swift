@@ -297,7 +297,6 @@ let package = Package(
             name: "Async Shutdown",
             dependencies: [
                 .target(name: "Async"),
-                .target(name: "Async Promise"),
                 .product(name: "Lock", package: "lock"),
                 .product(name: "Ownership", package: "ownership"),
             ],
