@@ -19,4 +19,7 @@
             Iterator(base.makeAsyncIterator())
         }
     }
+
+    extension Async.Shutdown.Sequence: Swift.Equatable where Base: Swift.Equatable {}
+    extension Async.Shutdown.Sequence: Swift.Hashable where Base: Swift.Hashable {}
 #endif

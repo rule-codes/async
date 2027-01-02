@@ -85,3 +85,6 @@ extension Async.Fanout {
         }
     }
 }
+
+extension Async.Fanout: Swift.Equatable {}
+extension Async.Fanout: Swift.Hashable {}

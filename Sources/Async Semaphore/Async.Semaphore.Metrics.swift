@@ -29,4 +29,6 @@
             }
         }
     }
+
+    extension Async.Semaphore.Metrics: Swift.Hashable {}
 #endif

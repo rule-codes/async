@@ -27,5 +27,7 @@
             }
         }
 
+        extension Async.Broadcast.Loss: Swift.Equatable where Element: Swift.Equatable, Failure: Swift.Equatable {}
+        extension Async.Broadcast.Loss: Swift.Hashable where Element: Swift.Hashable, Failure: Swift.Hashable {}
     #endif
 #endif

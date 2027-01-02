@@ -2,7 +2,7 @@
 
     extension Async.Waiter.Queue.Flagged where Metadata: ~Copyable {
         @frozen
-        public struct Split: ~Copyable, Sendable {
+        public struct Split: ~Copyable {
 
             public let reason: Async.Waiter.Flag.Reason
 

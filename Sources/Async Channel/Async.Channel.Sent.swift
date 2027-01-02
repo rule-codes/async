@@ -16,5 +16,7 @@
 
         extension Async.Channel.Sent: Sendable where Element: Sendable & ~Copyable {}
 
+        extension Async.Channel.Sent: Swift.Equatable where Element: Swift.Equatable, Failure: Swift.Equatable {}
+        extension Async.Channel.Sent: Swift.Hashable where Element: Swift.Hashable, Failure: Swift.Hashable {}
     #endif
 #endif
